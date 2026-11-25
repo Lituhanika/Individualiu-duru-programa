@@ -1,0 +1,8 @@
+node_modules/
+dist/
+server/data/
+*.log
+.env
+# Laikini Office užrakto failai ir atsarginės dokumento kopijos
+~$*
+*_pries_atnaujinima.docx
