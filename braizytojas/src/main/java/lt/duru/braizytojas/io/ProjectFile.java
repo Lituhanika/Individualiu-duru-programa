@@ -1,0 +1,204 @@
+package lt.duru.braizytojas.io;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+
+import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Info;
+import lt.duru.braizytojas.model.Options.ArchJoint;
+import lt.duru.braizytojas.model.Options.Architraves;
+import lt.duru.braizytojas.model.Options.Construction;
+import lt.duru.braizytojas.model.Options.HandleType;
+import lt.duru.braizytojas.model.Options.HingeSide;
+import lt.duru.braizytojas.model.Options.HingeType;
+import lt.duru.braizytojas.model.Options.LeafType;
+import lt.duru.braizytojas.model.Options.LockType;
+import lt.duru.braizytojas.model.Options.Swing;
+import lt.duru.braizytojas.model.Order;
+import lt.duru.braizytojas.model.Order.Position;
+import lt.duru.braizytojas.model.Order.Rate;
+import lt.duru.braizytojas.model.Param;
+
+/**
+ * Projekto failas (*.durys): tekstinis „raktas=reikšmė“ formatas UTF-8 koduote. Trūkstami ar neteisingi
+ * raktai pakeičiami numatytosiomis reikšmėmis, o skaičiai apribojami leistinomis ribomis.
+ *
+ * <p>1 versija – vienos durys (raktai be priešdėlio). 2 versija – užsakymas: {@code order.*} raktai ir
+ * pozicijos {@code door.N.*} (bendri visoms pozicijoms raktai – {@code door.all.*}). Įkeliant 1 versijos
+ * failą sukuriamas užsakymas su viena pozicija VD1.
+ */
+public final class ProjectFile {
+    public static final String EXTENSION = "durys";
+    static final String FORMAT = "format";
+    /** Visoms pozicijoms bendrų raktų priešdėlis (patogu rašant failą rankomis). */
+    static final String ALL = "door.all.";
+
+    private ProjectFile() {
+    }
+
+    /** Įkėlimo rezultatas su perspėjimais apie praleistas ar pataisytas reikšmes. */
+    public record Loaded(DoorSpec spec, List<String> warnings) {
+    }
+
+    /** Užsakymo įkėlimo rezultatas. */
+    public record LoadedOrder(Order order, List<String> warnings) {
+    }
+
+    /** Vienų durų failas (1 versija). */
+    public static void save(DoorSpec s, Path file) throws IOException {
+        Properties p = new Properties();
+        p.setProperty(FORMAT, "1");
+        put(p, "", s);
+        store(p, file);
+    }
+
+    /** Pirmoji failo pozicija (tinka ir užsakymo failui). */
+    public static Loaded load(Path file) throws IOException {
+        LoadedOrder l = loadOrder(file);
+        return new Loaded(l.order().position(0).spec(), l.warnings());
+    }
+
+    public static void saveOrder(Order o, Path file) throws IOException {
+        Properties p = new Properties();
+        p.setProperty(FORMAT, "2");
+        p.setProperty("order.number", o.number());
+        p.setProperty("order.deadline", o.deadline());
+        p.setProperty("order.impregnant", o.impregnantName());
+        p.setProperty("order.primer", o.primerName());
+        for (Rate r : Rate.values()) p.setProperty(r.key(), String.valueOf(o.rate(r)));
+        p.setProperty("doors.count", String.valueOf(o.size()));
+        for (int i = 0; i < o.size(); i++) {
+            Position pos = o.position(i);
+            String prefix = "door." + (i + 1) + ".";
+            p.setProperty(prefix + "mark", pos.mark());
+            p.setProperty(prefix + "qty", String.valueOf(pos.qty()));
+            put(p, prefix, pos.spec());
+        }
+        store(p, file);
+    }
+
+    public static LoadedOrder loadOrder(Path file) throws IOException {
+        Properties p = new Properties();
+        try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            p.load(r);
+        }
+        List<String> warnings = new ArrayList<>();
+        String count = p.getProperty("doors.count");
+        if (count == null) {
+            return new LoadedOrder(Order.single(read(p, "", warnings)), warnings);
+        }
+        Order o = new Order();
+        o.setNumber(p.getProperty("order.number", o.number()));
+        o.setDeadline(p.getProperty("order.deadline", ""));
+        o.setImpregnantName(p.getProperty("order.impregnant", o.impregnantName()));
+        o.setPrimerName(p.getProperty("order.primer", o.primerName()));
+        for (Rate r : Rate.values()) {
+            String v = p.getProperty(r.key());
+            if (v != null) o.setRate(r, number(v, r.defaultValue, r.label, warnings));
+        }
+        int n;
+        try {
+            n = Integer.parseInt(count.trim());
+        } catch (NumberFormatException e) {
+            n = 1;
+            warnings.add("Neteisingas pozicijų skaičius „" + count + "“.");
+        }
+        o.clearPositions();
+        for (int i = 1; i <= Math.max(1, n); i++) {
+            String prefix = "door." + i + ".";
+            String mark = p.getProperty(prefix + "mark", "VD" + i);
+            int qty = (int) Math.round(number(p.getProperty(prefix + "qty", "1"), 1, mark + " kiekis", warnings));
+            o.addPosition(new Position(mark, qty, read(merged(p, prefix), "", warnings)));
+        }
+        return new LoadedOrder(o, warnings);
+    }
+
+    /** Pozicijos raktai: pirmiausia bendri {@code door.all.*}, po to konkrečios pozicijos {@code door.N.*}. */
+    private static Properties merged(Properties p, String prefix) {
+        Properties m = new Properties();
+        for (String k : p.stringPropertyNames()) {
+            if (k.startsWith(ALL)) m.setProperty(k.substring(ALL.length()), p.getProperty(k));
+        }
+        for (String k : p.stringPropertyNames()) {
+            if (k.startsWith(prefix)) m.setProperty(k.substring(prefix.length()), p.getProperty(k));
+        }
+        return m;
+    }
+
+    private static void store(Properties p, Path file) throws IOException {
+        try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            p.store(w, "Duru braizytojo projektas");
+        }
+    }
+
+    private static void put(Properties p, String prefix, DoorSpec s) {
+        for (Param param : Param.values()) p.setProperty(prefix + param.key(), String.valueOf(s.get(param)));
+        for (Info i : Info.values()) p.setProperty(prefix + i.key(), s.info(i));
+        p.setProperty(prefix + "construction", s.construction().name());
+        p.setProperty(prefix + "hinge_side", s.hingeSide().name());
+        p.setProperty(prefix + "swing", s.swing().name());
+        p.setProperty(prefix + "architraves", s.architraves().name());
+        p.setProperty(prefix + "hinge_type", s.hingeType().name());
+        p.setProperty(prefix + "handle_type", s.handleType().name());
+        p.setProperty(prefix + "lock_type", s.lockType().name());
+        p.setProperty(prefix + "leaf_type", s.leafType().name());
+        p.setProperty(prefix + "joint_a", s.jointA().name());
+        p.setProperty(prefix + "joint_b", s.jointB().name());
+    }
+
+    private static DoorSpec read(Properties p, String prefix, List<String> warnings) {
+        DoorSpec s = new DoorSpec();
+        for (Param param : Param.values()) {
+            String v = p.getProperty(prefix + param.key());
+            if (v == null) continue;
+            try {
+                double d = Double.parseDouble(v.trim().replace(',', '.'));
+                if (param.clamp(d) != d) warnings.add(param.label + ": reikšmė " + v + " pataisyta iki " + param.clamp(d) + ".");
+                s.set(param, d);
+            } catch (NumberFormatException e) {
+                warnings.add(param.label + ": neteisinga reikšmė „" + v + "“, naudojama numatytoji.");
+            }
+        }
+        for (Info i : Info.values()) {
+            String v = p.getProperty(prefix + i.key());
+            if (v != null) s.setInfo(i, v);
+        }
+        s.setConstruction(parse(Construction.class, p.getProperty(prefix + "construction"), s.construction(), warnings));
+        s.setHingeSide(parse(HingeSide.class, p.getProperty(prefix + "hinge_side"), s.hingeSide(), warnings));
+        s.setSwing(parse(Swing.class, p.getProperty(prefix + "swing"), s.swing(), warnings));
+        s.setArchitraves(parse(Architraves.class, p.getProperty(prefix + "architraves"), s.architraves(), warnings));
+        s.setHingeType(parse(HingeType.class, p.getProperty(prefix + "hinge_type"), s.hingeType(), warnings));
+        s.setHandleType(parse(HandleType.class, p.getProperty(prefix + "handle_type"), s.handleType(), warnings));
+        s.setLockType(parse(LockType.class, p.getProperty(prefix + "lock_type"), s.lockType(), warnings));
+        s.setLeafType(parse(LeafType.class, p.getProperty(prefix + "leaf_type"), s.leafType(), warnings));
+        s.setJointA(parse(ArchJoint.class, p.getProperty(prefix + "joint_a"), s.jointA(), warnings));
+        s.setJointB(parse(ArchJoint.class, p.getProperty(prefix + "joint_b"), s.jointB(), warnings));
+        return s;
+    }
+
+    private static double number(String v, double fallback, String label, List<String> warnings) {
+        try {
+            return Double.parseDouble(v.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            warnings.add(label + ": neteisinga reikšmė „" + v + "“.");
+            return fallback;
+        }
+    }
+
+    private static <E extends Enum<E>> E parse(Class<E> type, String v, E fallback, List<String> warnings) {
+        if (v == null) return fallback;
+        try {
+            return Enum.valueOf(type, v.trim());
+        } catch (IllegalArgumentException e) {
+            warnings.add("Nežinoma reikšmė „" + v + "“, naudojama „" + fallback + "“.");
+            return fallback;
+        }
+    }
+}

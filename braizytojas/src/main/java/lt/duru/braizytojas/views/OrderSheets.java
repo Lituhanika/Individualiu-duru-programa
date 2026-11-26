@@ -1,0 +1,336 @@
+package lt.duru.braizytojas.views;
+
+import static lt.duru.braizytojas.drawing.LineStyle.CONTOUR;
+import static lt.duru.braizytojas.drawing.LineStyle.HIDDEN;
+import static lt.duru.braizytojas.drawing.LineStyle.THIN;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import lt.duru.braizytojas.cutlist.CutList;
+import lt.duru.braizytojas.cutlist.CutList.Item;
+import lt.duru.braizytojas.cutlist.CutList.Kind;
+import lt.duru.braizytojas.cutlist.OrderSummary;
+import lt.duru.braizytojas.drawing.Bounds;
+import lt.duru.braizytojas.drawing.Drawing;
+import lt.duru.braizytojas.drawing.LineStyle;
+import lt.duru.braizytojas.drawing.Prim;
+import lt.duru.braizytojas.drawing.Prim.Align;
+import lt.duru.braizytojas.drawing.Prim.Xf;
+import lt.duru.braizytojas.drawing.Sheet;
+import lt.duru.braizytojas.model.DoorGeometry;
+import lt.duru.braizytojas.model.DoorGeometry.Rect;
+import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Info;
+import lt.duru.braizytojas.model.Options.Architraves;
+import lt.duru.braizytojas.model.Options.LockType;
+import lt.duru.braizytojas.model.Order;
+import lt.duru.braizytojas.model.Order.Position;
+import lt.duru.braizytojas.model.Order.Rate;
+import lt.duru.braizytojas.util.Fmt;
+
+/**
+ * Gamybos užsakymo lapai (A4, po dvi pozicijas lape) ir medžiagų suvestinė – kaip įmonėje naudojamas
+ * užsakymo dokumentas: gamybos etapų žymų lentelė, eskizas „Vaizdas iš varstymo pusės“, detalių lentelė,
+ * furnitūros pastabos.
+ */
+public final class OrderSheets {
+    static final double X0 = SheetLayout.FRAME_L + 2, X1 = 203, W = X1 - X0;
+    static final String[] STAGES = {"Priėmimo data", "Užsakymas gautas", "Mechaninis cechas", "Kada įvykdyti",
+        "Gauta į apdailos barą", "Kada įvykdyti", "Kaustymas", "Paduota į sandėlį", "Pagaminimo data"};
+    static final double TXT = 2.6, SMALL = 2.2;
+
+    private OrderSheets() {
+    }
+
+    /** Visi užsakymo lapai: užsakymo lapai, medžiagų suvestinė ir kiekvienos pozicijos gamybos brėžiniai. */
+    public static List<Sheet> allSheets(Order o) {
+        List<Sheet> all = new ArrayList<>(build(o));
+        for (Position pos : o.positions()) all.addAll(SheetLayout.build(pos.spec()).sheets());
+        return all;
+    }
+
+    /** Visi užsakymo lapai: pozicijų lapai ir medžiagų suvestinė. */
+    public static List<Sheet> build(Order o) {
+        List<Sheet> out = new ArrayList<>();
+        int pages = (o.size() + 1) / 2;
+        for (int pg = 0; pg < pages; pg++) {
+            Drawing d = new Drawing(1);
+            List<Prim> prims = new ArrayList<>();
+            header(d, o, pg + 1, pages + 1);
+            double top = 246;
+            for (int k = 0; k < 2; k++) {
+                int idx = pg * 2 + k;
+                if (idx >= o.size()) break;
+                double blockTop = top - k * 120;
+                prims.addAll(block(d, o, o.position(idx), blockTop));
+                if (k == 0 && idx + 1 < o.size()) d.line(X0, blockTop - 118, X1, blockTop - 118, THIN);
+            }
+            prims.addAll(d.prims());
+            out.add(new Sheet("Užsakymas " + o.number() + " – " + (pg + 1), Sheet.A4_W, Sheet.A4_H, prims));
+        }
+        out.add(summary(o, pages + 1, pages + 1));
+        return out;
+    }
+
+    /** Lapo viršus: gamybos etapų lentelė, užsakymo numeris ir terminas. */
+    static void header(Drawing d, Order o, int page, int pages) {
+        d.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
+        double top = 290, headH = 9, signH = 8;
+        double cw = W / STAGES.length;
+        d.rect(X0, top - headH - signH, W, headH + signH, CONTOUR);
+        d.line(X0, top - headH, X1, top - headH, THIN);
+        for (int i = 0; i < STAGES.length; i++) {
+            double x = X0 + cw * i;
+            if (i > 0) d.line(x, top - headH - signH, x, top, THIN);
+            List<String> lines = SheetLayout.wrap(STAGES[i], cw - 1.5, 1.8);
+            for (int j = 0; j < lines.size() && j < 3; j++) {
+                d.text(x + cw / 2, top - 2.8 - j * 2.4, 1.8, lines.get(j), Align.CENTER);
+            }
+        }
+        double y = top - headH - signH - 8;
+        d.text(X0, y, 4.5, "Užsakymas " + o.number() + "   (" + o.totalQty() + " vnt.)", Align.LEFT, 0, true);
+        d.text(X0, y - 6, 3.2, "Terminas: " + o.deadline(), Align.LEFT);
+        d.text(X1, 3, 2.5, "- " + page + " / " + pages + " -", Align.RIGHT);
+    }
+
+    /** Vienos pozicijos blokas; grąžina eskizo primityvus lapo koordinatėmis. */
+    static List<Prim> block(Drawing d, Order o, Position pos, double top) {
+        DoorSpec s = pos.spec();
+        DoorGeometry g = DoorGeometry.of(s);
+        List<Item> items = CutList.build(s);
+        d.text(X0, top - 4, 4, pos.mark() + "   " + pos.qty() + " vnt.", Align.LEFT, 0, true);
+
+        // Eskizas kairėje
+        Drawing sk = sketch(s, g);
+        Bounds b = sk.bounds();
+        double boxX0 = X0, boxX1 = X0 + 62, boxTop = top - 12, boxBottom = top - 108;
+        double k = Math.max(b.width() / (boxX1 - boxX0), b.height() / (boxTop - boxBottom));
+        double kk = Math.ceil(k / 5) * 5;
+        Drawing scaled = sketch(s, g, kk);
+        Bounds sb = scaled.bounds();
+        double ox = (boxX0 + boxX1) / 2 - (sb.minX + sb.maxX) / 2 / kk;
+        double oy = boxTop - sb.maxY / kk;
+        List<Prim> prims = new ArrayList<>(scaled.transformed(new Xf(kk, ox, oy)));
+        double sketchBottom = sb.minY / kk + oy;
+        d.text((boxX0 + boxX1) / 2, sketchBottom - 6, 3.2, "Vaizdas iš varstymo pusės", Align.CENTER);
+
+        // Tekstas ir detalių lentelė dešinėje
+        double x = X0 + 68, y = top - 16;
+        String type = s.info(Info.DOOR_TYPE);
+        String species = s.info(Info.SPECIES);
+        if (!species.isBlank() && !type.contains(species)) type = type + ", " + species;
+        for (String part : SheetLayout.wrap("Tipas: " + type, X1 - x, 3.4)) {
+            d.text(x, y, 3.4, part, Align.LEFT);
+            y -= 4.6;
+        }
+        y -= 0.4;
+        d.text(x, y, 3.4, SheetLayout.fit("Spalva: " + s.info(Info.FINISH), X1 - x, 3.4), Align.LEFT);
+        y -= 4.2;
+        if (s.architraves() != Architraves.NONE) {
+            d.text(x, y, SMALL, "Apvadai varčios pusėje: " + s.jointA().degrees + " laipsn.", Align.LEFT);
+            y -= 3;
+            if (s.architraves() == Architraves.BOTH) {
+                d.text(x, y, SMALL, "Apvadai kitoje pusėje: " + s.jointB().degrees + " laipsn.", Align.LEFT);
+                y -= 3;
+            }
+        }
+        y = partsTable(d, items, pos.qty(), x, y - 1);
+
+        List<String> lines = new ArrayList<>();
+        if (!s.info(Info.SEALS).isBlank()) lines.add(s.info(Info.SEALS));
+        lines.add("Varčia " + Fmt.mm(g.leafH()) + "×" + Fmt.mm(g.leafW()) + (g.rebated() ? "  (apifrezuotas matmuo)" : ""));
+        for (Item it : items) {
+            if (it.kind() == Kind.PANEL || it.kind() == Kind.GLASS) {
+                lines.add("(" + Fmt.mm(it.thickness()) + ") " + it.material() + "  " + Fmt.mm(it.length()) + "×" + Fmt.mm(it.width())
+                        + "  " + it.qty() * pos.qty() + " vnt.");
+            }
+        }
+        lines.addAll(hardwareLines(s));
+        for (String l : lines) {
+            for (String part : SheetLayout.wrap(l, X1 - x, TXT)) {
+                d.text(x, y, TXT, part, Align.LEFT);
+                y -= 3.5;
+            }
+        }
+        return prims;
+    }
+
+    /** Furnitūros ir gamybos pastabos, kaip užsakymo lape. */
+    static List<String> hardwareLines(DoorSpec s) {
+        List<String> l = new ArrayList<>();
+        if (!s.info(Info.HANDLE_MODEL).isBlank()) l.add(s.info(Info.HANDLE_MODEL));
+        String lock = s.info(Info.LOCK_MODEL);
+        l.add("spyna " + (lock.isBlank() ? Fmt.lowerFirst(s.lockType().label) : lock));
+        if (s.lockType() == LockType.WC) l.add("WC suktukas");
+        String hm = s.info(Info.HINGE_MODEL);
+        l.add(Fmt.lowerFirst(s.hingeType().label.replaceAll(" \\(.*\\)", "")) + " vyriai"
+                + (hm.isBlank() ? "" : " " + hm) + " (" + s.hingeCount() + " vnt.)");
+        for (String n : s.info(Info.NOTES).split(";")) {
+            if (!n.isBlank()) l.add(n.trim());
+        }
+        return l;
+    }
+
+    /** Detalių lentelė: pavadinimas, profilis, ilgis, kiekis (su durų kiekiu); grąžina apačios y. */
+    static double partsTable(Drawing d, List<Item> items, int doorQty, double x, double top) {
+        List<Item> rows = items.stream()
+                .filter(i -> i.kind() == Kind.FRAME || i.kind() == Kind.ARCHITRAVE
+                        || (i.kind() == Kind.LEAF_PART && i.name().startsWith("Varčios")))
+                .toList();
+        double[] cols = {58, 22, 19, 14};
+        double rh = 3.9;
+        double w = 0;
+        for (double c : cols) w += c;
+        double bottom = top - rh * rows.size();
+        d.rect(x, bottom, w, top - bottom, CONTOUR);
+        double cx = x;
+        for (int c = 0; c < cols.length - 1; c++) {
+            cx += cols[c];
+            d.line(cx, bottom, cx, top, THIN);
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            Item it = rows.get(i);
+            double yb = top - rh * (i + 1);
+            if (i > 0) d.line(x, yb + rh, x + w, yb + rh, THIN);
+            double ty = yb + 1.1;
+            d.text(x + 1, ty, SMALL, SheetLayout.fit(it.name(), cols[0] - 2, SMALL), Align.LEFT);
+            d.text(x + cols[0] + cols[1] - 1, ty, SMALL, it.profile(), Align.RIGHT);
+            d.text(x + cols[0] + cols[1] + cols[2] - 1, ty, SMALL, Fmt.mm(it.length()), Align.RIGHT);
+            d.text(x + w - 1, ty, SMALL, it.qty() * doorQty + " vnt.", Align.RIGHT);
+        }
+        return bottom - 4.5;
+    }
+
+    /** Eskizas modelio koordinatėmis, pradinis mastelis įvertinti dydį. */
+    static Drawing sketch(DoorSpec s, DoorGeometry g) {
+        return sketch(s, g, 30);
+    }
+
+    /** Supaprastintas priekinis vaizdas su pagrindiniais matmenimis (kaip užsakymo eskize). */
+    static Drawing sketch(DoorSpec s, DoorGeometry g, double k) {
+        Drawing d = new Drawing(k);
+        double w = g.frameW(), h = g.frameH(), p = g.profile();
+        d.polyline(CONTOUR, 0, 0, 0, h, w, h, w, 0);
+        d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+        d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        for (Rect r : g.panels()) d.rect(r.x(), r.y(), r.w(), r.h(), THIN);
+        if (g.glass() != null) d.rect(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h(), THIN);
+        LineStyle tri = g.reverse() ? HIDDEN : THIN;
+        double mid = g.leafBottom() + g.leafH() / 2;
+        d.line(g.handleEdgeX(), g.leafBottom(), g.hingeEdgeX(), mid, tri);
+        d.line(g.handleEdgeX(), g.leafTop(), g.hingeEdgeX(), mid, tri);
+        // Rankena ir rakto anga
+        double dir = g.hingeLeft() ? -1 : 1;
+        d.line(g.handleX(), g.handleY(), g.handleX() + dir * 120, g.handleY(), CONTOUR);
+        if (s.lockType() == LockType.RAKTAS || s.lockType() == LockType.CILINDRINE) d.circle(g.handleX(), g.lockY(), 18, THIN);
+        d.line(-d.paper(3), 0, w + d.paper(3), 0, CONTOUR);
+
+        // Matmenys: plotis viršuje, aukštis šone, staktos profilis ir tarpas iki grindų
+        d.dimH(0, h, w, h, h + d.paper(6), null);
+        double side = g.hingeLeft() ? w + d.paper(6) : -d.paper(6);
+        d.dimV(g.hingeLeft() ? w : 0, 0, g.hingeLeft() ? w : 0, h, side, null);
+        // Staktos profilio plotis – šalia rėmo (kairėje, dešinėje ir po viršumi)
+        d.text(-d.paper(1), h * 0.62, 2.4, Fmt.mm(p), Align.RIGHT, 0, true);
+        d.text(w + d.paper(1), h * 0.38, 2.4, Fmt.mm(p), Align.LEFT, 0, true);
+        d.text(w / 2, h - p - d.paper(3.2), 2.4, Fmt.mm(p), Align.CENTER, 0, true);
+        d.text(w / 2 - d.paper(10), d.paper(1), 2.4, Fmt.mm(g.gapFloor()), Align.CENTER, 0, true);
+        return d;
+    }
+
+    /** Medžiagų suvestinė ir ruošinių lentelė. */
+    static Sheet summary(Order o, int page, int pages) {
+        Drawing d = new Drawing(1);
+        d.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
+        OrderSummary.Result r = OrderSummary.build(o);
+        double y = 284;
+        d.text(X0, y, 5, "MEDŽIAGŲ SUVESTINĖ", Align.LEFT, 0, true);
+        d.text(X1, y, 3.2, "Užsakymas " + o.number(), Align.RIGHT);
+        y -= 10;
+
+        // Medžiagos
+        double[] cols = {120, 30, 20};
+        double tw = cols[0] + cols[1] + cols[2];
+        double rh = 5.5;
+        List<OrderSummary.Material> mats = r.materials();
+        double top = y, bottom = y - rh * (mats.size() + 1);
+        d.rect(X0, bottom, tw, top - bottom, CONTOUR);
+        d.line(X0 + cols[0], bottom, X0 + cols[0], top, THIN);
+        d.line(X0 + cols[0] + cols[1], bottom, X0 + cols[0] + cols[1], top, THIN);
+        d.text(X0 + 1.5, top - rh + 1.6, TXT, "Pavadinimas", Align.LEFT, 0, true);
+        d.text(X0 + cols[0] + cols[1] - 1.5, top - rh + 1.6, TXT, "Kiekis", Align.RIGHT, 0, true);
+        d.text(X0 + tw - 1.5, top - rh + 1.6, TXT, "Mat. vnt.", Align.RIGHT, 0, true);
+        for (int i = 0; i < mats.size(); i++) {
+            double yb = top - rh * (i + 2);
+            d.line(X0, yb + rh, X0 + tw, yb + rh, THIN);
+            OrderSummary.Material m = mats.get(i);
+            d.text(X0 + 1.5, yb + 1.6, TXT, SheetLayout.fit(m.name(), cols[0] - 3, TXT), Align.LEFT);
+            d.text(X0 + cols[0] + cols[1] - 1.5, yb + 1.6, TXT, String.format(java.util.Locale.forLanguageTag("lt"), "%.2f", m.amount()), Align.RIGHT);
+            d.text(X0 + tw - 1.5, yb + 1.6, TXT, m.unit(), Align.RIGHT);
+        }
+        y = bottom - 8;
+        d.text(X0, y, 3.2, String.format(java.util.Locale.forLanguageTag("lt"),
+                "VISO %.2f kv.m. durų (%d vnt.), %.2f kv.m. dažomas plotas", r.areaM2(), o.totalQty(), r.paintedM2()),
+                Align.LEFT, 0, true);
+        for (Map.Entry<String, Double> e : r.woodM3BySpecies().entrySet()) {
+            y -= 5;
+            d.text(X0, y, 3.2, String.format(java.util.Locale.forLanguageTag("lt"), "%s: %.3f m³", e.getKey(), e.getValue()),
+                    Align.LEFT, 0, true);
+        }
+        y -= 5;
+        d.text(X0, y, SMALL, String.format(java.util.Locale.forLanguageTag("lt"),
+                "Sąnaudos: dažai %.2f l/m², impregnatorius %.3f l/m², gruntas %.2f l/m²; tarpinių atsarga %.0f %%; "
+                        + "medienos išeigos koef. %.2f.", o.rate(Rate.PAINT), o.rate(Rate.IMPREGNANT), o.rate(Rate.PRIMER),
+                o.rate(Rate.SEAL_RESERVE), o.rate(Rate.WOOD_YIELD)), Align.LEFT);
+
+        // Ruošinių suvestinė pagal pozicijas
+        y -= 12;
+        d.text(X0, y, 3.5, "RUOŠINIŲ SUVESTINĖ", Align.LEFT, 0, true);
+        y -= 3;
+        String[] head = {"Pozicija", "Staktos viršus", "vnt.", "Staktos šonas", "vnt.", "Varčios skersinis", "vnt.",
+            "Varčios šonas", "vnt."};
+        double[] bc = {25, 26, 12, 26, 12, 26, 12, 26, 12};
+        double bw = 0;
+        for (double c : bc) bw += c;
+        double bt = y, bh = 5;
+        int n = o.size();
+        double bb = bt - bh * (n + 1);
+        d.rect(X0, bb, bw, bt - bb, CONTOUR);
+        double cx = X0;
+        for (int c = 0; c < bc.length; c++) {
+            d.text(cx + bc[c] / 2, bt - bh + 1.5, 1.9, head[c], Align.CENTER, 0, true);
+            cx += bc[c];
+            if (c < bc.length - 1) d.line(cx, bb, cx, bt, THIN);
+        }
+        for (int i = 0; i < n; i++) {
+            Position p = o.position(i);
+            List<Item> items = CutList.build(p.spec());
+            double yb = bt - bh * (i + 2);
+            d.line(X0, yb + bh, X0 + bw, yb + bh, THIN);
+            String[] cells = {o.number() + "-" + p.mark(),
+                len(OrderSummary.lengthOf(items, "Staktos viršus")), qty(OrderSummary.qtyOf(items, "Staktos viršus", p.qty())),
+                len(OrderSummary.lengthOf(items, "Staktos šonas")), qty(OrderSummary.qtyOf(items, "Staktos šonas", p.qty())),
+                len(OrderSummary.lengthOf(items, "Varčios viršus")),
+                qty(OrderSummary.qtyOf(items, "Varčios viršus", p.qty()) + OrderSummary.qtyOf(items, "Varčios apačia", p.qty())
+                        + OrderSummary.qtyOf(items, "Varčios vidurys", p.qty())),
+                len(OrderSummary.lengthOf(items, "Varčios šonas")), qty(OrderSummary.qtyOf(items, "Varčios šonas", p.qty()))};
+            cx = X0;
+            for (int c = 0; c < bc.length; c++) {
+                if (c == 0) d.text(cx + 1, yb + 1.5, SMALL, cells[c], Align.LEFT);
+                else d.text(cx + bc[c] - 1.5, yb + 1.5, SMALL, cells[c], Align.RIGHT);
+                cx += bc[c];
+            }
+        }
+        d.text(X1, 3, 2.5, "- " + page + " / " + pages + " -", Align.RIGHT);
+        return new Sheet("Medžiagų suvestinė", Sheet.A4_W, Sheet.A4_H, d.prims());
+    }
+
+    private static String len(double v) {
+        return v > 0 ? Fmt.mm(v) : "–";
+    }
+
+    private static String qty(int q) {
+        return q > 0 ? String.valueOf(q) : "–";
+    }
+}

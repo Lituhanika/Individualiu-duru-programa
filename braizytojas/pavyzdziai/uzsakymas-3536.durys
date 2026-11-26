@@ -1,0 +1,89 @@
+# Pavyzdinis užsakymas pagal įmonės užsakymo lapą Nr. 3536 (6 vidaus durys).
+# Angos matmenys = staktos išoriniai matmenys + montavimo tarpai (po 15 mm šonuose ir viršuje).
+format=2
+order.number=3536
+order.deadline=
+order.impregnant=Impregnatorius AA1955
+order.primer=Gruntas ED 1401-9901
+doors.count=6
+
+# Bendri visoms pozicijoms parametrai
+door.all.info.project=Užsakymas 3536
+door.all.info.drawing_no=3536
+door.all.info.door_type=Vidaus durys, Uosis, su „raštelių“
+door.all.info.species=Uosis
+door.all.info.finish=Dažai spalvoti RAL D2 080 80 05
+door.all.info.frame_material=Uosis
+door.all.info.panel_desc=Medinis filingas 40 mm (vidaus durims), PVC rėmelis Chromatec Ultra juodas RA
+door.all.info.seals=Baltos tarpinės
+door.all.info.hinge_model=Pivota FX2 80 3-D
+door.all.info.lock_model=TYLI
+door.all.info.notes=be medinio slenksčio; NEKLIJUOTI logo lipdukų
+door.all.mount_gap=15
+door.all.profile=60
+door.all.leaf_type=UZLAIDINE
+door.all.leaf_lap=21
+door.all.gap_floor=10
+door.all.leaf_t=40
+door.all.construction=REMINE
+door.all.panel_count=1
+door.all.panel_t=40
+door.all.stile_w=120
+door.all.top_rail=120
+door.all.bottom_rail=120
+door.all.panel_groove=17.5
+door.all.stile_allow=5
+door.all.tenon=82.5
+door.all.frame_joint=12
+door.all.architraves=BOTH
+door.all.joint_a=BUTT_90
+door.all.joint_b=BUTT_90
+door.all.arch_w=70
+door.all.arch_t=16
+door.all.arch_reveal=47
+door.all.arch_reveal_b=33
+door.all.hinge_type=PASLEPTI
+door.all.handle_type=ROZETE
+
+door.1.mark=VD1
+door.1.qty=1
+door.1.opening_w=890
+door.1.opening_h=2175
+door.1.wall=285
+door.1.lock_type=RAKTAS
+door.1.info.handle_model=Juodos rankenos
+
+door.2.mark=VD2
+door.2.qty=1
+door.2.opening_w=800
+door.2.opening_h=2175
+door.2.wall=138
+door.2.lock_type=WC
+
+door.3.mark=VD3
+door.3.qty=1
+door.3.opening_w=870
+door.3.opening_h=2095
+door.3.wall=285
+door.3.lock_type=RAKTAS
+
+door.4.mark=VD4
+door.4.qty=1
+door.4.opening_w=870
+door.4.opening_h=2095
+door.4.wall=145
+door.4.lock_type=RAKTAS
+
+door.5.mark=VD5
+door.5.qty=1
+door.5.opening_w=790
+door.5.opening_h=2095
+door.5.wall=175
+door.5.lock_type=WC
+
+door.6.mark=VD6
+door.6.qty=1
+door.6.opening_w=870
+door.6.opening_h=2095
+door.6.wall=160
+door.6.lock_type=RAKTAS

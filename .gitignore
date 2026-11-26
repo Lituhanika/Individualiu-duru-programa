@@ -6,3 +6,4 @@ server/data/
 # Laikini Office užrakto failai ir atsarginės dokumento kopijos
 ~$*
 *_pries_atnaujinima.docx
+braizytojas/target/

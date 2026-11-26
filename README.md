@@ -47,6 +47,7 @@ Slaptažodžiai saugomi tik kaip `scrypt` maiša su atsitiktine druska (NFR5), s
 | `shared/` | Dalykinė logika, bendra sąsajai ir serveriui: tipai, katalogas, parametrų parinkimas, tikrinimas, kainos skaičiavimas, testai |
 | `server/` | Express REST API ir SQLite duomenų bazė |
 | `client/` | React + TypeScript sąsaja, SVG brėžinys, Three.js 3D peržiūra, PDF ir DXF eksportas |
+| `braizytojas/` | Atskira Java (Swing) braižytojo programa gamybos brėžiniams – žr. [braizytojas/README.md](braizytojas/README.md) |
 
 ## Reikalavimų įgyvendinimas
 

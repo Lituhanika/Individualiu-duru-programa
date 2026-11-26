@@ -1,0 +1,198 @@
+package lt.duru.braizytojas.model;
+
+/** Pasirenkamos (ne skaitinės) durų savybės. */
+public final class Options {
+    private Options() {
+    }
+
+    /** Varčios konstrukcija. */
+    public enum Construction {
+        AKLINA("Aklina"),
+        REMINE("Rėminė (su filingais)"),
+        ISTIKLINTA("Įstiklinta");
+
+        public final String label;
+
+        Construction(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Vyrių pusė, žiūrint į priekinį vaizdą. */
+    public enum HingeSide {
+        KAIRINES("Kairinės"),
+        DESININES("Dešininės");
+
+        public final String label;
+
+        HingeSide(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Varstymo kryptis priekinio vaizdo žiūrovo atžvilgiu. */
+    public enum Swing {
+        STANDARTINIS("Į žiūrovo pusę (standartinis)"),
+        ATVIRKSTINIS("Nuo žiūrovo (atvirkštinis)");
+
+        public final String label;
+
+        Swing(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Vyrių tipas. Apkrova – apytikslė vieno vyrio leistina apkrova, kg. */
+    public enum HingeType {
+        ISUKAMI("Įsukami (cilindriniai)", 20, 35, true),
+        KORTINIAI("Kortiniai (užlaidiniai)", 30, 35, true),
+        PASLEPTI("Paslėpti (3D reguliuojami)", 40, 40, false);
+
+        public final String label;
+        public final double capacityKg;
+        /** Mažiausias varčios storis, kuriam tinka vyris, mm. */
+        public final double minLeafT;
+        /** Ar vyris matomas uždarius duris. */
+        public final boolean visible;
+
+        HingeType(String label, double capacityKg, double minLeafT, boolean visible) {
+            this.label = label;
+            this.capacityKg = capacityKg;
+            this.minLeafT = minLeafT;
+            this.visible = visible;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Rankenos tipas. {@code halfWidth} – pusė rozetės ar plokštelės pločio, mm. */
+    public enum HandleType {
+        ROZETE("Rankena ant rozetės", 27, true),
+        PLOKSTELE("Rankena ant plokštelės", 23, true),
+        RUTULYS("Apvali rankenėlė", 32, false);
+
+        public final String label;
+        public final double halfWidth;
+        /** Ar rankena turi svirtį. */
+        public final boolean lever;
+
+        HandleType(String label, double halfWidth, boolean lever) {
+            this.label = label;
+            this.halfWidth = halfWidth;
+            this.lever = lever;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /**
+     * Įleidžiamos spynos tipas. {@code spacings} – standartiniai atstumai tarp rankenos ašies ir cilindro
+     * (rakto) ašies, mm; tuščias – spyna be cilindro.
+     */
+    public enum LockType {
+        SKLASTIS("Tik skląstis (be užrakto)", new double[0], "Įleidžiamas skląstis"),
+        RAKTAS("Su raktu (BB)", new double[] {72, 90}, "Įleidžiama spyna BB"),
+        CILINDRINE("Cilindrinė (PZ)", new double[] {72, 85, 90}, "Įleidžiama cilindrinė spyna PZ"),
+        WC("Sanmazgo (WC)", new double[] {72, 78}, "Įleidžiama WC spyna"),
+        MAGNETINE("Magnetinė", new double[0], "Įleidžiama magnetinė spyna");
+
+        public final String label;
+        private final double[] spacings;
+        /** Pavadinimas detalių sąraše. */
+        public final String partName;
+
+        LockType(String label, double[] spacings, String partName) {
+            this.label = label;
+            this.spacings = spacings;
+            this.partName = partName;
+        }
+
+        public boolean hasCylinder() {
+            return spacings.length > 0;
+        }
+
+        public double[] spacings() {
+            return spacings.clone();
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Varčios krašto tipas. */
+    public enum LeafType {
+        LYGI("Lygi (su išlaidos juosta)"),
+        UZLAIDINE("Užlaidinė (stakta su užlaida)");
+
+        public final String label;
+
+        LeafType(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Apvadų sujungimo kampas viršuje. */
+    public enum ArchJoint {
+        MITER_45("45°", 45),
+        BUTT_90("90°", 90);
+
+        public final String label;
+        public final int degrees;
+
+        ArchJoint(String label, int degrees) {
+            this.label = label;
+            this.degrees = degrees;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Apvadų išdėstymas. */
+    public enum Architraves {
+        NONE("Be apvadų"),
+        ONE("Varčios pusėje"),
+        BOTH("Abiejose pusėse");
+
+        public final String label;
+
+        Architraves(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+}

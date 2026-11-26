@@ -1,0 +1,106 @@
+package lt.duru.braizytojas.model;
+
+/**
+ * Skaitiniai durų techniniai parametrai (milimetrais). Iš šio sąrašo automatiškai sudaroma
+ * parametrų forma, failo formatas ir įvesties ribos. Techninės taisyklės (siauresnės ribos,
+ * parametrų tarpusavio priklausomybės) tikrinamos {@link lt.duru.braizytojas.check.Validator}.
+ */
+public enum Param {
+    OPENING_W(Group.ANGA, "Angos plotis", 900, 500, 2000, 1),
+    OPENING_H(Group.ANGA, "Angos aukštis", 2080, 1500, 3000, 1),
+    WALL(Group.ANGA, "Sienos storis (staktos gylis)", 120, 50, 400, 1),
+
+    PROFILE(Group.STAKTA, "Staktos profilio plotis", 30, 15, 80, 1),
+    STOP_W(Group.STAKTA, "Išlaidos plotis", 15, 5, 40, 1),
+    STOP_T(Group.STAKTA, "Išlaidos storis", 12, 5, 30, 1),
+    MOUNT_GAP(Group.STAKTA, "Montavimo tarpas", 15, 0, 50, 1),
+
+    GAP_SIDE(Group.TARPAI, "Tarpas šonuose", 3, 0, 10, 0.5),
+    GAP_TOP(Group.TARPAI, "Tarpas viršuje", 3, 0, 10, 0.5),
+    GAP_FLOOR(Group.TARPAI, "Tarpas iki grindų", 8, 0, 30, 0.5),
+
+    LEAF_T(Group.VARCIA, "Varčios storis", 40, 25, 80, 1),
+    LEAF_LAP(Group.VARCIA, "Užlaida (varčia užeina ant staktos)", 21, 0, 40, 0.5),
+    LIP_T(Group.VARCIA, "Užlaidos storis", 15, 5, 30, 0.5),
+    PANEL_COUNT(Group.VARCIA, "Filingų skaičius", 2, 1, 2, 1),
+    PANEL_T(Group.VARCIA, "Filingo storis", 12, 4, 60, 1),
+    STILE_W(Group.VARCIA, "Rėmo statramsčio plotis", 120, 60, 250, 1),
+    TOP_RAIL(Group.VARCIA, "Viršutinio skersinio plotis", 150, 60, 400, 1),
+    MID_RAIL(Group.VARCIA, "Vidurinio skersinio plotis", 120, 60, 300, 1),
+    BOTTOM_RAIL(Group.VARCIA, "Apatinio skersinio plotis", 200, 60, 600, 1),
+
+    HINGE_COUNT(Group.FURNITURA, "Vyrių skaičius", 2, 2, 4, 1),
+    HINGE_LEN(Group.FURNITURA, "Vyrio aukštis", 100, 60, 180, 1),
+    HINGE_TOP(Group.FURNITURA, "Viršutinis vyris nuo varčios viršaus", 200, 80, 500, 1),
+    HINGE_BOTTOM(Group.FURNITURA, "Apatinis vyris nuo varčios apačios", 250, 80, 600, 1),
+    HANDLE_H(Group.FURNITURA, "Rankenos aukštis nuo grindų", 1000, 700, 1300, 1),
+    LOCK_BACKSET(Group.FURNITURA, "Spynos atstumas iki ašies (backset)", 60, 40, 80, 1),
+    LOCK_OFFSET(Group.FURNITURA, "Atstumas tarp rankenos ir cilindro", 72, 0, 150, 1),
+
+    ARCH_W(Group.APVADAI, "Apvado plotis", 70, 30, 150, 1),
+    ARCH_T(Group.APVADAI, "Apvado storis", 12, 5, 30, 1),
+    ARCH_REVEAL(Group.APVADAI, "Matoma staktos juosta (varčios pusėje)", 5, 0, 80, 1),
+    ARCH_REVEAL_B(Group.APVADAI, "Matoma staktos juosta (kitoje pusėje)", 5, 0, 80, 1),
+
+    FRAME_JOINT(Group.GAMYBA, "Statramsčio įleidimas į staktos skersinį", 12, 0, 40, 1),
+    STILE_ALLOW(Group.GAMYBA, "Varčios statramsčio ruošinio priedas", 5, 0, 30, 0.5),
+    TENON(Group.GAMYBA, "Varčios skersinio spyglio ilgis", 82.5, 0, 150, 0.5),
+    PANEL_GROOVE(Group.GAMYBA, "Filingo įleidimas į griovelį", 8, 0, 40, 0.5),
+
+    SECTION_Y(Group.BREZINYS, "Pjūvio A–A aukštis nuo grindų", 1200, 300, 2000, 10);
+
+    /** Parametrų grupės formoje. */
+    public enum Group {
+        ANGA("Anga ir siena"),
+        STAKTA("Stakta"),
+        TARPAI("Tarpai"),
+        VARCIA("Varčia"),
+        FURNITURA("Furnitūra"),
+        APVADAI("Apvadai"),
+        GAMYBA("Gamyba (ruošiniai)"),
+        BREZINYS("Brėžinys");
+
+        public final String label;
+
+        Group(String label) {
+            this.label = label;
+        }
+    }
+
+    public final Group group;
+    public final String label;
+    public final double defaultValue;
+    public final double min;
+    public final double max;
+    public final double step;
+
+    Param(Group group, String label, double defaultValue, double min, double max, double step) {
+        this.group = group;
+        this.label = label;
+        this.defaultValue = defaultValue;
+        this.min = min;
+        this.max = max;
+        this.step = step;
+    }
+
+    /** Ar parametras sveikasis skaičius be matavimo vieneto (pvz., vyrių skaičius). */
+    public boolean isCount() {
+        return this == HINGE_COUNT || this == PANEL_COUNT;
+    }
+
+    public String unit() {
+        return isCount() ? "vnt." : "mm";
+    }
+
+    /** Raktas projekto faile. */
+    public String key() {
+        return name().toLowerCase();
+    }
+
+    /** Apriboja reikšmę įvesties ribose ir suapvalina iki žingsnio. */
+    public double clamp(double v) {
+        if (Double.isNaN(v)) return defaultValue;
+        double c = Math.max(min, Math.min(max, v));
+        return Math.round(c / step) * step;
+    }
+}

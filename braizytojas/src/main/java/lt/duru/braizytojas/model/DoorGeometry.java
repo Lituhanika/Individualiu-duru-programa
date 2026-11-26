@@ -1,0 +1,163 @@
+package lt.duru.braizytojas.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import lt.duru.braizytojas.model.Options.Construction;
+import lt.duru.braizytojas.model.Options.HingeSide;
+import lt.duru.braizytojas.model.Options.Swing;
+
+/**
+ * Iš specifikacijos apskaičiuoti durų matmenys (mm).
+ *
+ * <p>Priekinio vaizdo koordinatės: x – nuo kairiojo staktos išorinio krašto, y – nuo grindų aukštyn.
+ * Pjūvio koordinatės: x – tas pats, y – per sienos storį nuo priekinės (žiūrovo) plokštumos.
+ *
+ * <p>Individualios durys gaminamos pagal išmatuotą angą: stakta = anga minus montavimo tarpai,
+ * varčia = staktos anga minus tarpai tarp varčios ir staktos.
+ */
+public record DoorGeometry(
+        double openingW, double openingH, double mountGap,
+        double frameW, double frameH, double profile, double depth,
+        double stopW, double stopT,
+        double leafW, double leafH, double leafT,
+        double leafLeft, double leafRight, double leafBottom, double leafTop,
+        double gapSide, double gapTop, double gapFloor,
+        boolean hingeLeft, boolean reverse,
+        List<Double> hingeCenters, double handleX, double handleY, double lockY,
+        double leafFrontY, double stopFrontY, double pivotX, double pivotY,
+        double clearWidth, double stopOverlap,
+        List<Rect> panels, Rect glass,
+        double hingeLen, double backset, Rect lockBody, double leafMassKg, double hingeCapacityKg,
+        boolean rebated, double lap, double lipT) {
+
+    /** Spynos korpuso plotis už ašies (iki galinės sienelės), mm. */
+    public static final double LOCK_BODY_EXTRA = 25;
+    /** Korpuso išsikišimas virš rankenos ir žemiau cilindro, mm. */
+    public static final double LOCK_BODY_MARGIN = 60;
+    /** Apytikslis medžiagų tankis, kg/m³: aklinos (korinis užpildas) ir rėminės varčios, stiklo. */
+    static final double DENSITY_HOLLOW = 420, DENSITY_FRAMED = 520, DENSITY_GLASS = 2500;
+    static final double GLASS_T = 4;
+
+    /** Stačiakampis (x, y – kairysis apatinis kampas). */
+    public record Rect(double x, double y, double w, double h) {
+        public double right() {
+            return x + w;
+        }
+
+        public double top() {
+            return y + h;
+        }
+    }
+
+    public static DoorGeometry of(DoorSpec s) {
+        double g = s.get(Param.MOUNT_GAP);
+        double p = s.get(Param.PROFILE);
+        double gs = s.get(Param.GAP_SIDE);
+        double gt = s.get(Param.GAP_TOP);
+        double gf = s.get(Param.GAP_FLOOR);
+        double t = s.get(Param.LEAF_T);
+        double d = s.get(Param.WALL);
+        double stopW = s.get(Param.STOP_W);
+        double stopT = s.get(Param.STOP_T);
+
+        double frameW = s.get(Param.OPENING_W) - 2 * g;
+        double frameH = s.get(Param.OPENING_H) - g;
+        // Lygi varčia telpa staktos angoje su tarpais; užlaidinė – užeina ant staktos per užlaidą
+        // (tarpai tada lieka užlaidos viduje ir varčios matmenų nekeičia).
+        boolean rebated = s.rebated();
+        double lap = rebated ? s.get(Param.LEAF_LAP) : 0;
+        double lipT = rebated ? s.get(Param.LIP_T) : 0;
+        double leafW = rebated ? frameW - 2 * p + 2 * lap : frameW - 2 * p - 2 * gs;
+        double leafH = rebated ? frameH - p + lap - gf : frameH - p - gt - gf;
+        double leafLeft = rebated ? p - lap : p + gs;
+        double leafRight = leafLeft + leafW;
+        double leafBottom = gf;
+        double leafTop = gf + leafH;
+
+        boolean hingeLeft = s.hingeSide() == HingeSide.KAIRINES;
+        boolean reverse = s.swing() == Swing.ATVIRKSTINIS;
+
+        // Vyrių centrai: viršutinis ir apatinis pagal atstumus nuo varčios kraštų, kiti – tolygiai tarp jų.
+        int n = s.hingeCount();
+        double hingeLen = s.get(Param.HINGE_LEN);
+        double top = leafTop - s.get(Param.HINGE_TOP) - hingeLen / 2;
+        double bottom = leafBottom + s.get(Param.HINGE_BOTTOM) + hingeLen / 2;
+        List<Double> hinges = new ArrayList<>();
+        hinges.add(bottom);
+        for (int i = 1; i < n - 1; i++) hinges.add(bottom + (top - bottom) * i / (n - 1));
+        hinges.add(top);
+
+        double backset = s.get(Param.LOCK_BACKSET);
+        double handleX = hingeLeft ? leafRight - backset : leafLeft + backset;
+        double handleY = s.get(Param.HANDLE_H);
+        boolean cylinder = s.lockType().hasCylinder();
+        double lockY = cylinder ? handleY - s.get(Param.LOCK_OFFSET) : handleY;
+        double bodyW = backset + LOCK_BODY_EXTRA;
+        double bodyTop = handleY + LOCK_BODY_MARGIN;
+        double bodyBottom = Math.min(lockY, handleY) - LOCK_BODY_MARGIN;
+        Rect lockBody = new Rect(hingeLeft ? leafRight - bodyW : leafLeft, bodyBottom, bodyW, bodyTop - bodyBottom);
+
+        // Pjūvyje varčia lygi su staktos plokštuma varstymo pusėje, išlaida – už varčios.
+        double leafFrontY = reverse ? d - t : 0;
+        double stopFrontY = reverse ? d - t - stopT : t;
+        double pivotX = hingeLeft ? leafLeft : leafRight;
+        double pivotY = reverse ? d : 0;
+
+        // Laisvas praėjimas, kai varčia atidaryta 90°: nuo atidarytos varčios iki priešingos išlaidos.
+        // Laisvas praėjimas, kai varčia atidaryta 90°: nuo atidarytos varčios (ji sukasi apie savo kraštą)
+        // arba išlaidos vyrių pusėje iki priešingos staktos (išlaidos).
+        double sw = rebated ? 0 : stopW;
+        double hingeObstacle = Math.max(p + sw, leafLeft + t);
+        double clearWidth = frameW - p - sw - hingeObstacle;
+
+        double stile = s.get(Param.STILE_W);
+        double midTop = handleY + s.get(Param.MID_RAIL) / 2;
+        double midBottom = handleY - s.get(Param.MID_RAIL) / 2;
+        double upperTop = leafTop - s.get(Param.TOP_RAIL);
+        double lowerBottom = leafBottom + s.get(Param.BOTTOM_RAIL);
+        double innerX = leafLeft + stile;
+        double innerW = leafW - 2 * stile;
+        List<Rect> panels = new ArrayList<>();
+        Rect glass = null;
+        if (s.construction() == Construction.REMINE && s.panelCount() == 1) {
+            panels.add(new Rect(innerX, lowerBottom, innerW, upperTop - lowerBottom));
+        } else if (s.construction() == Construction.REMINE) {
+            panels.add(new Rect(innerX, lowerBottom, innerW, midBottom - lowerBottom));
+            panels.add(new Rect(innerX, midTop, innerW, upperTop - midTop));
+        } else if (s.construction() == Construction.ISTIKLINTA) {
+            glass = new Rect(innerX, midTop, innerW, upperTop - midTop);
+        }
+
+        // Apytikslė varčios masė vyrių apkrovai įvertinti.
+        double areaM2 = leafW * leafH / 1e6;
+        double mass;
+        if (glass != null) {
+            double glassM2 = glass.w() * glass.h() / 1e6;
+            mass = (areaM2 - glassM2) * t / 1000 * DENSITY_FRAMED + glassM2 * GLASS_T / 1000 * DENSITY_GLASS;
+        } else {
+            mass = areaM2 * t / 1000 * (s.construction() == Construction.AKLINA ? DENSITY_HOLLOW : DENSITY_FRAMED);
+        }
+        double capacity = n * s.hingeType().capacityKg;
+
+        return new DoorGeometry(
+                s.get(Param.OPENING_W), s.get(Param.OPENING_H), g,
+                frameW, frameH, p, d, stopW, stopT,
+                leafW, leafH, t, leafLeft, leafRight, leafBottom, leafTop,
+                gs, gt, gf, hingeLeft, reverse,
+                List.copyOf(hinges), handleX, handleY, lockY,
+                leafFrontY, stopFrontY, pivotX, pivotY,
+                clearWidth, rebated ? lap - gs : stopW - gs, List.copyOf(panels), glass,
+                hingeLen, backset, lockBody, mass, capacity, rebated, lap, lipT);
+    }
+
+    /** Varčios krašto x koordinatė vyrių pusėje. */
+    public double hingeEdgeX() {
+        return hingeLeft ? leafLeft : leafRight;
+    }
+
+    /** Varčios krašto x koordinatė rankenos pusėje. */
+    public double handleEdgeX() {
+        return hingeLeft ? leafRight : leafLeft;
+    }
+}

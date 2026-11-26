@@ -1,0 +1,123 @@
+package lt.duru.braizytojas.cutlist;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import lt.duru.braizytojas.cutlist.CutList.Item;
+import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Options.Architraves;
+import lt.duru.braizytojas.model.Options.Construction;
+import lt.duru.braizytojas.model.Options.LockType;
+import lt.duru.braizytojas.model.Param;
+
+class CutListTest {
+
+    private static Item find(List<Item> items, String name) {
+        return items.stream().filter(i -> i.name().equals(name)).findFirst()
+                .orElseThrow(() -> new AssertionError("Nėra pozicijos: " + name));
+    }
+
+    @Test
+    void staktosDaliuIlgiai() {
+        List<Item> items = CutList.build(new DoorSpec());
+        assertEquals(20, items.size());
+        // Viršus per visą staktos plotį, šonai įleidžiami į jį 12 mm: 2065 − 30 + 12
+        assertEquals(2047, find(items, "Staktos šonas (vyrių pusė)").length());
+        assertEquals(870, find(items, "Staktos viršus").length());
+        Item side = find(items, "Išlaidos juosta šoninė");
+        assertEquals(2, side.qty());
+        assertEquals(2035, side.length());
+        assertEquals(780, find(items, "Išlaidos juosta viršutinė").length());
+    }
+
+    @Test
+    void varciaIrFilingai() {
+        List<Item> items = CutList.build(new DoorSpec());
+        Item leaf = find(items, "Varčia");
+        assertEquals(2024, leaf.length());
+        assertEquals(804, leaf.width());
+        assertEquals(40, leaf.thickness());
+        // Filingas su įleidimu į griovelį po 8 mm: 564 + 16
+        assertEquals(580, find(items, "Filingas viršutinis").width());
+    }
+
+    @Test
+    void apvadaiPjaunami45Kampu() {
+        List<Item> items = CutList.build(new DoorSpec());
+        Item v = find(items, "Apvadas vertikalus");
+        assertEquals(4, v.qty());
+        assertEquals(2065 - 30 + 5 + 70, v.length());
+        Item h = find(items, "Apvadas horizontalus");
+        assertEquals(2, h.qty());
+        assertEquals(810 + 10 + 140, h.length());
+    }
+
+    @Test
+    void furnituraPagalSpynosTipa() {
+        DoorSpec s = new DoorSpec();
+        List<Item> pz = CutList.build(s);
+        assertEquals(1, find(pz, "Cilindras (įdėklas) 30/30").qty());
+        find(pz, "Sklendės plokštelė (staktoje)");
+
+        s.setLockType(LockType.WC);
+        List<Item> wc = CutList.build(s);
+        find(wc, "WC suktukas su indikatoriumi");
+        assertTrue(wc.stream().noneMatch(i -> i.name().startsWith("Cilindras")));
+
+        s.setLockType(LockType.MAGNETINE);
+        find(CutList.build(s), "Magnetinė priešplokštė (staktoje)");
+    }
+
+    @Test
+    void remineVarciaIsskaidomaIRuosinius() {
+        List<Item> items = CutList.build(new DoorSpec());
+        Item stile = find(items, "Varčios šonas");
+        assertEquals(2, stile.qty());
+        assertEquals(2024 + 5, stile.length());
+        // Skersinis: 804 − 2·120 + 2·82,5 = 729
+        assertEquals(729, find(items, "Varčios viršus").length());
+        assertEquals(729, find(items, "Varčios vidurys").length());
+        assertEquals(729, find(items, "Varčios apačia").length());
+        assertEquals(CutList.Kind.LEAF, find(items, "Varčia").kind());
+    }
+
+    @Test
+    void apvadai90LaipsniuIrSkirtingosJuostos() {
+        DoorSpec s = new DoorSpec();
+        s.setJointA(lt.duru.braizytojas.model.Options.ArchJoint.BUTT_90);
+        s.set(Param.ARCH_REVEAL_B, 15);
+        List<Item> items = CutList.build(s);
+        // 90°: horizontalus tarp vertikalių – 870 − 60 + 2·5 = 820
+        assertEquals(820, find(items, "Apvadas horizontalus (varčios pusė)").length());
+        // 45° su 15 mm juosta: 870 − 60 + 30 + 140 = 980
+        assertEquals(980, find(items, "Apvadas horizontalus (kita pusė)").length());
+        assertEquals(2065 - 30 + 15 + 70, find(items, "Apvadas vertikalus (kita pusė)").length());
+    }
+
+    @Test
+    void cilindroIlgisPagalVarciosStori() {
+        assertEquals(30, CutList.cylinderHalf(40));
+        assertEquals(35, CutList.cylinderHalf(45));
+        assertEquals(40, CutList.cylinderHalf(60));
+    }
+
+    @Test
+    void beApvaduIrSuStiklu() {
+        DoorSpec s = new DoorSpec();
+        s.setArchitraves(Architraves.NONE);
+        s.setConstruction(Construction.ISTIKLINTA);
+        s.set(Param.HINGE_COUNT, 3);
+        List<Item> items = CutList.build(s);
+        assertTrue(items.stream().noneMatch(i -> i.name().startsWith("Apvadas")));
+        Item glass = find(items, "Stiklas");
+        assertEquals(564 + 16, glass.width());
+        assertEquals(CutList.GLASS_T, glass.thickness());
+        assertEquals(3, find(items, "Vyriai – įsukami (cilindriniai)").qty());
+        // Pozicijos numeruojamos iš eilės
+        for (int i = 0; i < items.size(); i++) assertEquals(i + 1, items.get(i).pos());
+    }
+}
