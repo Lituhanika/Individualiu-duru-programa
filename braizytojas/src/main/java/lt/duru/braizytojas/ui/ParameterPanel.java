@@ -54,7 +54,7 @@ final class ParameterPanel extends JPanel {
     private DoorSpec spec;
     private boolean updating;
     private final Map<Param, JSpinner> spinners = new EnumMap<>(Param.class);
-    private final Map<Info, JTextField> texts = new EnumMap<>(Info.class);
+    private final Map<Info, javax.swing.JTextArea> texts = new EnumMap<>(Info.class);
     private final JComboBox<Construction> construction = new JComboBox<>(Construction.values());
     private final JComboBox<HingeSide> hinge = new JComboBox<>(HingeSide.values());
     private final JComboBox<Swing> swing = new JComboBox<>(Swing.values());
@@ -202,8 +202,35 @@ final class ParameterPanel extends JPanel {
     /** Vienodo pločio etiketė, kad visų grupių laukai būtų viename stulpelyje. */
     private static JLabel label(String text) {
         JLabel l = new JLabel(text);
-        l.setPreferredSize(new Dimension(LABEL_W, l.getPreferredSize().height));
         l.setToolTipText(text);
+        if (l.getPreferredSize().width > LABEL_W) {
+            // Netelpantis užrašas laužomas į kelias eilutes (kaip Excel „Laužyti tekstą“)
+            java.awt.FontMetrics fm = l.getFontMetrics(l.getFont());
+            List<String> lines = new java.util.ArrayList<>();
+            StringBuilder line = new StringBuilder();
+            for (String word : text.split(" ")) {
+                String next = line.length() == 0 ? word : line + " " + word;
+                if (line.length() > 0 && fm.stringWidth(next) > LABEL_W - 6) {
+                    lines.add(line.toString());
+                    line.setLength(0);
+                    line.append(word);
+                } else {
+                    line.setLength(0);
+                    line.append(next);
+                }
+            }
+            lines.add(line.toString());
+            StringBuilder html = new StringBuilder("<html>");
+            for (int i = 0; i < lines.size(); i++) {
+                if (i > 0) html.append("<br>");
+                html.append(lines.get(i).replace("&", "&amp;").replace("<", "&lt;"));
+            }
+            l.setText(html.append("</html>").toString());
+            l.setPreferredSize(new Dimension(LABEL_W, lines.size() * fm.getHeight() + 4));
+        } else {
+            l.setPreferredSize(new Dimension(LABEL_W, l.getPreferredSize().height));
+        }
+        l.setMinimumSize(l.getPreferredSize());
         return l;
     }
 
@@ -211,6 +238,7 @@ final class ParameterPanel extends JPanel {
         JSpinner sp = new JSpinner(new SpinnerNumberModel(p.defaultValue, p.min, p.max, p.step));
         sp.setEditor(new JSpinner.NumberEditor(sp, p.step < 1 ? "0.0" : "0"));
         sp.setPreferredSize(new Dimension(80, sp.getPreferredSize().height));
+        sp.setMinimumSize(sp.getPreferredSize());
         sp.setToolTipText(p.label + " (" + Fmt.mm(p.min) + "–" + Fmt.mm(p.max) + " " + p.unit() + ")");
         sp.addChangeListener(e -> {
             if (updating) return;
@@ -338,12 +366,43 @@ final class ParameterPanel extends JPanel {
         return row + 1;
     }
 
+    /**
+     * Spaudo laukas: užrašas virš lauko, laukas per visą skilties plotį. Ilgas tekstas laužomas į kelias
+     * eilutes (kaip Excel „Laužyti tekstą“), laukas aukštėja rašant. Enter – pereiti į kitą lauką.
+     */
     private int text(JPanel sec, int row, Info i) {
-        JTextField f = new JTextField(14);
+        javax.swing.JTextArea f = new javax.swing.JTextArea(1, 10) {
+            /** Formą slinkti tik tada, kai laukas aktyvus (rašant), o ne užpildant formą iš projekto. */
+            @Override
+            public void scrollRectToVisible(java.awt.Rectangle r) {
+                if (isFocusOwner()) super.scrollRectToVisible(r);
+            }
+        };
+        f.setLineWrap(true);
+        f.setWrapStyleWord(true);
+        f.setFont(UIManager.getFont("TextField.font"));
+        f.setBorder(BorderFactory.createCompoundBorder(UIManager.getBorder("TextField.border"),
+                BorderFactory.createEmptyBorder(1, 2, 1, 2)));
+        f.setToolTipText(i.label);
+        // Spaudo reikšmės – vienos eilutės tekstas: Enter ir Tab pereina į kitą lauką
+        f.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "kitas");
+        f.getActionMap().put("kitas", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                f.transferFocus();
+            }
+        });
+        f.setFocusTraversalKeys(java.awt.KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
+        f.setFocusTraversalKeys(java.awt.KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
         f.getDocument().addDocumentListener(new DocumentListener() {
             private void update() {
+                // Laukas aukštėja kartu su tekstu
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    sec.revalidate();
+                    sec.repaint();
+                });
                 if (updating) return;
-                spec.setInfo(i, f.getText());
+                spec.setInfo(i, f.getText().replace('\n', ' '));
                 changed();
             }
 
@@ -363,10 +422,14 @@ final class ParameterPanel extends JPanel {
             }
         });
         texts.put(i, f);
-        sec.add(label(i.label), at(0, row));
-        GridBagConstraints c = at(1, row);
-        c.gridwidth = 2;
+        JLabel l = new JLabel(i.label);
+        GridBagConstraints lc = full(row);
+        lc.insets = new Insets(row == 0 ? 2 : 6, 2, 0, 2);
+        sec.add(l, lc);
+        GridBagConstraints c = full(row + 1);
+        c.weightx = 1;
+        c.insets = new Insets(1, 2, 2, 2);
         sec.add(f, c);
-        return row + 1;
+        return row + 2;
     }
 }

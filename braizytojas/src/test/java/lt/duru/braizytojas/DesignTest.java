@@ -121,6 +121,24 @@ class DesignTest {
     }
 
     @Test
+    void pranešimaiSusietiSuVieta() {
+        DoorSpec s = design();
+        s.setDesign(List.of(
+                new DesignElement(Kind.PANEL, Shape.RECT, 120, 150, 500, 1000, 0, 0, 8, 4),
+                new DesignElement(Kind.GLASS, Shape.RECT, 120, 1100, 500, 600, 0, 0, 8, 4)));
+        s.setHingeHeights(List.of(250.0, 330.0));
+        List<Issue> issues = Validator.validate(s);
+        Issue overlap = issues.stream().filter(i -> i.message().contains("persidengia")).findFirst().orElseThrow();
+        assertEquals(Issue.Target.ELEMENT, overlap.where());
+        assertEquals(List.of(0, 1), overlap.refs());
+        Issue hinges = issues.stream().filter(i -> i.message().contains("Vyriai per arti")).findFirst().orElseThrow();
+        assertEquals(Issue.Target.HINGES, hinges.where());
+        DoorSpec c = new DoorSpec();
+        c.set(Param.ARCH_RISE, 600);
+        assertTrue(Validator.validate(c).stream().anyMatch(i -> i.where() == Issue.Target.CONTOUR && i.isError()));
+    }
+
+    @Test
     void arkinėsDurysGeometrija() {
         DoorSpec s = new DoorSpec();
         s.set(Param.ARCH_RISE, 300);

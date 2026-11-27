@@ -106,7 +106,7 @@ Mygtukas **„Braižyti duris…“** įrankių juostoje (arba **Ctrl+D**, meniu
 
 Durys nebūtinai stačiakampės: laisvai braižoma angos forma, o stakta, išlaida, varčia ir apvadai sudaromi lygiagrečiai jai.
 
-- **Tempti taškus.** Kontūro taškus galima tempti. Kraštinės viduryje yra apskrita rankenėlė: ją tempiant kraštinė išlinksta lanku (rodomas ilgis ir spindulys).
+- **Tempti taškus.** Kontūro taškus galima tempti. Apatiniai kampai (1 ir 2 taškai) keičia plotį į savo pusę, šonų viršai (3 ir paskutinis taškai) – savo šono aukštį ir plotį. Koordinatės ir liniuotė skaičiuojamos nuo durų vidurio. Kraštinės viduryje yra apskrita rankenėlė: ją tempiant kraštinė išlinksta lanku (rodomas ilgis ir spindulys).
 - **Pridėti tašką.** Spustelėkite kraštinę, ir į ją įterpiamas taškas. **Šalinti tašką** pašalina spustelėtą tašką.
 - **Tiesi / lenkta kraštinė.** Lanko pakilimą ir taško koordinates galima įvesti tiksliai savybių skydelyje.
 - **Simetrija.** Kai ji įjungta, keičiama ir simetriška kontūro pusė.

@@ -72,7 +72,8 @@ final class OrderPanel extends JPanel {
             if (!e.getValueIsAdjusting() && !updating && list.getSelectedIndex() >= 0) select(list.getSelectedIndex());
         });
         JScrollPane listScroll = new JScrollPane(list);
-        listScroll.setPreferredSize(new Dimension(300, 100));
+        listScroll.setPreferredSize(new Dimension(150, 100));
+        listScroll.setMinimumSize(new Dimension(100, 100));
         GridBagConstraints lc = at(0, 2);
         lc.gridwidth = 2;
         lc.fill = GridBagConstraints.BOTH;
@@ -247,8 +248,17 @@ final class OrderPanel extends JPanel {
         return c;
     }
 
-    private static void row(JPanel p, int y, String label, Component field) {
-        p.add(new JLabel(label), at(0, y));
+    /** Vienodo pločio laukų stulpelis, kuris nesusitraukia siaurinant skiltį. */
+    static final int FIELD_W = 150;
+
+    private static void row(JPanel p, int y, String label, java.awt.Component field) {
+        JLabel l = new JLabel(label);
+        l.setToolTipText(label);
+        l.setMinimumSize(new Dimension(40, l.getPreferredSize().height));
+        p.add(l, at(0, y));
+        Dimension d = new Dimension(FIELD_W, field.getPreferredSize().height);
+        field.setPreferredSize(d);
+        field.setMinimumSize(d);
         p.add(field, at(1, y));
     }
 }

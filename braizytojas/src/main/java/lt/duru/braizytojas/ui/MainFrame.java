@@ -102,7 +102,7 @@ public final class MainFrame extends JFrame {
 
         params = new ParameterPanel(spec(), this::recompute);
         orderPanel.load(order, 0);
-        JPanel left = new JPanel();
+        JPanel left = new FitWidthPanel();
         left.setLayout(new javax.swing.BoxLayout(left, javax.swing.BoxLayout.Y_AXIS));
         orderPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         params.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -243,27 +243,52 @@ public final class MainFrame extends JFrame {
         return bar;
     }
 
+    /** Mažos piktogramos meniu punktams (tos pačios kaip įrankių juostoje). */
+    private void menuIcons() {
+        Object[][] icons = {{newAction, Icons.Kind.NEW}, {openAction, Icons.Kind.OPEN}, {saveAction, Icons.Kind.SAVE},
+            {saveAsAction, Icons.Kind.SAVE}, {designAction, Icons.Kind.DRAW}, {pdfAction, Icons.Kind.PDF},
+            {dxfAction, Icons.Kind.DXF}, {cncAction, Icons.Kind.CNC}, {pngAction, Icons.Kind.PNG},
+            {csvAction, Icons.Kind.CSV}, {printAction, Icons.Kind.PRINT}, {zoomInAction, Icons.Kind.ZOOM_IN},
+            {zoomOutAction, Icons.Kind.ZOOM_OUT}, {fitAction, Icons.Kind.FIT}};
+        for (Object[] r : icons) ((Action) r[0]).putValue(Action.SMALL_ICON, Icons.of((Icons.Kind) r[1], 16));
+    }
+
+    /**
+     * Įrankių juosta: dideli mygtukai su piktograma ir užrašu po ja, sugrupuoti – failas, braižymas
+     * (išskirtas spalva), eksportas (vienas mygtukas su meniu) ir spausdinimas; mastelis – dešinėje.
+     */
     private JToolBar toolbar() {
-        JToolBar t = new JToolBar();
-        t.setFloatable(false);
-        for (Action a : new Action[] {newAction, openAction, saveAction}) t.add(button(a));
-        t.addSeparator();
-        JButton draw = button(designAction);
-        draw.setFont(draw.getFont().deriveFont(java.awt.Font.BOLD));
-        t.add(draw);
-        t.addSeparator();
-        t.add(new JLabel("Eksportuoti: "));
-        for (Action a : new Action[] {pdfAction, dxfAction, pngAction, csvAction}) t.add(button(a));
-        t.addSeparator();
-        t.add(button(printAction));
-        t.addSeparator();
-        for (Action a : new Action[] {zoomOutAction, fitAction, zoomInAction}) t.add(button(a));
+        menuIcons();
+        JToolBar t = ToolbarKit.bar();
+        t.add(ToolbarKit.button(newAction, "Naujas", Icons.Kind.NEW));
+        t.add(ToolbarKit.button(openAction, "Atidaryti", Icons.Kind.OPEN));
+        t.add(ToolbarKit.button(saveAction, "Išsaugoti", Icons.Kind.SAVE));
+        t.add(ToolbarKit.gap());
+        t.add(ToolbarKit.button(designAction, "Braižyti duris", Icons.Kind.DRAW));
+        t.add(ToolbarKit.gap());
+        t.add(exportButton());
+        t.add(ToolbarKit.button(printAction, "Spausdinti", Icons.Kind.PRINT));
+        t.add(javax.swing.Box.createHorizontalGlue());
+        t.add(ToolbarKit.button(zoomOutAction, "Nutolinti", Icons.Kind.ZOOM_OUT));
+        t.add(ToolbarKit.button(fitAction, "Visas lapas", Icons.Kind.FIT));
+        t.add(ToolbarKit.button(zoomInAction, "Priartinti", Icons.Kind.ZOOM_IN));
         return t;
     }
 
-    private static JButton button(Action a) {
-        JButton b = new JButton(a);
-        b.setFocusable(false);
+    /** „Eksportuoti ▾“ – vienas mygtukas, formatai – iškrentančiame meniu. */
+    private JButton exportButton() {
+        javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+        Object[][] items = {{pdfAction, "PDF – visas užsakymas (lapai ir brėžiniai)"},
+            {dxfAction, "DXF – pozicijos brėžinys (CAD)"}, {cncAction, "DXF – varčia frezavimui (CNC)"},
+            {pngAction, "PNG – rodomas lapas"}, {csvAction, "CSV – detalių sąrašas skaičiuoklei"}};
+        for (Object[] it : items) {
+            javax.swing.JMenuItem m = new javax.swing.JMenuItem((Action) it[0]);
+            m.setText((String) it[1]);
+            menu.add(m);
+        }
+        JButton b = ToolbarKit.button("Eksportuoti ▾", Icons.Kind.EXPORT, "Eksportuoti į PDF, DXF, PNG arba CSV", () -> { });
+        for (java.awt.event.ActionListener l : b.getActionListeners()) b.removeActionListener(l);
+        b.addActionListener(e -> menu.show(b, 0, b.getHeight()));
         return b;
     }
 
@@ -579,6 +604,34 @@ public final class MainFrame extends JFrame {
     // ---------- Pagalbinės klasės ----------
 
     /** Detalių sąrašo lentelės modelis. */
+    /** Kairioji skiltis: plotis visada lygus matomam plotui (niekas nenukerpama dešinėje), slenkama tik vertikaliai. */
+    private static final class FitWidthPanel extends JPanel implements javax.swing.Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle r, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle r, int orientation, int direction) {
+            return Math.max(16, r.height - 32);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
     private final class CutListModel extends AbstractTableModel {
         private final String[] cols = {"Poz.", "Pavadinimas", "Kiekis", "Ilgis", "Plotis", "Storis", "Medžiaga", "Pastaba"};
 

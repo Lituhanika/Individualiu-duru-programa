@@ -236,21 +236,21 @@ public final class Validator {
     private static void contour(List<Issue> out, DoorSpec s, DoorGeometry g) {
         String problem = s.contour().doorProblem();
         if (problem != null) {
-            out.add(error(null, "Durų kontūras netinka: " + problem + "."));
+            out.add(error(null, "Durų kontūras netinka: " + problem + ".").on(Issue.Target.CONTOUR));
             return;
         }
         if (g.leafTop() - g.leafBottom() < MIN_LEAF_H - 300) {
             out.add(error(null, "Varčios šonai per žemi vyriams ir spynai (" + Fmt.mm(g.leafTop() - g.leafBottom())
-                    + " mm, reikia bent " + Fmt.mm(MIN_LEAF_H - 300) + " mm vertikalaus šono)."));
+                    + " mm, reikia bent " + Fmt.mm(MIN_LEAF_H - 300) + " mm vertikalaus šono).").on(Issue.Target.CONTOUR));
         }
         if (s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA) {
             out.add(error(null, "Laisvo kontūro varčia gaminama kaip plokštė – pasirinkite konstrukciją „"
-                    + Construction.DIZAINAS.label + "“ arba „" + Construction.AKLINA.label + "“."));
+                    + Construction.DIZAINAS.label + "“ arba „" + Construction.AKLINA.label + "“.").on(Issue.Target.LEAF));
         }
         double minSeg = Double.MAX_VALUE;
         for (Outline.Seg seg : g.frameOutline().segs()) minSeg = Math.min(minSeg, seg.length());
         if (minSeg < 3 * g.profile()) {
-            out.add(warning(null, "Labai trumpa kontūro kraštinė (" + Fmt.mm(minSeg) + " mm) – staktos detalė bus per maža."));
+            out.add(warning(null, "Labai trumpa kontūro kraštinė (" + Fmt.mm(minSeg) + " mm) – staktos detalė bus per maža.").on(Issue.Target.CONTOUR));
         }
     }
 
@@ -267,28 +267,31 @@ public final class Validator {
             boolean cut = e.kind() != DesignElement.Kind.GROOVE;
             double m = cut ? DESIGN_EDGE : GROOVE_EDGE;
             if (cut && (e.width() < MIN_CUTOUT || e.height() < MIN_CUTOUT)) {
-                out.add(error(null, "Dizaino elementas " + name + " per mažas (mažiausiai " + Fmt.mm(MIN_CUTOUT) + " mm)."));
+                out.add(error(null, "Dizaino elementas " + name + " per mažas (mažiausiai " + Fmt.mm(MIN_CUTOUT) + " mm).")
+                        .on(Issue.Target.ELEMENT, i));
             }
             Area outside = e.region();
             outside.subtract(cut ? cutZone : grooveZone);
             if (!outside.isEmpty() && area(outside) > 1) {
                 out.add(error(null, "Dizaino elementas " + name + " išeina už varčios ribų (iki krašto turi likti bent "
-                        + Fmt.mm(m) + " mm)."));
+                        + Fmt.mm(m) + " mm).").on(Issue.Target.ELEMENT, i));
             }
             if (cut && overlaps(b, g.lockBody(), g.leafLeft(), g.leafBottom())) {
-                out.add(error(Param.LOCK_BACKSET, "Dizaino elementas " + name + " kerta spynos korpusą."));
+                out.add(error(Param.LOCK_BACKSET, "Dizaino elementas " + name + " kerta spynos korpusą.").on(Issue.Target.ELEMENT, i));
             }
             for (int j = i + 1; j < els.size(); j++) {
                 DesignElement f = els.get(j);
                 double gap = gap(b, f.bounds());
                 boolean cut2 = f.kind() != DesignElement.Kind.GROOVE;
                 if (cut && cut2 && gap < 0) {
-                    out.add(error(null, "Dizaino elementai " + (i + 1) + " ir " + (j + 1) + " persidengia."));
+                    out.add(error(null, "Dizaino elementai " + (i + 1) + " ir " + (j + 1) + " persidengia.").on(Issue.Target.ELEMENT, i, j));
                 } else if (cut && cut2 && gap < DESIGN_EDGE) {
                     out.add(warning(null, "Tarp dizaino elementų " + (i + 1) + " ir " + (j + 1) + " lieka tik "
-                            + Fmt.mm(gap) + " mm medienos (rekomenduojama bent " + Fmt.mm(DESIGN_EDGE) + " mm)."));
+                            + Fmt.mm(gap) + " mm medienos (rekomenduojama bent " + Fmt.mm(DESIGN_EDGE) + " mm).")
+                            .on(Issue.Target.ELEMENT, i, j));
                 } else if (cut != cut2 && gap < 0) {
-                    out.add(warning(null, "Griovelis kerta stiklą ar filingą (elementai " + (i + 1) + " ir " + (j + 1) + ")."));
+                    out.add(warning(null, "Griovelis kerta stiklą ar filingą (elementai " + (i + 1) + " ir " + (j + 1) + ").")
+                            .on(Issue.Target.ELEMENT, i, j));
                 }
             }
         }

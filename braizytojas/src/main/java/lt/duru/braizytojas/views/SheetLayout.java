@@ -212,7 +212,8 @@ public final class SheetLayout {
 
         // Pavadinimas ir projektas
         d.text(x0 + w / 2, y0 + 49, 4, "INDIVIDUALIŲ DURŲ " + sheetName.toUpperCase(), Align.CENTER, 0, true);
-        d.text(x0 + w / 2, y0 + 42.5, 3, fit(s.info(Info.PROJECT), w - 4, 3), Align.CENTER);
+        double ph = shrink(s.info(Info.PROJECT), w - 4, 3, 2.2);
+        d.text(x0 + w / 2, y0 + 42.5, ph, fit(s.info(Info.PROJECT), w - 4, ph), Align.CENTER);
         // 4 eilutė: užsakovas, brėžinio Nr.
         label(d, x0 + 1.5, y0 + 37, "Užsakovas");
         value(d, x0 + 1.5, y0 + 32, s.info(Info.CLIENT), c2 - x0 - 3);
@@ -240,8 +241,41 @@ public final class SheetLayout {
         d.text(x, y, 1.8, t, Align.LEFT);
     }
 
-    private static void value(Drawing d, double x, double y, String t, double width) {
-        d.text(x, y, 3, fit(t, width, 3), Align.LEFT);
+    /**
+     * Spaudo langelio reikšmė (y – įprastos eilutės atrama). Netelpantis tekstas laužomas į dvi mažesnes
+     * eilutes, o jei netelpa ir taip – raidės dar sumažinamos ir galiausiai sutrumpinama.
+     */
+    static void value(Drawing d, double x, double y, String t, double width) {
+        if (t == null) t = "";
+        // Spaudo langeliuose – tikslesnis (siauresnis) vidutinis raidės plotis nei bendras įvertis
+        width *= 1.12;
+        if (fits(t, width, 3)) {
+            d.text(x, y, 3, t, Align.LEFT);
+            return;
+        }
+        for (double h : new double[] {2.2, 1.8}) {
+            List<String> lines = wrap(t, width, h);
+            if (lines.size() <= 2) {
+                d.text(x, y + 2.1, h, lines.get(0), Align.LEFT);
+                if (lines.size() > 1) d.text(x, y - 1.1, h, lines.get(1), Align.LEFT);
+                return;
+            }
+        }
+        List<String> lines = wrap(t, width, 1.8);
+        d.text(x, y + 2.1, 1.8, lines.get(0), Align.LEFT);
+        d.text(x, y - 1.1, 1.8, fit(String.join(" ", lines.subList(1, lines.size())), width, 1.8), Align.LEFT);
+    }
+
+    static boolean fits(String text, double width, double h) {
+        return text.length() <= Math.floor(width / (h * WRAP_CHAR_W));
+    }
+
+    /** Didžiausias teksto aukštis tarp {@code max} ir {@code min}, kuriuo tekstas telpa vienoje eilutėje. */
+    static double shrink(String text, double width, double max, double min) {
+        for (double h = max; h > min; h -= 0.2) {
+            if (fits(text == null ? "" : text, width, h)) return h;
+        }
+        return min;
     }
 
     /** 2 lapas: detalių sąrašas (A4, stačias). */
