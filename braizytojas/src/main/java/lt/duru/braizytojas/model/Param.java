@@ -9,6 +9,7 @@ public enum Param {
     OPENING_W(Group.ANGA, "Angos plotis", 900, 500, 2000, 1),
     OPENING_H(Group.ANGA, "Angos aukštis", 2080, 1500, 3000, 1),
     WALL(Group.ANGA, "Sienos storis (staktos gylis)", 120, 50, 400, 1),
+    ARCH_RISE(Group.ANGA, "Arkos pakilimas (0 – stačiakampės durys)", 0, 0, 1000, 1),
 
     PROFILE(Group.STAKTA, "Staktos profilio plotis", 30, 15, 80, 1),
     STOP_W(Group.STAKTA, "Išlaidos plotis", 15, 5, 40, 1),
@@ -29,7 +30,7 @@ public enum Param {
     MID_RAIL(Group.VARCIA, "Vidurinio skersinio plotis", 120, 60, 300, 1),
     BOTTOM_RAIL(Group.VARCIA, "Apatinio skersinio plotis", 200, 60, 600, 1),
 
-    HINGE_COUNT(Group.FURNITURA, "Vyrių skaičius", 2, 2, 4, 1),
+    HINGE_COUNT(Group.FURNITURA, "Vyrių skaičius", 2, 2, 6, 1),
     HINGE_LEN(Group.FURNITURA, "Vyrio aukštis", 100, 60, 180, 1),
     HINGE_TOP(Group.FURNITURA, "Viršutinis vyris nuo varčios viršaus", 200, 80, 500, 1),
     HINGE_BOTTOM(Group.FURNITURA, "Apatinis vyris nuo varčios apačios", 250, 80, 600, 1),

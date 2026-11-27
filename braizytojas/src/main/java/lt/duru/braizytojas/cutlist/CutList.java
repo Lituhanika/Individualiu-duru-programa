@@ -3,10 +3,12 @@ package lt.duru.braizytojas.cutlist;
 import java.util.ArrayList;
 import java.util.List;
 
+import lt.duru.braizytojas.model.DesignElement;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorGeometry.Rect;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Info;
+import lt.duru.braizytojas.model.Outline;
 import lt.duru.braizytojas.model.Options.ArchJoint;
 import lt.duru.braizytojas.model.Options.Architraves;
 import lt.duru.braizytojas.model.Options.Construction;
@@ -34,7 +36,9 @@ public final class CutList {
         PANEL,
         GLASS,
         ARCHITRAVE,
-        HARDWARE
+        HARDWARE,
+        /** Apdirbimas (frezavimas) – be matmenų, aprašas pastaboje. */
+        MACHINING
     }
 
     /**
@@ -66,25 +70,48 @@ public final class CutList {
         // Stakta: viršus per visą plotį, šonai įleidžiami į jį.
         String hingeNote = "Vyrių išdrožos: " + s.hingeCount() + " vnt.";
         String lockNote = "Sklendės išdroža " + Fmt.mm(g.handleY()) + " mm nuo grindų";
-        double side = g.frameH() - p + joint;
-        add(items, "Staktos šonas (vyrių pusė)", 1, side, d, p, frameMat, hingeNote, Kind.FRAME);
-        add(items, "Staktos šonas (spynos pusė)", 1, side, d, p, frameMat, lockNote, Kind.FRAME);
-        add(items, "Staktos viršus", 1, g.frameW(), d, p, frameMat,
-                joint > 0 ? "Šonų įleidimas " + Fmt.mm(joint) + " mm" : "", Kind.FRAME);
-        if (!g.rebated()) {
-            // Lygiai varčiai klijuojama išlaida; užlaidinėje staktoje išlaida išfrezuojama profilyje.
-            add(items, "Išlaidos juosta šoninė", 2, g.frameH() - p, g.stopW(), g.stopT(), frameMat,
-                    "Klijuojama prie staktos šonų", Kind.FRAME);
-            add(items, "Išlaidos juosta viršutinė", 1, innerW - 2 * g.stopW(), g.stopW(), g.stopT(), frameMat,
-                    "Tarp šoninių juostų", Kind.FRAME);
+        if (g.shaped()) {
+            // Nestačiakampė stakta: kiekviena kontūro kraštinė – atskira detalė, galai pjaunami pagal kampą.
+            Outline out = g.frameOutline();
+            int n = out.size();
+            add(items, "Staktos šonas (vyrių pusė)", 1, out.seg(g.hingeLeft() ? n - 1 : 1).length(), d, p, frameMat,
+                    hingeNote + "; " + cuts(out, g.hingeLeft() ? n - 1 : 1), Kind.FRAME);
+            add(items, "Staktos šonas (spynos pusė)", 1, out.seg(g.hingeLeft() ? 1 : n - 1).length(), d, p, frameMat,
+                    lockNote + "; " + cuts(out, g.hingeLeft() ? 1 : n - 1), Kind.FRAME);
+            tops(items, out, "Staktos viršus", "lenktas", d, p, frameMat, Kind.FRAME, 1, "išorinio");
+            if (!g.rebated()) {
+                Outline in = g.frameOffset(p);
+                sides(items, in, "Išlaidos juosta šoninė", g.stopW(), g.stopT(), frameMat, "Klijuojama prie staktos šonų", 1);
+                tops(items, in, "Išlaidos juosta viršutinė", "lenkta", g.stopW(), g.stopT(), frameMat, Kind.FRAME, 1, "");
+            }
+        } else {
+            double side = g.frameH() - p + joint;
+            add(items, "Staktos šonas (vyrių pusė)", 1, side, d, p, frameMat, hingeNote, Kind.FRAME);
+            add(items, "Staktos šonas (spynos pusė)", 1, side, d, p, frameMat, lockNote, Kind.FRAME);
+            add(items, "Staktos viršus", 1, g.frameW(), d, p, frameMat,
+                    joint > 0 ? "Šonų įleidimas " + Fmt.mm(joint) + " mm" : "", Kind.FRAME);
+            if (!g.rebated()) {
+                // Lygiai varčiai klijuojama išlaida; užlaidinėje staktoje išlaida išfrezuojama profilyje.
+                add(items, "Išlaidos juosta šoninė", 2, g.frameH() - p, g.stopW(), g.stopT(), frameMat,
+                        "Klijuojama prie staktos šonų", Kind.FRAME);
+                add(items, "Išlaidos juosta viršutinė", 1, innerW - 2 * g.stopW(), g.stopW(), g.stopT(), frameMat,
+                        "Tarp šoninių juostų", Kind.FRAME);
+            }
         }
 
         // Varčia
         String leafNote = s.construction().label + ", " + s.hingeSide().label.toLowerCase() + " vyriai"
-                + (g.rebated() ? ", apifrezuotas matmuo" : "");
-        boolean framed = s.construction() != Construction.AKLINA;
-        add(items, "Varčia", 1, g.leafH(), g.leafW(), g.leafT(), s.info(Info.FINISH), leafNote,
-                framed ? Kind.LEAF : Kind.LEAF_PART);
+                + (g.rebated() ? ", apifrezuotas matmuo" : "")
+                + (g.custom() ? ", laisvo kontūro (šonuose " + Fmt.mm(g.leafH()) + " mm), pjaunama pagal DXF"
+                        : g.arched() ? ", viršus lenktas (šonuose " + Fmt.mm(g.leafH()) + " mm)" : "");
+        boolean framed = s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA;
+        if (s.freeDesign()) {
+            add(items, "Varčia (plokštė)", 1, g.leafFullH(), g.leafW(), g.leafT(), s.info(Info.SPECIES),
+                    leafNote + "; išpjovos ir frezavimas pagal dizainą", Kind.LEAF_PART);
+        } else {
+            add(items, "Varčia", 1, g.leafFullH(), g.leafW(), g.leafT(), s.info(Info.FINISH), leafNote,
+                    framed ? Kind.LEAF : Kind.LEAF_PART);
+        }
         if (framed) {
             double stile = s.get(Param.STILE_W);
             double stileLen = g.leafH() + s.get(Param.STILE_ALLOW);
@@ -93,7 +120,10 @@ public final class CutList {
             String tenon = "Su spygliais po " + Fmt.mm(s.get(Param.TENON)) + " mm";
             add(items, "Varčios šonas", 2, stileLen, stile, g.leafT(), species,
                     "Su " + Fmt.mm(s.get(Param.STILE_ALLOW)) + " mm priedu", Kind.LEAF_PART);
-            add(items, "Varčios viršus", 1, railLen, s.get(Param.TOP_RAIL), g.leafT(), species, tenon, Kind.LEAF_PART);
+            add(items, g.arched() ? "Varčios viršus (lenktas)" : "Varčios viršus", 1, railLen, s.get(Param.TOP_RAIL)
+                    + (g.arched() ? g.leafApex() - g.leafTop() : 0), g.leafT(), species,
+                    g.arched() ? tenon + "; ruošinio plotis su lanko pakilimu, išpjaunama pagal šabloną" : tenon,
+                    Kind.LEAF_PART);
             if (s.construction() == Construction.ISTIKLINTA || s.panelCount() > 1) {
                 add(items, "Varčios vidurys", 1, railLen, s.get(Param.MID_RAIL), g.leafT(), species, tenon, Kind.LEAF_PART);
             }
@@ -117,6 +147,8 @@ public final class CutList {
         } else if (s.construction() == Construction.ISTIKLINTA) {
             Rect gl = g.glass();
             add(items, "Stiklas", 1, gl.h() + 2 * groove, gl.w() + 2 * groove, GLASS_T, "Grūdintas stiklas", grooveNote, Kind.GLASS);
+        } else if (s.freeDesign()) {
+            design(items, s, groove);
         }
 
         architraves(items, s, g, frameMat);
@@ -137,6 +169,13 @@ public final class CutList {
         for (int i = 0; i < (same ? 1 : sides); i++) {
             int mult = same ? 2 : 1;
             String suffix = sides == 2 && !same ? (i == 0 ? " (varčios pusė)" : " (kita pusė)") : "";
+            if (g.shaped()) {
+                // Apvadai seka staktos kontūrą: matuojama išorinė briauna, galai pjaunami pagal kampą.
+                Outline outer = g.frameOffset(p - rv[i] - aw);
+                sides(items, outer, "Apvadas vertikalus" + suffix, aw, at, mat, "Viršus pjaunamas pagal kampą", mult);
+                tops(items, outer, "Apvadas viršutinis" + suffix, null, aw, at, mat, Kind.ARCHITRAVE, mult, "išorinis");
+                continue;
+            }
             double vertical = g.frameH() - p + rv[i] + aw;
             double inner = g.frameW() - 2 * p + 2 * rv[i];
             boolean miter = joint[i] == ArchJoint.MITER_45;
@@ -145,6 +184,107 @@ public final class CutList {
                     Kind.ARCHITRAVE);
             add(items, "Apvadas horizontalus" + suffix, mult, miter ? inner + 2 * aw : inner, aw, at, mat,
                     miter ? "Abu galai pjaunami 45° kampu" : "90° kampu, tarp vertikalių apvadų", Kind.ARCHITRAVE);
+        }
+    }
+
+    /**
+     * Viršutinės kontūro kraštinės (be apačios ir šonų), vienodos sujungiamos į vieną eilutę.
+     * {@code curved} – lenktos detalės pavadinimo priedas ({@code null} – apvadams: „Apvadas lenktas“).
+     */
+    private static void tops(List<Item> items, Outline o, String name, String curved, double w, double t, String mat,
+                             Kind kind, int mult, String edge) {
+        int n = o.size();
+        List<List<Integer>> groups = new ArrayList<>();
+        for (int k = 2; k < n - 1; k++) {
+            Outline.Seg a = o.seg(k);
+            List<Integer> found = null;
+            for (List<Integer> gr : groups) {
+                Outline.Seg b = o.seg(gr.get(0));
+                if (Math.abs(a.length() - b.length()) < 0.5 && Math.abs(Math.abs(a.bulge()) - Math.abs(b.bulge())) < 1e-4) found = gr;
+            }
+            if (found == null) groups.add(found = new ArrayList<>());
+            found.add(k);
+        }
+        int straight = 0, arcs = 0;
+        for (List<Integer> gr : groups) {
+            if (o.seg(gr.get(0)).arc()) arcs++;
+            else straight++;
+        }
+        int si = 0, ai = 0;
+        for (List<Integer> gr : groups) {
+            Outline.Seg sg = o.seg(gr.get(0));
+            String label;
+            if (curved == null) {
+                label = sg.arc() ? name.replace("viršutinis", "lenktas") : name;
+                int idx = sg.arc() ? ++ai : ++si;
+                if ((sg.arc() ? arcs : straight) > 1) label = label.replaceFirst("(Apvadas \\S+)", "$1 " + idx);
+            } else {
+                int idx = sg.arc() ? ++ai : ++si;
+                label = name + ((sg.arc() ? arcs : straight) > 1 ? " " + idx : "") + (sg.arc() ? " (" + curved + ")" : "");
+            }
+            String note = sg.arc()
+                    ? "Išskleistas " + (edge.isEmpty() ? "" : edge + " ") + "lanko ilgis, spindulys " + Fmt.mm(sg.radius())
+                            + ", styga " + Fmt.mm(sg.chord()) + "; " + cuts(o, gr.get(0))
+                    : cuts(o, gr.get(0));
+            add(items, label, gr.size() * mult, sg.length(), w, t, mat, note, kind);
+        }
+    }
+
+    /** Šoninės kontūro kraštinės (1 ir paskutinė): vienodo ilgio – viena eilutė po 2. */
+    private static void sides(List<Item> items, Outline o, String name, double w, double t, String mat, String note, int mult) {
+        Outline.Seg r = o.seg(1), l = o.seg(-1);
+        Kind kind = name.startsWith("Apvadas") ? Kind.ARCHITRAVE : Kind.FRAME;
+        if (Math.abs(r.length() - l.length()) < 0.5) {
+            add(items, name, 2 * mult, r.length(), w, t, mat, note, kind);
+        } else {
+            add(items, name + " (kairysis)", mult, l.length(), w, t, mat, note, kind);
+            add(items, name + " (dešinysis)", mult, r.length(), w, t, mat, note, kind);
+        }
+    }
+
+    /** Detalės galų pjūvio kampai (nuo statmeno), kai gretimos detalės sujungiamos įstrižai. */
+    static String cuts(Outline o, int k) {
+        return "galai pjaunami " + Fmt.mm(cutAngle(o, k)) + "° / " + Fmt.mm(cutAngle(o, k + 1)) + "°";
+    }
+
+    /** Įstrižo sujungimo kampas viršūnėje {@code k}: pusė krypties pokyčio; prie grindų – 0°. */
+    static double cutAngle(Outline o, int k) {
+        int n = o.size();
+        int kk = Math.floorMod(k, n);
+        if (kk == 0 || kk == 1) return 0;
+        double[] a = o.seg(kk - 1).tangent(1), b = o.seg(kk).tangent(0);
+        double turn = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1]))));
+        return Math.round(turn / 2 * 10) / 10.0;
+    }
+
+    /** Laisvo dizaino elementai: stiklai ir filingai atskirai, grioveliai – frezavimo suvestinė. */
+    private static void design(List<Item> items, DoorSpec s, double groove) {
+        int glass = 0, panel = 0;
+        String desc = s.info(Info.PANEL_DESC);
+        String panelMat = desc.isBlank() ? "MDF" : desc;
+        java.util.Map<String, double[]> grooves = new java.util.LinkedHashMap<>();
+        for (DesignElement e : s.design()) {
+            String shape = switch (e.shape()) {
+                case RECT -> e.r() > 0 ? "stačiakampis, kampų spindulys " + Fmt.mm(e.r()) : "stačiakampis";
+                case ARCH -> "su arka, pakilimas " + Fmt.mm(e.rise());
+                case CIRCLE -> "apvalus, skersmuo " + Fmt.mm(e.width());
+                case LINE -> "linija";
+            };
+            switch (e.kind()) {
+                case GLASS -> add(items, "Stiklas " + (++glass), 1, e.height() + 2 * groove, e.width() + 2 * groove, GLASS_T,
+                        "Grūdintas stiklas", shape + "; su įleidimu po " + Fmt.mm(groove) + " mm", Kind.GLASS);
+                case PANEL -> add(items, "Filingas " + (++panel), 1, e.height() + 2 * groove, e.width() + 2 * groove,
+                        s.get(Param.PANEL_T), panelMat, shape + "; su įleidimu po " + Fmt.mm(groove) + " mm", Kind.PANEL);
+                case GROOVE -> grooves.merge(Fmt.mm(e.tool()) + "|" + Fmt.mm(e.depth()),
+                        new double[] {1, e.pathLength()}, (a, b) -> new double[] {a[0] + b[0], a[1] + b[1]});
+            }
+        }
+        for (var en : grooves.entrySet()) {
+            String[] td = en.getKey().split("\\|");
+            double[] v = en.getValue();
+            add(items, "Frezavimas – grioveliai", (int) v[0], 0, 0, 0, "",
+                    "Bendras ilgis " + String.format(java.util.Locale.forLanguageTag("lt"), "%.2f", v[1] / 1000)
+                            + " m, freza " + td[0] + " mm, gylis " + td[1] + " mm (abi pusės – pagal brėžinį)", Kind.MACHINING);
         }
     }
 

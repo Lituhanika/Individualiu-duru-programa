@@ -9,7 +9,8 @@ public final class Options {
     public enum Construction {
         AKLINA("Aklina"),
         REMINE("Rėminė (su filingais)"),
-        ISTIKLINTA("Įstiklinta");
+        ISTIKLINTA("Įstiklinta"),
+        DIZAINAS("Laisvas dizainas (brėžiamas)");
 
         public final String label;
 

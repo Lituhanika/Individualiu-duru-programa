@@ -3,12 +3,15 @@ package lt.duru.braizytojas.check;
 import static lt.duru.braizytojas.check.Issue.error;
 import static lt.duru.braizytojas.check.Issue.warning;
 
+import java.awt.geom.Area;
 import java.util.ArrayList;
 import java.util.List;
 
+import lt.duru.braizytojas.model.DesignElement;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorGeometry.Rect;
 import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Outline;
 import lt.duru.braizytojas.model.Options.Architraves;
 import lt.duru.braizytojas.model.Options.Construction;
 import lt.duru.braizytojas.model.Options.HandleType;
@@ -30,6 +33,11 @@ public final class Validator {
     public static final double MIN_PANEL = 150;
     public static final double MIN_HINGE_SPACING = 200;
     public static final double MIN_CLEAR_WIDTH = 700;
+    /** Mažiausias medienos plotis nuo išpjovos iki varčios krašto ir tarp išpjovų, mm. */
+    public static final double DESIGN_EDGE = 40;
+    public static final double MIN_CUTOUT = 80;
+    /** Mažiausias atstumas nuo griovelio krašto iki varčios krašto, mm. */
+    public static final double GROOVE_EDGE = 10;
 
     private Validator() {
     }
@@ -46,8 +54,8 @@ public final class Validator {
             out.add(warning(Param.OPENING_W, "Plati varčia (" + Fmt.mm(g.leafW())
                     + " mm) – patikrinkite vyrių apkrovą arba apsvarstykite dvivėres duris."));
         }
-        if (g.leafH() < MIN_LEAF_H) {
-            out.add(error(Param.OPENING_H, "Varčia per žema: " + Fmt.mm(g.leafH()) + " mm (mažiausiai "
+        if (g.leafFullH() < MIN_LEAF_H) {
+            out.add(error(Param.OPENING_H, "Varčia per žema: " + Fmt.mm(g.leafFullH()) + " mm (mažiausiai "
                     + Fmt.mm(MIN_LEAF_H) + " mm)."));
         } else if (g.leafH() > MAX_LEAF_H) {
             out.add(warning(Param.OPENING_H, "Aukšta varčia (" + Fmt.mm(g.leafH())
@@ -118,6 +126,8 @@ public final class Validator {
             out.add(error(Param.LOCK_OFFSET, "Spynos cilindras per žemai varčioje."));
         }
         hardware(out, s, g);
+        arch(out, s, g);
+        if (s.freeDesign()) design(out, s, g);
 
         // Konstrukcija
         if (s.construction() == Construction.REMINE) {
@@ -175,7 +185,7 @@ public final class Validator {
             out.add(warning(Param.LOCK_BACKSET, "Įprastas spynos atstumas iki ašies – 50–70 mm."));
         }
         // Rėminėje ir įstiklintoje varčioje spyna ir rankena turi tilpti į statramstį.
-        if (s.construction() != Construction.AKLINA) {
+        if (s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA) {
             double stile = s.get(Param.STILE_W);
             if (g.lockBody().w() > stile) {
                 out.add(error(Param.LOCK_BACKSET, "Spynos korpusas (" + Fmt.mm(g.lockBody().w())
@@ -203,6 +213,103 @@ public final class Validator {
         if (s.handleType() == HandleType.RUTULYS && lt != LockType.MAGNETINE && lt != LockType.SKLASTIS) {
             out.add(warning(null, "Apvali rankenėlė paprastai naudojama su skląsčiu arba magnetine spyna."));
         }
+    }
+
+    /** Arkinių ir laisvo kontūro durų taisyklės. */
+    private static void arch(List<Issue> out, DoorSpec s, DoorGeometry g) {
+        if (s.contour() != null) {
+            contour(out, s, g);
+            return;
+        }
+        double rise = s.get(Param.ARCH_RISE);
+        if (rise <= 0) return;
+        if (rise > g.frameW() / 2 + 0.01) {
+            out.add(error(Param.ARCH_RISE, "Arkos pakilimas negali viršyti pusės staktos pločio ("
+                    + Fmt.mm(g.frameW() / 2) + " mm)."));
+        }
+        if (g.leafTop() - g.leafBottom() < MIN_LEAF_H - 300) {
+            out.add(error(Param.ARCH_RISE, "Per didelis arkos pakilimas – varčios šonai per žemi vyriams ir spynai."));
+        }
+    }
+
+    /** Laisvo kontūro taisyklės: forma tinka durims, šonai pakankamai aukšti vyriams ir spynai. */
+    private static void contour(List<Issue> out, DoorSpec s, DoorGeometry g) {
+        String problem = s.contour().doorProblem();
+        if (problem != null) {
+            out.add(error(null, "Durų kontūras netinka: " + problem + "."));
+            return;
+        }
+        if (g.leafTop() - g.leafBottom() < MIN_LEAF_H - 300) {
+            out.add(error(null, "Varčios šonai per žemi vyriams ir spynai (" + Fmt.mm(g.leafTop() - g.leafBottom())
+                    + " mm, reikia bent " + Fmt.mm(MIN_LEAF_H - 300) + " mm vertikalaus šono)."));
+        }
+        if (s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA) {
+            out.add(error(null, "Laisvo kontūro varčia gaminama kaip plokštė – pasirinkite konstrukciją „"
+                    + Construction.DIZAINAS.label + "“ arba „" + Construction.AKLINA.label + "“."));
+        }
+        double minSeg = Double.MAX_VALUE;
+        for (Outline.Seg seg : g.frameOutline().segs()) minSeg = Math.min(minSeg, seg.length());
+        if (minSeg < 3 * g.profile()) {
+            out.add(warning(null, "Labai trumpa kontūro kraštinė (" + Fmt.mm(minSeg) + " mm) – staktos detalė bus per maža."));
+        }
+    }
+
+    /** Laisvo dizaino taisyklės: elementai varčios ribose, nepersidengia, palieka medienos tarp išpjovų. */
+    private static void design(List<Issue> out, DoorSpec s, DoorGeometry g) {
+        List<DesignElement> els = s.design();
+        Outline leaf = g.leafLocal();
+        Area cutZone = new Area(leaf.offset(i -> DESIGN_EDGE).path());
+        Area grooveZone = new Area(leaf.offset(i -> GROOVE_EDGE).path());
+        for (int i = 0; i < els.size(); i++) {
+            DesignElement e = els.get(i);
+            String name = (i + 1) + " (" + e.kind().label.toLowerCase() + ")";
+            double[] b = e.bounds();
+            boolean cut = e.kind() != DesignElement.Kind.GROOVE;
+            double m = cut ? DESIGN_EDGE : GROOVE_EDGE;
+            if (cut && (e.width() < MIN_CUTOUT || e.height() < MIN_CUTOUT)) {
+                out.add(error(null, "Dizaino elementas " + name + " per mažas (mažiausiai " + Fmt.mm(MIN_CUTOUT) + " mm)."));
+            }
+            Area outside = e.region();
+            outside.subtract(cut ? cutZone : grooveZone);
+            if (!outside.isEmpty() && area(outside) > 1) {
+                out.add(error(null, "Dizaino elementas " + name + " išeina už varčios ribų (iki krašto turi likti bent "
+                        + Fmt.mm(m) + " mm)."));
+            }
+            if (cut && overlaps(b, g.lockBody(), g.leafLeft(), g.leafBottom())) {
+                out.add(error(Param.LOCK_BACKSET, "Dizaino elementas " + name + " kerta spynos korpusą."));
+            }
+            for (int j = i + 1; j < els.size(); j++) {
+                DesignElement f = els.get(j);
+                double gap = gap(b, f.bounds());
+                boolean cut2 = f.kind() != DesignElement.Kind.GROOVE;
+                if (cut && cut2 && gap < 0) {
+                    out.add(error(null, "Dizaino elementai " + (i + 1) + " ir " + (j + 1) + " persidengia."));
+                } else if (cut && cut2 && gap < DESIGN_EDGE) {
+                    out.add(warning(null, "Tarp dizaino elementų " + (i + 1) + " ir " + (j + 1) + " lieka tik "
+                            + Fmt.mm(gap) + " mm medienos (rekomenduojama bent " + Fmt.mm(DESIGN_EDGE) + " mm)."));
+                } else if (cut != cut2 && gap < 0) {
+                    out.add(warning(null, "Griovelis kerta stiklą ar filingą (elementai " + (i + 1) + " ir " + (j + 1) + ")."));
+                }
+            }
+        }
+    }
+
+    /** Apytikslis srities plotas pagal ribas (mažoms paklaidoms atmesti). */
+    private static double area(Area a) {
+        java.awt.geom.Rectangle2D r = a.getBounds2D();
+        return r.getWidth() * r.getHeight();
+    }
+
+    /** Atstumas tarp dviejų ribų stačiakampių (neigiamas – persidengia). */
+    static double gap(double[] a, double[] b) {
+        double dx = Math.max(a[0] - b[2], b[0] - a[2]);
+        double dy = Math.max(a[1] - b[3], b[1] - a[3]);
+        return Math.max(dx, dy);
+    }
+
+    private static boolean overlaps(double[] local, DoorGeometry.Rect r, double ox, double oy) {
+        double[] rb = {r.x() - ox, r.y() - oy, r.right() - ox, r.top() - oy};
+        return gap(local, rb) < 0;
     }
 
     public static boolean hasErrors(List<Issue> issues) {

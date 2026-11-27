@@ -6,6 +6,7 @@ import static lt.duru.braizytojas.drawing.LineStyle.THIN;
 
 import java.util.List;
 
+import lt.duru.braizytojas.drawing.DesignShapes;
 import lt.duru.braizytojas.drawing.Drawing;
 import lt.duru.braizytojas.drawing.LineStyle;
 import lt.duru.braizytojas.drawing.Prim.Align;
@@ -14,6 +15,7 @@ import lt.duru.braizytojas.model.DoorGeometry.Rect;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Options.Architraves;
 import lt.duru.braizytojas.model.Param;
+import lt.duru.braizytojas.util.Fmt;
 
 /**
  * Priekinis durų vaizdas su matmenimis. Koordinatės – modelio mm (x nuo kairiojo staktos krašto,
@@ -47,25 +49,52 @@ public final class FrontView {
 
         // Sienos anga ir stakta: už apvado esančios briaunos nematomos.
         LineStyle hidden = arch ? HIDDEN : THIN;
-        d.polyline(hidden, -mg, 0, -mg, h + mg, w + mg, h + mg, w + mg, 0);
-        d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
-        d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
-
-        double topY = h + mg;
-        if (arch) {
-            double rv = frontReveal(s, g);
-            double aw = s.get(Param.ARCH_W);
-            double xli = p - rv, xlo = xli - aw, xri = w - p + rv, xro = xri + aw;
-            double yi = h - p + rv, yo = yi + aw;
-            d.polyline(CONTOUR, xlo, 0, xlo, yo, xro, yo, xro, 0);
-            d.polyline(CONTOUR, xli, 0, xli, yi, xri, yi, xri, 0);
-            d.line(xli, yi, xlo, yo, THIN);
-            d.line(xri, yi, xro, yo, THIN);
-            topY = Math.max(topY, yo);
+        double openTop = g.openingOutline().bounds()[3];
+        double topY = openTop;
+        if (g.shaped()) {
+            // Nestačiakampės durys: visi kontūrai lygiagretūs staktos išoriniam.
+            d.outline(g.openingOutline(), hidden, true);
+            d.outline(g.frameOutline(), arch ? HIDDEN : CONTOUR, true);
+            d.outline(g.frameOffset(p), g.rebated() ? HIDDEN : THIN, true);
+            if (arch) {
+                double rv = frontReveal(s, g);
+                double aw = s.get(Param.ARCH_W);
+                var outer = g.frameOffset(p - rv - aw);
+                var inner = g.frameOffset(p - rv);
+                d.outline(outer, CONTOUR, true);
+                d.outline(inner, CONTOUR, true);
+                // Apvadų sujungimai kampuose
+                for (int i = 2; i < outer.size(); i++) {
+                    d.line(inner.vertex(i).x(), inner.vertex(i).y(), outer.vertex(i).x(), outer.vertex(i).y(), THIN);
+                }
+                topY = Math.max(topY, outer.bounds()[3]);
+            }
+            d.outline(g.leafOutline(), CONTOUR, false);
+            String label = g.custom() ? "Laisvas kontūras: anga " + Fmt.mm(g.openingW()) + " × " + Fmt.mm(g.openingH())
+                    : "Arka: pakilimas " + Fmt.mm(g.archRise()) + ", R " + Fmt.mm(g.archR());
+            d.text(w / 2, topY + d.paper(3), 2.5, label, Align.CENTER);
+        } else {
+            d.polyline(hidden, -mg, 0, -mg, h + mg, w + mg, h + mg, w + mg, 0);
+            d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
+            d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+            if (arch) {
+                double rv = frontReveal(s, g);
+                double aw = s.get(Param.ARCH_W);
+                double xli = p - rv, xlo = xli - aw, xri = w - p + rv, xro = xri + aw;
+                double yi = h - p + rv, yo = yi + aw;
+                d.polyline(CONTOUR, xlo, 0, xlo, yo, xro, yo, xro, 0);
+                d.polyline(CONTOUR, xli, 0, xli, yi, xri, yi, xri, 0);
+                d.line(xli, yi, xlo, yo, THIN);
+                d.line(xri, yi, xro, yo, THIN);
+                topY = Math.max(topY, yo);
+            }
+            d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
         }
 
-        // Varčia ir jos konstrukcija
-        d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        // Laisvas dizainas
+        if (s.freeDesign()) design(d, s, g.leafLeft(), g.leafBottom());
+
+        // Varčios konstrukcija
         double molding = 15;
         for (Rect r : g.panels()) {
             d.rect(r.x(), r.y(), r.w(), r.h(), THIN);
@@ -128,9 +157,9 @@ public final class FrontView {
         } else {
             d.dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, right + t * tier++, null);
         }
-        d.dimV(g.leafBottom(), g.leafTop(), g.leafRight(), right + t * tier++);
+        d.dimV(g.leafBottom(), g.leafApex(), g.leafRight(), right + t * tier++);
         d.dimV(0, h, w, right + t * tier++);
-        d.dimV(0, h + mg, w + mg, right + t * tier);
+        d.dimV(0, openTop, w + mg, right + t * tier);
 
         // Kairėje: vyrių padėtys arba rankenos aukštis
         double leftEdge = edgeL - d.paper(5);
@@ -142,15 +171,41 @@ public final class FrontView {
         return d;
     }
 
-    /** Vyrių padėčių matmenys nuo varčios viršaus ir apačios. */
+    /** Laisvo dizaino elementai priekiniame vaizde; (ox, oy) – varčios kairysis apatinis kampas. */
+    static void design(Drawing d, DoorSpec s, double ox, double oy) {
+        double molding = 15;
+        for (lt.duru.braizytojas.model.DesignElement e : s.design()) {
+            switch (e.kind()) {
+                case PANEL -> {
+                    DesignShapes.outline(d, e, ox, oy, 0, THIN);
+                    if (e.width() > 3 * molding && e.height() > 3 * molding) DesignShapes.outline(d, e, ox, oy, molding, THIN);
+                }
+                case GLASS -> {
+                    DesignShapes.outline(d, e, ox, oy, 0, THIN);
+                    double cx = ox + e.x() + e.w() / 2, cy = oy + e.y() + e.h() * 0.45, a = Math.min(e.width(), e.height()) * 0.18;
+                    d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
+                    d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
+                }
+                case GROOVE -> DesignShapes.groove(d, e, ox, oy, lt.duru.braizytojas.drawing.LineStyle.GROOVE);
+            }
+        }
+    }
+
+    /**
+     * Vyrių padėčių matmenų grandinė: nuo varčios apačios iki kiekvieno vyrio apačios, viršutinio vyrio
+     * aukštis ir atstumas iki varčios viršaus.
+     */
     private static void hingeDims(Drawing d, DoorGeometry g, double x, double featureX) {
         List<Double> hc = g.hingeCenters();
         double half = g.hingeLen() / 2;
+        double prev = g.leafBottom();
+        for (double c : hc) {
+            d.dimV(featureX, prev, featureX, c - half, x, null);
+            prev = c - half;
+        }
         double topHinge = hc.get(hc.size() - 1) + half;
-        double bottomHinge = hc.get(0) - half;
+        d.dimV(featureX, prev, featureX, topHinge, x, null);
         d.dimV(featureX, topHinge, featureX, g.leafTop(), x, null);
-        d.dimV(featureX, g.leafBottom(), featureX, bottomHinge, x, null);
-        d.dimV(featureX, bottomHinge, featureX, bottomHinge + g.hingeLen(), x, null);
     }
 
     /** Žiūrėjimo krypties rodyklė (žemyn – į pjūvio plokštumą iš viršaus). */

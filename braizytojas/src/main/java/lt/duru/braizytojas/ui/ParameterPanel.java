@@ -7,6 +7,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -65,6 +66,8 @@ final class ParameterPanel extends JPanel {
     private final JComboBox<ArchJoint> jointA = new JComboBox<>(ArchJoint.values());
     private final JComboBox<ArchJoint> jointB = new JComboBox<>(ArchJoint.values());
     private final JLabel derived = new JLabel();
+    private final javax.swing.JCheckBox hingeCustom = new javax.swing.JCheckBox("Kiekvienas vyris atskirai");
+    private final JTextField hingeField = new JTextField(14);
 
     ParameterPanel(DoorSpec spec, Runnable onChange) {
         this.spec = spec;
@@ -99,6 +102,7 @@ final class ParameterPanel extends JPanel {
             for (Param p : Param.values()) {
                 if (p.group == g) row = spinner(sec, row, p);
             }
+            if (g == Group.FURNITURA) row = hingeRows(sec, row);
             add(sec);
         }
 
@@ -130,6 +134,7 @@ final class ParameterPanel extends JPanel {
             leafType.setSelectedItem(s.leafType());
             jointA.setSelectedItem(s.jointA());
             jointB.setSelectedItem(s.jointB());
+            loadHinges(s);
         } finally {
             updating = false;
         }
@@ -210,6 +215,14 @@ final class ParameterPanel extends JPanel {
         sp.addChangeListener(e -> {
             if (updating) return;
             spec.set(p, ((Number) sp.getValue()).doubleValue());
+            if (p == Param.HINGE_COUNT) {
+                updating = true;
+                try {
+                    loadHinges(spec);
+                } finally {
+                    updating = false;
+                }
+            }
             changed();
         });
         spinners.put(p, sp);
@@ -217,6 +230,97 @@ final class ParameterPanel extends JPanel {
         sec.add(sp, at(1, row));
         sec.add(new JLabel(p.unit()), at(2, row));
         return row + 1;
+    }
+
+    /** Atskiros vyrių padėtys: žymimasis langelis ir aukščių sąrašas (vyrio apačia nuo varčios apačios). */
+    private int hingeRows(JPanel sec, int row) {
+        GridBagConstraints c = at(0, row);
+        c.gridwidth = 3;
+        sec.add(hingeCustom, c);
+        hingeCustom.setToolTipText("Įjungus kiekvieno vyrio aukštis nurodomas atskirai (galima ir tempti braižymo lange)");
+        hingeCustom.addActionListener(e -> {
+            if (updating) return;
+            if (hingeCustom.isSelected()) {
+                // Pradžiai – dabartinės (tolygios) padėtys
+                DoorGeometry g = DoorGeometry.of(spec);
+                List<Double> h = new java.util.ArrayList<>();
+                for (double ctr : g.hingeCenters()) h.add((double) Math.round(ctr - g.hingeLen() / 2 - g.leafBottom()));
+                spec.setHingeHeights(h);
+            } else {
+                spec.setHingeHeights(List.of());
+            }
+            loadHinges(spec);
+            changed();
+        });
+        JLabel l = label("Vyrių apačios nuo varčios apačios");
+        l.setToolTipText("Pvz. „250; 1000; 1750“ – po vieną reikšmę kiekvienam vyriui, mm");
+        sec.add(l, at(0, row + 1));
+        GridBagConstraints f = at(1, row + 1);
+        sec.add(hingeField, f);
+        sec.add(new JLabel("mm"), at(2, row + 1));
+        hingeField.setToolTipText(l.getToolTipText());
+        hingeField.getDocument().addDocumentListener(new DocumentListener() {
+            private void update() {
+                if (updating || !hingeCustom.isSelected()) return;
+                List<Double> h = parseHeights(hingeField.getText());
+                hingeField.setBackground(h == null ? ERROR_BG : UIManager.getColor("TextField.background"));
+                if (h == null) return;
+                spec.setHingeHeights(h);
+                updating = true;
+                try {
+                    spinners.get(Param.HINGE_COUNT).setValue(spec.get(Param.HINGE_COUNT));
+                } finally {
+                    updating = false;
+                }
+                changed();
+            }
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                update();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                update();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                update();
+            }
+        });
+        return row + 2;
+    }
+
+    /** „250; 1000; 1750“ → sąrašas; netinkamas tekstas ar mažiau nei 2 vyriai – {@code null}. */
+    static List<Double> parseHeights(String text) {
+        List<Double> out = new java.util.ArrayList<>();
+        for (String part : text.split("[;\\s]+")) {
+            if (part.isBlank()) continue;
+            try {
+                out.add(Double.parseDouble(part.trim().replace(',', '.')));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return out.size() >= 2 && out.size() <= Param.HINGE_COUNT.max ? out : null;
+    }
+
+    private void loadHinges(DoorSpec s) {
+        boolean custom = !s.hingeHeights().isEmpty();
+        hingeCustom.setSelected(custom);
+        hingeField.setEnabled(custom);
+        hingeField.setBackground(UIManager.getColor("TextField.background"));
+        if (custom) {
+            String t = String.join("; ", s.hingeHeights().stream().map(Fmt::mm).toList());
+            if (!s.hingeHeights().equals(parseHeights(hingeField.getText()))) hingeField.setText(t);
+        } else {
+            hingeField.setText("");
+        }
+        // Tolygaus išdėstymo atstumai netaikomi, kai kiekvienas vyris nurodytas atskirai
+        spinners.get(Param.HINGE_TOP).setEnabled(!custom);
+        spinners.get(Param.HINGE_BOTTOM).setEnabled(!custom);
     }
 
     private <E> int combo(JPanel sec, int row, String label, JComboBox<E> box, Consumer<E> set) {

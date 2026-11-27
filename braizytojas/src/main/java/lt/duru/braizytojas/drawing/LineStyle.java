@@ -13,6 +13,10 @@ public enum LineStyle {
     DIM(0.18, null, "MATMENYS", 3, "CONTINUOUS"),
     HATCH(0.13, null, "BRUKSNIUOTE", 8, "CONTINUOUS"),
     FRAME(0.7, null, "REMELIS", 7, "CONTINUOUS"),
+    /** Frezuojami grioveliai (CNC – atskiras sluoksnis). */
+    GROOVE(0.25, null, "FREZAVIMAS", 6, "CONTINUOUS"),
+    /** Išpjovos stiklams ir filingams (CNC – atskiras sluoksnis). */
+    CUTOUT(0.35, null, "ISPJOVOS", 1, "CONTINUOUS"),
     TEXT(0.25, null, "TEKSTAS", 2, "CONTINUOUS");
 
     /** Linijos storis popieriuje, mm. */

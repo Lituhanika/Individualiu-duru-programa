@@ -140,8 +140,10 @@ public final class OrderSheets {
 
         List<String> lines = new ArrayList<>();
         if (!s.info(Info.SEALS).isBlank()) lines.add(s.info(Info.SEALS));
-        lines.add("Varčia " + Fmt.mm(g.leafH()) + "×" + Fmt.mm(g.leafW()) + (g.rebated() ? "  (apifrezuotas matmuo)" : ""));
+        lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (g.rebated() ? "  (apifrezuotas matmuo)" : "")
+                + (g.custom() ? ", laisvo kontūro" : g.arched() ? ", arka – pakilimas " + Fmt.mm(g.archRise()) : ""));
         for (Item it : items) {
+            if (it.kind() == Kind.MACHINING) lines.add(it.name() + ": " + it.note());
             if (it.kind() == Kind.PANEL || it.kind() == Kind.GLASS) {
                 lines.add("(" + Fmt.mm(it.thickness()) + ") " + it.material() + "  " + Fmt.mm(it.length()) + "×" + Fmt.mm(it.width())
                         + "  " + it.qty() * pos.qty() + " vnt.");
@@ -167,6 +169,10 @@ public final class OrderSheets {
         String hm = s.info(Info.HINGE_MODEL);
         l.add(Fmt.lowerFirst(s.hingeType().label.replaceAll(" \\(.*\\)", "")) + " vyriai"
                 + (hm.isBlank() ? "" : " " + hm) + " (" + s.hingeCount() + " vnt.)");
+        if (!s.hingeHeights().isEmpty()) {
+            l.add("vyrių apačios nuo varčios apačios: "
+                    + String.join(" / ", s.hingeHeights().stream().map(Fmt::mm).toList()) + " mm");
+        }
         for (String n : s.info(Info.NOTES).split(";")) {
             if (!n.isBlank()) l.add(n.trim());
         }
@@ -212,9 +218,21 @@ public final class OrderSheets {
     static Drawing sketch(DoorSpec s, DoorGeometry g, double k) {
         Drawing d = new Drawing(k);
         double w = g.frameW(), h = g.frameH(), p = g.profile();
-        d.polyline(CONTOUR, 0, 0, 0, h, w, h, w, 0);
-        d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
-        d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        if (g.shaped()) {
+            d.outline(g.frameOutline(), CONTOUR, true);
+            d.outline(g.frameOffset(p), g.rebated() ? HIDDEN : THIN, true);
+            d.outline(g.leafOutline(), CONTOUR, false);
+        } else {
+            d.polyline(CONTOUR, 0, 0, 0, h, w, h, w, 0);
+            d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+            d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        }
+        if (s.freeDesign()) {
+            // Eskize – tik elementų kontūrai (grioveliai – centro linija)
+            for (lt.duru.braizytojas.model.DesignElement e : s.design()) {
+                lt.duru.braizytojas.drawing.DesignShapes.outline(d, e, g.leafLeft(), g.leafBottom(), 0, THIN);
+            }
+        }
         for (Rect r : g.panels()) d.rect(r.x(), r.y(), r.w(), r.h(), THIN);
         if (g.glass() != null) d.rect(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h(), THIN);
         LineStyle tri = g.reverse() ? HIDDEN : THIN;

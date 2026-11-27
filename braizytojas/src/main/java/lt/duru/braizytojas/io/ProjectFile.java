@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
+import lt.duru.braizytojas.model.DesignElement;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Info;
 import lt.duru.braizytojas.model.Options.ArchJoint;
@@ -151,6 +152,15 @@ public final class ProjectFile {
         p.setProperty(prefix + "leaf_type", s.leafType().name());
         p.setProperty(prefix + "joint_a", s.jointA().name());
         p.setProperty(prefix + "joint_b", s.jointB().name());
+        p.setProperty(prefix + "design.count", String.valueOf(s.design().size()));
+        for (int i = 0; i < s.design().size(); i++) {
+            p.setProperty(prefix + "design." + (i + 1), s.design().get(i).encode());
+        }
+        if (s.contour() != null) p.setProperty(prefix + "contour", s.contour().encode());
+        if (!s.hingeHeights().isEmpty()) {
+            p.setProperty(prefix + "hinge_heights", String.join(";", s.hingeHeights().stream()
+                    .map(h -> String.format(java.util.Locale.ROOT, "%.1f", h).replace(".0", "")).toList()));
+        }
     }
 
     private static DoorSpec read(Properties p, String prefix, List<String> warnings) {
@@ -180,6 +190,38 @@ public final class ProjectFile {
         s.setLeafType(parse(LeafType.class, p.getProperty(prefix + "leaf_type"), s.leafType(), warnings));
         s.setJointA(parse(ArchJoint.class, p.getProperty(prefix + "joint_a"), s.jointA(), warnings));
         s.setJointB(parse(ArchJoint.class, p.getProperty(prefix + "joint_b"), s.jointB(), warnings));
+        int n = (int) number(p.getProperty(prefix + "design.count", "0"), 0, "Dizaino elementų skaičius", warnings);
+        List<DesignElement> design = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            String v = p.getProperty(prefix + "design." + i);
+            if (v == null) continue;
+            try {
+                design.add(DesignElement.decode(v));
+            } catch (RuntimeException e) {
+                warnings.add("Dizaino elementas " + i + ": neteisingas įrašas „" + v + "“.");
+            }
+        }
+        s.setDesign(design);
+        String hh = p.getProperty(prefix + "hinge_heights");
+        if (hh != null && !hh.isBlank()) {
+            List<Double> heights = new ArrayList<>();
+            for (String part : hh.split(";")) {
+                try {
+                    heights.add(Double.parseDouble(part.trim().replace(',', '.')));
+                } catch (NumberFormatException e) {
+                    warnings.add("Vyrių padėtys: neteisinga reikšmė „" + part + "“.");
+                }
+            }
+            s.setHingeHeights(heights);
+        }
+        String contour = p.getProperty(prefix + "contour");
+        if (contour != null && !contour.isBlank()) {
+            try {
+                s.setContour(lt.duru.braizytojas.model.Outline.decode(contour));
+            } catch (RuntimeException e) {
+                warnings.add("Durų kontūras: neteisingas įrašas, naudojama stačiakampė forma.");
+            }
+        }
         return s;
     }
 

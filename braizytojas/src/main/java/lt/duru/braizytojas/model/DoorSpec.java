@@ -1,6 +1,9 @@
 package lt.duru.braizytojas.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import lt.duru.braizytojas.model.Options.ArchJoint;
@@ -27,6 +30,11 @@ public final class DoorSpec {
     private LeafType leafType = LeafType.LYGI;
     private ArchJoint jointA = ArchJoint.MITER_45;
     private ArchJoint jointB = ArchJoint.MITER_45;
+    private final List<DesignElement> design = new ArrayList<>();
+    /** Kiekvieno vyrio apačia nuo varčios apačios, mm (didėjimo tvarka); tuščias – išdėstoma tolygiai. */
+    private final List<Double> hingeHeights = new ArrayList<>();
+    /** Laisvas angos kontūras (x nuo angos kairiojo krašto, y nuo grindų); {@code null} – stačiakampė arba arkinė. */
+    private Outline contour;
 
     /** Naujas projektas su numatytosiomis reikšmėmis. */
     public DoorSpec() {
@@ -40,7 +48,58 @@ public final class DoorSpec {
 
     /** Nustato reikšmę, apribotą parametro įvesties ribomis. */
     public void set(Param p, double v) {
+        double old = values.get(p);
         values.put(p, p.clamp(v));
+        // Pakeitus vyrių skaičių, atskiros vyrių padėtys nebetinka – grįžtama prie tolygaus išdėstymo
+        if (p == Param.HINGE_COUNT && !hingeHeights.isEmpty() && hingeHeights.size() != hingeCount()) hingeHeights.clear();
+        // Laisvas kontūras seka angos matmenis
+        if (contour != null && (p == Param.OPENING_W || p == Param.OPENING_H) && Math.abs(old - get(p)) > 0.01) {
+            double[] b = contour.bounds();
+            double sx = p == Param.OPENING_W ? get(p) / contour.vertex(1).x() : 1;
+            double sy = p == Param.OPENING_H ? get(p) / b[3] : 1;
+            contour = contour.scaled(sx, sy);
+        }
+    }
+
+    /** Atskiros vyrių padėtys (vyrio apačia nuo varčios apačios, mm); tuščias sąrašas – tolygiai. */
+    public List<Double> hingeHeights() {
+        return Collections.unmodifiableList(hingeHeights);
+    }
+
+    /** Nustato kiekvieno vyrio padėtį; vyrių skaičius tampa sąrašo ilgiu. Tuščias – tolygus išdėstymas. */
+    public void setHingeHeights(List<Double> heights) {
+        hingeHeights.clear();
+        if (heights == null || heights.isEmpty()) return;
+        List<Double> sorted = new ArrayList<>(heights);
+        Collections.sort(sorted);
+        int n = (int) Param.HINGE_COUNT.clamp(sorted.size());
+        hingeHeights.addAll(sorted.subList(0, n));
+        values.put(Param.HINGE_COUNT, (double) n);
+    }
+
+    /** Laisvas angos kontūras arba {@code null}. */
+    public Outline contour() {
+        return contour;
+    }
+
+    /**
+     * Nustato laisvą angos kontūrą: jis perstumiamas, kad apatinis kairysis kampas būtų x = 0; angos plotis –
+     * apačios ilgis, aukštis – aukščiausias kontūro taškas. Arkos pakilimas tada nenaudojamas.
+     */
+    public void setContour(Outline o) {
+        if (o == null) {
+            contour = null;
+            return;
+        }
+        contour = o.translated(-o.vertex(0).x(), 0);
+        values.put(Param.OPENING_W, contour.vertex(1).x());
+        values.put(Param.OPENING_H, contour.bounds()[3]);
+        values.put(Param.ARCH_RISE, 0.0);
+    }
+
+    /** Ar durys nestačiakampės (arkinės arba laisvo kontūro). */
+    public boolean shaped() {
+        return contour != null || get(Param.ARCH_RISE) > 0;
     }
 
     public String info(Info i) {
@@ -137,6 +196,20 @@ public final class DoorSpec {
         jointB = j;
     }
 
+    /** Laisvo dizaino elementai (naudojami, kai konstrukcija – {@link Construction#DIZAINAS}). */
+    public List<DesignElement> design() {
+        return Collections.unmodifiableList(design);
+    }
+
+    public void setDesign(List<DesignElement> elements) {
+        design.clear();
+        design.addAll(elements);
+    }
+
+    public boolean freeDesign() {
+        return construction == Construction.DIZAINAS;
+    }
+
     public int panelCount() {
         return (int) Math.round(get(Param.PANEL_COUNT));
     }
@@ -159,6 +232,9 @@ public final class DoorSpec {
         c.leafType = leafType;
         c.jointA = jointA;
         c.jointB = jointB;
+        c.design.addAll(design);
+        c.contour = contour;
+        c.hingeHeights.addAll(hingeHeights);
         return c;
     }
 
@@ -168,7 +244,8 @@ public final class DoorSpec {
         return values.equals(d.values) && info.equals(d.info) && construction == d.construction
                 && hingeSide == d.hingeSide && swing == d.swing && architraves == d.architraves
                 && hingeType == d.hingeType && handleType == d.handleType && lockType == d.lockType
-                && leafType == d.leafType && jointA == d.jointA && jointB == d.jointB;
+                && leafType == d.leafType && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
+                && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights);
     }
 
     @Override

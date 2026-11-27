@@ -1,0 +1,16 @@
+# Pavyzdys: laisvo kontūro (smailios gotikinės arkos) durys su stiklu, filingu ir grioveliu.
+# Kontūras – angos viršūnės „x,y,lenkimas“ nuo apatinio kairiojo kampo prieš laikrodžio rodyklę.
+format=1
+opening_w=1000
+opening_h=2450
+profile=40
+wall=140
+construction=DIZAINAS
+info.door_type=Vidaus durys, gotikinė arka
+info.species=Ąžuolas
+info.finish=Alyva, natūrali
+contour=0,0,0 1000,0,0 1000,1900,0.296 500,2450,0.296 0,1900,0
+design.count=3
+design.1=GLASS;ARCH;150;1150;594;700;0;297;8;4
+design.2=PANEL;RECT;150;150;594;850;30;0;8;4
+design.3=GROOVE;LINE;150;1075;594;0;0;0;10;5

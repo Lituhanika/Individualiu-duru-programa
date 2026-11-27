@@ -63,10 +63,16 @@ public final class DxfExporter {
         titles.text(cx, sb.maxY + dy + titles.paper(4), 5, "PJŪVIS A–A (braižyti M 1:" + k + ")", Align.CENTER, 0, true);
         prims.addAll(titles.prims());
 
+        return fromPrims(prims, k);
+    }
+
+    /** DXF failas iš primityvų (modelio mm); {@code ltscale} – brūkšninių linijų mastelis. */
+    public static String fromPrims(List<Prim> prims, int ltscale) {
         Bounds all = new Bounds();
         for (Prim p : prims) p.extend(all);
+        if (all.isEmpty()) all.add(0, 0);
         Writer w = new Writer();
-        w.header(all, k);
+        w.header(all, ltscale);
         w.tables();
         w.pair(0, "SECTION");
         w.pair(2, "ENTITIES");

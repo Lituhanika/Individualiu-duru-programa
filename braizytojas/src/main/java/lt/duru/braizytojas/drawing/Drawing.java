@@ -80,6 +80,19 @@ public final class Drawing {
         return this;
     }
 
+    /** Kontūro kraštinės (tiesės ir lankai); {@code skipBottom} – be apatinės (slenksčio) kraštinės. */
+    public Drawing outline(lt.duru.braizytojas.model.Outline o, LineStyle s, boolean skipBottom) {
+        for (int i = skipBottom ? 1 : 0; i < o.size(); i++) segment(o.seg(i), s);
+        return this;
+    }
+
+    /** Viena kontūro kraštinė. */
+    public Drawing segment(lt.duru.braizytojas.model.Outline.Seg g, LineStyle s) {
+        if (!g.arc()) return line(g.x1(), g.y1(), g.x2(), g.y2(), s);
+        double[] a = g.ccwAngles();
+        return arc(g.cx(), g.cy(), g.radius(), a[0], a[1], s);
+    }
+
     /** Užpildytas stačiakampis modelio koordinatėmis. */
     public Drawing fill(double x, double y, double w, double h) {
         prims.add(new Prim.Fill(x, y, w, h, LineStyle.TEXT));

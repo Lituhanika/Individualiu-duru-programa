@@ -29,7 +29,9 @@ public record DoorGeometry(
         double clearWidth, double stopOverlap,
         List<Rect> panels, Rect glass,
         double hingeLen, double backset, Rect lockBody, double leafMassKg, double hingeCapacityKg,
-        boolean rebated, double lap, double lipT) {
+        boolean rebated, double lap, double lipT,
+        double archRise, double archCx, double archCy, double archR, double leafApex,
+        Outline frameOutline, Outline leafOutline, boolean custom, Outline opening) {
 
     /** Spynos korpuso plotis už ašies (iki galinės sienelės), mm. */
     public static final double LOCK_BODY_EXTRA = 25;
@@ -68,12 +70,33 @@ public record DoorGeometry(
         boolean rebated = s.rebated();
         double lap = rebated ? s.get(Param.LEAF_LAP) : 0;
         double lipT = rebated ? s.get(Param.LIP_T) : 0;
-        double leafW = rebated ? frameW - 2 * p + 2 * lap : frameW - 2 * p - 2 * gs;
-        double leafH = rebated ? frameH - p + lap - gf : frameH - p - gt - gf;
-        double leafLeft = rebated ? p - lap : p + gs;
-        double leafRight = leafLeft + leafW;
+
+        // Staktos išorinis kontūras: laisvas (pagal angą be montavimo tarpų), arkinis arba stačiakampis.
+        // Arkinės durys: visi lankai koncentriški, centras po staktos išorinio lanko viršūne.
+        boolean custom = s.contour() != null;
+        double rise = custom ? 0 : Math.min(s.get(Param.ARCH_RISE), frameW / 2);
+        double archR = 0, archCx = frameW / 2, archCy = frameH;
+        Outline frameOut;
+        if (custom) {
+            frameOut = s.contour().offset(g, 0).translated(-g, 0);
+            frameW = frameOut.vertex(1).x() - frameOut.vertex(0).x();
+            frameH = frameOut.bounds()[3];
+        } else if (rise > 0) {
+            archR = (frameW * frameW / 4 + rise * rise) / (2 * rise);
+            archCy = frameH - archR;
+            frameOut = Outline.arch(frameW, frameH, rise);
+        } else {
+            frameOut = Outline.rect(frameW, frameH);
+        }
+        // Varčia: šonai – profilis ir šoninis tarpas, kitos kraštinės – viršutinis tarpas.
+        Outline leafOut = frameOut.offset(i -> i == 0 ? gf
+                : rebated ? p - lap : frameOut.seg(i).vertical() ? p + gs : p + gt);
+        double leafLeft = leafOut.vertex(0).x(), leafRight = leafOut.vertex(1).x();
+        double leafW = leafRight - leafLeft;
         double leafBottom = gf;
-        double leafTop = gf + leafH;
+        double leafTop = Math.min(leafOut.vertex(2).y(), leafOut.vertex(-1).y());
+        double leafH = leafTop - leafBottom;
+        double leafApex = leafOut.bounds()[3];
 
         boolean hingeLeft = s.hingeSide() == HingeSide.KAIRINES;
         boolean reverse = s.swing() == Swing.ATVIRKSTINIS;
@@ -84,9 +107,14 @@ public record DoorGeometry(
         double top = leafTop - s.get(Param.HINGE_TOP) - hingeLen / 2;
         double bottom = leafBottom + s.get(Param.HINGE_BOTTOM) + hingeLen / 2;
         List<Double> hinges = new ArrayList<>();
-        hinges.add(bottom);
-        for (int i = 1; i < n - 1; i++) hinges.add(bottom + (top - bottom) * i / (n - 1));
-        hinges.add(top);
+        if (!s.hingeHeights().isEmpty()) {
+            // Kiekvienas vyris savo aukštyje
+            for (double h : s.hingeHeights()) hinges.add(leafBottom + h + hingeLen / 2);
+        } else {
+            hinges.add(bottom);
+            for (int i = 1; i < n - 1; i++) hinges.add(bottom + (top - bottom) * i / (n - 1));
+            hinges.add(top);
+        }
 
         double backset = s.get(Param.LOCK_BACKSET);
         double handleX = hingeLeft ? leafRight - backset : leafLeft + backset;
@@ -130,9 +158,13 @@ public record DoorGeometry(
         }
 
         // Apytikslė varčios masė vyrių apkrovai įvertinti.
-        double areaM2 = leafW * leafH / 1e6;
+        double areaM2 = leafOut.area() / 1e6;
         double mass;
-        if (glass != null) {
+        if (s.freeDesign()) {
+            double glassM2 = s.design().stream().filter(e -> e.kind() == DesignElement.Kind.GLASS)
+                    .mapToDouble(DesignElement::areaM2).sum();
+            mass = (areaM2 - glassM2) * t / 1000 * DENSITY_FRAMED + glassM2 * GLASS_T / 1000 * DENSITY_GLASS;
+        } else if (glass != null) {
             double glassM2 = glass.w() * glass.h() / 1e6;
             mass = (areaM2 - glassM2) * t / 1000 * DENSITY_FRAMED + glassM2 * GLASS_T / 1000 * DENSITY_GLASS;
         } else {
@@ -148,7 +180,43 @@ public record DoorGeometry(
                 List.copyOf(hinges), handleX, handleY, lockY,
                 leafFrontY, stopFrontY, pivotX, pivotY,
                 clearWidth, rebated ? lap - gs : stopW - gs, List.copyOf(panels), glass,
-                hingeLen, backset, lockBody, mass, capacity, rebated, lap, lipT);
+                hingeLen, backset, lockBody, mass, capacity, rebated, lap, lipT,
+                rise, archCx, archCy, archR, leafApex, frameOut, leafOut, custom,
+                custom ? s.contour().translated(-g, 0) : frameOut.offset(-g, 0));
+    }
+
+    /** Ar durys nestačiakampės (arkinės arba laisvo kontūro). */
+    public boolean shaped() {
+        return !frameOutline.isRect();
+    }
+
+    /** Kontūras, lygiagretus staktos išoriniam, pastumtas į vidų per {@code d} (apačia lieka grindyse). */
+    public Outline frameOffset(double d) {
+        return frameOutline.offset(d, 0);
+    }
+
+    /** Sienos angos kontūras. */
+    public Outline openingOutline() {
+        return opening;
+    }
+
+    /** Varčios kontūras varčios koordinatėmis (nuo apatinio kairiojo kampo). */
+    public Outline leafLocal() {
+        return leafOutline.translated(-leafLeft, -leafBottom);
+    }
+
+    public boolean arched() {
+        return archRise > 0;
+    }
+
+    /** Visas varčios aukštis (arkinėje – iki viršūnės). */
+    public double leafFullH() {
+        return leafApex - leafBottom;
+    }
+
+    /** Staktos išorinio kontūro aukštis šonuose (nestačiakampėse – iki žemesniojo šono viršaus). */
+    public double frameSideH() {
+        return Math.min(frameOutline.vertex(2).y(), frameOutline.vertex(-1).y());
     }
 
     /** Varčios krašto x koordinatė vyrių pusėje. */

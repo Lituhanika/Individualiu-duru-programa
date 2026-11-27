@@ -105,7 +105,8 @@ public final class SheetLayout {
         List<Item> spec = new ArrayList<>(items.stream()
                 .filter(i -> i.hasSize() && !(i.kind() == CutList.Kind.LEAF_PART && i.name().startsWith("Varčios")))
                 .toList());
-        int firstHardware = spec.size() + 1;
+        int firstHardware = items.stream().filter(i -> i.kind() == CutList.Kind.HARDWARE).mapToInt(Item::pos).min()
+                .orElse(items.size() + 1);
         spec.add(new Item(firstHardware, "Furnitūra (vyriai, rankena, spyna)", 0, 0, 0, 0,
                 s.info(Info.FITTINGS_FINISH), "žr. 3 lapą", CutList.Kind.HARDWARE));
         double specTop = specTable(paper, spec, TB_X, FRAME_B + TB_H);

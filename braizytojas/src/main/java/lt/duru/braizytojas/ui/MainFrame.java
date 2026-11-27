@@ -55,7 +55,6 @@ import lt.duru.braizytojas.export.SheetPrinter;
 import lt.duru.braizytojas.export.SimpleExporters;
 import lt.duru.braizytojas.io.ProjectFile;
 import lt.duru.braizytojas.model.DoorSpec;
-import lt.duru.braizytojas.model.Info;
 import lt.duru.braizytojas.model.Param;
 import lt.duru.braizytojas.util.Fmt;
 import lt.duru.braizytojas.drawing.Sheet;
@@ -80,6 +79,7 @@ public final class MainFrame extends JFrame {
     private final ParameterPanel params;
     private final OrderPanel orderPanel = new OrderPanel(this::orderChanged, this::selectPosition);
     private final SheetCanvas orderCanvas = new SheetCanvas();
+    private DoorDesigner designer;
     private final JComboBox<String> orderPage = new JComboBox<>();
     private final SheetCanvas drawingCanvas = new SheetCanvas();
     private final SheetCanvas cutListCanvas = new SheetCanvas();
@@ -186,6 +186,10 @@ public final class MainFrame extends JFrame {
     private final Action pdfAction = action("PDF…", KeyEvent.VK_E,
             "Eksportuoti visą užsakymą į PDF: užsakymo lapai, medžiagų suvestinė ir visų pozicijų brėžiniai", this::exportPdf);
     private final Action dxfAction = action("DXF…", 0, "Eksportuoti pasirinktos pozicijos vaizdus į DXF (1:1, mm)", this::exportDxf);
+    private final Action cncAction = action("DXF frezavimui…", 0,
+            "Eksportuoti pasirinktos pozicijos varčią su išpjovomis ir grioveliais CNC staklėms (1:1, mm)", this::exportCnc);
+    private final Action designAction = action("Braižyti duris…", KeyEvent.VK_D,
+            "Atidaryti didelį braižymo langą: laisvas durų kontūras ir varčios dizainas", this::openDesigner);
     private final Action pngAction = action("PNG…", 0, "Eksportuoti rodomą lapą į PNG paveikslą", this::exportPng);
     private final Action csvAction = action("Detalių sąrašas (CSV)…", 0, "Eksportuoti viso užsakymo detalių sąrašą skaičiuoklei", this::exportCsv);
     private final Action printAction = action("Spausdinti…", KeyEvent.VK_P, "Spausdinti visą užsakymą", this::print);
@@ -217,6 +221,7 @@ public final class MainFrame extends JFrame {
         JMenu exp = new JMenu("Eksportuoti");
         exp.add(pdfAction);
         exp.add(dxfAction);
+        exp.add(cncAction);
         exp.add(pngAction);
         exp.add(csvAction);
         f.add(exp);
@@ -225,6 +230,8 @@ public final class MainFrame extends JFrame {
         f.add(action("Išeiti", 0, "Uždaryti programą", this::exit));
         JMenu v = new JMenu("Vaizdas");
         v.setMnemonic('V');
+        v.add(designAction);
+        v.addSeparator();
         v.add(zoomInAction);
         v.add(zoomOutAction);
         v.add(fitAction);
@@ -240,6 +247,10 @@ public final class MainFrame extends JFrame {
         JToolBar t = new JToolBar();
         t.setFloatable(false);
         for (Action a : new Action[] {newAction, openAction, saveAction}) t.add(button(a));
+        t.addSeparator();
+        JButton draw = button(designAction);
+        draw.setFont(draw.getFont().deriveFont(java.awt.Font.BOLD));
+        t.add(draw);
         t.addSeparator();
         t.add(new JLabel("Eksportuoti: "));
         for (Action a : new Action[] {pdfAction, dxfAction, pngAction, csvAction}) t.add(button(a));
@@ -267,6 +278,12 @@ public final class MainFrame extends JFrame {
 
     private DoorSpec spec() {
         return order.position(current).spec();
+    }
+
+    /** Braižymo lange pakeistas projektas – atnaujinama parametrų forma ir brėžiniai. */
+    private void designChanged() {
+        params.load(spec());
+        recompute();
     }
 
     /** Pasirinkta kita užsakymo pozicija. */
@@ -306,6 +323,7 @@ public final class MainFrame extends JFrame {
         items = CutList.build(spec);
         orderPanel.refreshLabels();
         rebuildOrderSheets();
+        if (designer != null) designer.setSpec(spec);
         drawingCanvas.setSheet(layout.drawing());
         cutListCanvas.setSheet(layout.cutList());
         hardwareCanvas.setSheet(layout.hardware());
@@ -476,6 +494,35 @@ public final class MainFrame extends JFrame {
         try {
             DxfExporter.export(spec(), layout.scale(), p);
             status.setText("DXF eksportuotas (vaizdai 1:1, mm; užrašai braižymui M 1:" + layout.scale() + "): " + p);
+        } catch (IOException e) {
+            error("Nepavyko eksportuoti DXF", e);
+        }
+    }
+
+    /** Didelis braižymo langas pasirinktai pozicijai. */
+    private void openDesigner() {
+        if (designer == null) designer = new DoorDesigner(this, this::designChanged);
+        designer.setSpec(spec());
+        designer.setTitle("Durų braižymas – " + order.position(current).mark());
+        if (!designer.isVisible()) {
+            designer.setVisible(true);
+            designer.setExtendedState(JFrame.MAXIMIZED_BOTH);
+        }
+        designer.toFront();
+    }
+
+    private void exportCnc() {
+        boolean design = spec().freeDesign() && !spec().design().isEmpty();
+        if (!design && spec().contour() == null) {
+            JOptionPane.showMessageDialog(this, "Pozicijoje nėra laisvo kontūro ar dizaino elementų. Nubraižykite juos lange „Braižyti duris…“.",
+                    APP, JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        Path p = choose(true, "dxf", "DXF brėžinys (*.dxf)", suggestedName() + "_" + order.position(current).mark() + "_frezavimas");
+        if (p == null) return;
+        try {
+            lt.duru.braizytojas.export.DesignDxf.export(spec(), p);
+            status.setText("Frezavimo DXF eksportuotas (varčia 1:1; sluoksniai KONTURAS, ISPJOVOS, FREZAVIMAS): " + p);
         } catch (IOException e) {
             error("Nepavyko eksportuoti DXF", e);
         }

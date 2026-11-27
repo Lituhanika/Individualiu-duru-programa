@@ -98,6 +98,72 @@ Tikrinama, ar:
 - rėminėje ar įstiklintoje varčioje spynos korpusas telpa į statramstį;
 - atstumas tarp rankenos ir cilindro yra standartinis pasirinktam spynos tipui (pvz., PZ – 72, 85, 90 mm).
 
+## Durų braižymo langas: laisvas kontūras ir varčios dizainas
+
+Mygtukas **„Braižyti duris…“** įrankių juostoje (arba **Ctrl+D**, meniu „Vaizdas“) atidaro atskirą langą per visą ekraną. Jame matomos visos durys: siena, stakta, apvadai, varčia ir furnitūra. Lange yra liniuotės (mm nuo angos kairiojo krašto ir grindų), tinklelis ir žymeklio koordinatės. Valdymas: pelės ratukas keičia mastelį, dešinysis arba vidurinis pelės mygtukas slenka vaizdą, **F** rodo visas duris, **Ctrl+Z** / **Ctrl+Y** atšaukia ir grąžina pakeitimus.
+
+### 1. Durų kontūras
+
+Durys nebūtinai stačiakampės: laisvai braižoma angos forma, o stakta, išlaida, varčia ir apvadai sudaromi lygiagrečiai jai.
+
+- **Tempti taškus.** Kontūro taškus galima tempti. Kraštinės viduryje yra apskrita rankenėlė: ją tempiant kraštinė išlinksta lanku (rodomas ilgis ir spindulys).
+- **Pridėti tašką.** Spustelėkite kraštinę, ir į ją įterpiamas taškas. **Šalinti tašką** pašalina spustelėtą tašką.
+- **Tiesi / lenkta kraštinė.** Lanko pakilimą ir taško koordinates galima įvesti tiksliai savybių skydelyje.
+- **Simetrija.** Kai ji įjungta, keičiama ir simetriška kontūro pusė.
+- **Stačiakampė forma** grąžina įprastas duris.
+- **Apribojimai.** Apačia (slenkstis) ir šonai prie grindų lieka vertikalūs, nes ant jų tvirtinami vyriai ir spyna. Kontūras negali būti platesnis už apačią.
+- **Angos matmenys.** Angos plotis ir aukštis imami iš kontūro. Pakeitus juos parametrų formoje, kontūras proporcingai ištempiamas.
+
+Laisvo kontūro varčia gaminama kaip plokštė. Jei pasirinkta rėminė konstrukcija, ji automatiškai pakeičiama į „Laisvas dizainas“.
+
+Detalių sąraše kiekviena kontūro kraštinė pateikiama kaip atskira staktos, išlaidos ar apvado detalė. Nurodomas jos ilgis (lenktoms – išskleistas lanko ilgis, spindulys ir styga) ir galų pjūvio kampai. Vienodos detalės sujungiamos į vieną eilutę.
+
+Paprasta apvali arka tebėra parametras „Arkos pakilimas“ (grupė „Anga“). Ji braižymo lange atidaroma kaip kontūras, kurį galima toliau keisti.
+
+### 2. Varčios dizainas
+
+Elementai braižomi tempiant pele ant varčios:
+
+| Elementas | Formos |
+| --- | --- |
+| **Filingas** | stačiakampis (su kampų spinduliu), su arka |
+| **Stiklas** | stačiakampis, su arka, apskritimas |
+| **Frezuotas griovelis** | linija, rėmelis, apskritimas; nustatomi frezos plotis ir gylis |
+
+Elementą galima tempti, keisti jo dydį už kampų ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Taip pat yra mygtukai: kopijuoti, veidrodiškai atspindėti, centruoti, šalinti. Rodyklės pastumia elementą (su Shift – 10 kartų toliau). Brūkšninė linija rodo 40 mm paraštę iki varčios krašto (ji seka ir lenktą kontūrą), o pilka zona – spynos korpusą.
+
+### Patikra
+
+Lango apačioje nuolat rodomas patikros rezultatas. Tikrinama, ar:
+
+- kontūras tinka durims: kraštinės nesikerta, šonai vertikalūs ir pakankamai aukšti vyriams bei spynai (bent 1500 mm);
+- dizaino elementai yra varčios kontūro viduje;
+- išpjovos nepersidengia ir tarp jų lieka bent 40 mm medienos;
+- išpjovos nekerta spynos korpuso;
+- grioveliai nekerta išpjovų.
+
+### CNC eksportas
+
+**Eksportas → DXF frezavimui…** įrašo varčią 1:1, o koordinačių pradžia yra apatinis kairysis kampas. Sluoksniai:
+
+- KONTURAS – varčios kontūras su tikrais lankais;
+- ISPJOVOS – stiklų ir filingų išpjovos;
+- FREZAVIMAS – griovelių ašys su frezos ir gylio užrašais.
+
+Pavyzdžiai:
+
+- `pavyzdziai/laisvas-konturas.durys` – smailios gotikinės arkos durys;
+- `pavyzdziai/dizainas-arka.durys` – apvalios arkos durys su dizainu.
+
+### Vyrių padėtys
+
+Vyriai nebūtinai išdėstomi tolygiai. Kiekvieno vyrio aukštį galima nurodyti dviem būdais:
+
+- **Parametrų formoje.** Grupėje „Furnitūra“ pažymėkite **„Kiekvienas vyris atskirai“** ir įrašykite aukščius, pvz. `250; 900; 1750`. Kiekviena reikšmė – atstumas nuo varčios apačios iki vyrio apačios, mm. Vyrių skaičius tampa įrašytų reikšmių skaičiumi (iki 6).
+- **Braižymo lange.** Vyrį galima tempti pele aukštyn ar žemyn. Šalia jo rodomas aukštis, o būsenos juostoje – atstumai iki gretimų vyrių.
+
+Gamybos brėžinyje matmenys pateikiami grandine: nuo varčios apačios iki kiekvieno vyrio, toliau vyrio aukštis ir atstumas iki varčios viršaus. Tie patys aukščiai įrašomi ir užsakymo lape. Pakeitus vyrių skaičių, grįžtama prie tolygaus išdėstymo.
+
 ## Eksportas ir spausdinimas
 
 | Formatas | Turinys |
@@ -122,7 +188,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-60 JUnit testų tikrina:
+89 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -130,7 +196,10 @@ mvnw.cmd test
 - PDF, DXF, PNG ir CSV eksportą;
 - užsakymą, jo failą ir užsakymo lapus;
 - ar sutampa visi užsakymo 3536 lapo matmenys ir medžiagų kiekiai;
-- projekto failo įrašymą ir įkėlimą.
+- projekto failo įrašymą ir įkėlimą;
+- laisvo dizaino elementus, jų taisykles, detalių sąrašą ir DXF frezavimui;
+- arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
+- atskiras vyrių padėtis.
 
 ## Struktūra
 
@@ -143,6 +212,6 @@ mvnw.cmd test
 | `views` | Priekinis vaizdas, pjūvis A–A, mazgas B, furnitūros lapas, užsakymo lapai ir lapų išdėstymas |
 | `export` | Piešimas Java2D, PDF (Apache PDFBox), DXF, PNG, CSV ir spausdinimas |
 | `io` | Projekto failas `*.durys` |
-| `ui` | Swing langas |
+| `ui` | Swing langas ir durų braižymo langas (`DoorDesigner`) |
 
 Naujas skaitinis parametras pridedamas vienoje vietoje, `Param` sąraše: forma, failo formatas ir įvesties ribos sudaromi automatiškai.

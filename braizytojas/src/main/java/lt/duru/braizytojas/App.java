@@ -3,8 +3,6 @@ package lt.duru.braizytojas;
 import java.nio.file.Path;
 import java.util.List;
 
-import java.util.ArrayList;
-
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -41,6 +39,8 @@ public final class App {
                     // lieka numatytoji išvaizda
                 }
                 MainFrame frame = new MainFrame();
+                // Paleidus – per visą ekraną (atkūrus lieka įprastas dydis, nustatytas MainFrame)
+                frame.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
                 frame.setVisible(true);
                 if (file != null) frame.open(file);
             });

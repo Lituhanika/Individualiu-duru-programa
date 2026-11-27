@@ -1,0 +1,15 @@
+# Pavyzdys: arkinės durys su laisvu dizainu (stiklas su arka, filingas užapvalintais kampais, griovelis).
+format=1
+opening_w=930
+opening_h=2275
+arch_rise=300
+profile=40
+wall=140
+construction=DIZAINAS
+info.door_type=Vidaus durys, arkinės
+info.species=Ąžuolas
+info.finish=Alyva, natūrali
+design.count=3
+design.1=GLASS;ARCH;120;1100;574;900;0;180;8;4
+design.2=PANEL;RECT;120;150;574;800;30;0;8;4
+design.3=GROOVE;LINE;120;1025;574;0;0;0;10;5

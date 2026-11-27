@@ -118,8 +118,9 @@ final class HardwareSheet {
         double p = g.profile();
         double w = g.frameW();
         // Varčia, rėmo statramstis, staktos briaunos
-        base.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        base.outline(g.leafOutline(), CONTOUR, false);
         for (Rect r : g.panels()) base.rect(r.x(), r.y(), r.w(), r.h(), THIN);
+        if (s.freeDesign()) FrontView.design(base, s, g.leafLeft(), g.leafBottom());
         if (g.glass() != null) base.rect(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h(), THIN);
         for (double x : new double[] {0, p, w - p, w}) base.line(x, 0, x, g.frameH(), x == 0 || x == w ? CONTOUR : THIN);
         HardwareSymbols.handleAndLock(base, s, g, true);
@@ -169,7 +170,7 @@ final class HardwareSheet {
         }
         y += 2;
 
-        List<Item> hw = items.stream().filter(i -> !i.hasSize()).toList();
+        List<Item> hw = items.stream().filter(i -> i.kind() == lt.duru.braizytojas.cutlist.CutList.Kind.HARDWARE).toList();
         double[] cols = {10, 78, 14, 83};
         String[] head = {"Poz.", "Furnitūra", "Kiekis", "Pastaba"};
         double rowH = 5.5, headH = 7;
