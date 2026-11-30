@@ -144,29 +144,30 @@ public final class FrontView {
 
         // Matmenys apačioje: varčia, stakta, anga
         double t = d.paper(TIER);
-        d.dimH(g.leafLeft(), g.leafRight(), g.leafBottom(), -t * 1.3);
-        d.dimH(0, w, 0, -t * 2.3);
-        d.dimH(-mg, w + mg, 0, -t * 3.3);
+        // Spustelėjus matmenį keičiama anga tiek pat (tarpai išlieka)
+        d.edit(Param.OPENING_W).dimH(g.leafLeft(), g.leafRight(), g.leafBottom(), -t * 1.3);
+        d.edit(Param.OPENING_W).dimH(0, w, 0, -t * 2.3);
+        d.edit(Param.OPENING_W).dimH(-mg, w + mg, 0, -t * 3.3);
 
         // Dešinėje: varčios, staktos ir angos aukščiai
         double right = edgeR + d.paper(5);
         int tier = 1;
         if (!g.hingeLeft()) {
             // Rankena kairėje – jos aukštis kairėje pusėje; vyriai – dešinėje.
-            hingeDims(d, g, right + t * tier++, w - p);
+            hingeDims(d, s, g, right + t * tier++, w - p);
         } else {
-            d.dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, right + t * tier++, null);
+            d.edit(Param.HANDLE_H).dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, right + t * tier++, null);
         }
-        d.dimV(g.leafBottom(), g.leafApex(), g.leafRight(), right + t * tier++);
-        d.dimV(0, h, w, right + t * tier++);
-        d.dimV(0, openTop, w + mg, right + t * tier);
+        d.edit(Param.OPENING_H).dimV(g.leafBottom(), g.leafApex(), g.leafRight(), right + t * tier++);
+        d.edit(Param.OPENING_H).dimV(0, h, w, right + t * tier++);
+        d.edit(Param.OPENING_H).dimV(0, openTop, w + mg, right + t * tier);
 
         // Kairėje: vyrių padėtys arba rankenos aukštis
         double leftEdge = edgeL - d.paper(5);
         if (g.hingeLeft()) {
-            hingeDims(d, g, leftEdge - t, p);
+            hingeDims(d, s, g, leftEdge - t, p);
         } else {
-            d.dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, leftEdge - t, null);
+            d.edit(Param.HANDLE_H).dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, leftEdge - t, null);
         }
         return d;
     }
@@ -195,16 +196,21 @@ public final class FrontView {
      * Vyrių padėčių matmenų grandinė: nuo varčios apačios iki kiekvieno vyrio apačios, viršutinio vyrio
      * aukštis ir atstumas iki varčios viršaus.
      */
-    private static void hingeDims(Drawing d, DoorGeometry g, double x, double featureX) {
+    private static void hingeDims(Drawing d, DoorSpec s, DoorGeometry g, double x, double featureX) {
         List<Double> hc = g.hingeCenters();
         double half = g.hingeLen() / 2;
         double prev = g.leafBottom();
-        for (double c : hc) {
+        // Tolygiai išdėstytų vyrių atstumai nuo varčios kraštų keičiami spustelėjus (atskiros padėtys – braižymo lange)
+        boolean uniform = s.hingeHeights().isEmpty();
+        for (int i = 0; i < hc.size(); i++) {
+            double c = hc.get(i);
+            if (i == 0 && uniform) d.edit(Param.HINGE_BOTTOM);
             d.dimV(featureX, prev, featureX, c - half, x, null);
             prev = c - half;
         }
         double topHinge = hc.get(hc.size() - 1) + half;
-        d.dimV(featureX, prev, featureX, topHinge, x, null);
+        d.edit(Param.HINGE_LEN).dimV(featureX, prev, featureX, topHinge, x, null);
+        if (uniform) d.edit(Param.HINGE_TOP);
         d.dimV(featureX, topHinge, featureX, g.leafTop(), x, null);
     }
 

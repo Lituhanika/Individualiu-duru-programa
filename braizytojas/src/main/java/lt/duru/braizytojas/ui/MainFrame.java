@@ -126,6 +126,8 @@ public final class MainFrame extends JFrame {
         for (int c = 0; c < widths.length; c++) table.getColumnModel().getColumn(c).setPreferredWidth(widths[c]);
 
         tabs.addTab("1 lapas – gamybos brėžinys", drawingCanvas);
+        drawingCanvas.setEditHandler(this::dimensionEdited);
+        hardwareCanvas.setEditHandler(this::dimensionEdited);
         tabs.addTab("2 lapas – detalių sąrašas", cutListCanvas);
         tabs.addTab("3 lapas – furnitūra", hardwareCanvas);
         JPanel orderTab = new JPanel(new BorderLayout());
@@ -351,6 +353,21 @@ public final class MainFrame extends JFrame {
         showOrderPage();
     }
 
+    /** Gamybos brėžinyje spustelėtas ir pakeistas matmuo: susietas parametras keičiamas tiek pat. */
+    private void dimensionEdited(lt.duru.braizytojas.drawing.Prim.Edit e, double value) {
+        DoorSpec s = spec();
+        Param p = e.param();
+        double want = e.apply(s.get(p), value);
+        s.set(p, want);
+        params.load(s);
+        recompute();
+        String msg = p.label + ": " + Fmt.mm(s.get(p)) + " " + p.unit();
+        if (Math.abs(s.get(p) - want) > 0.01) {
+            msg += " (apribota – leistina " + Fmt.mm(p.min) + "–" + Fmt.mm(p.max) + " " + p.unit() + ")";
+        }
+        status.setText("Pakeista iš brėžinio – " + msg + "   ·   " + status.getText());
+    }
+
     private void showOrderPage() {
         int i = orderPage.getSelectedIndex();
         if (i >= 0 && i < orderSheets.size()) orderCanvas.setSheet(orderSheets.get(i));
@@ -375,7 +392,10 @@ public final class MainFrame extends JFrame {
         orderPanel.refreshLabels();
         rebuildOrderSheets();
         priceTab.refresh();
-        if (designer != null) designer.setSpec(spec);
+        if (designer != null) {
+            designer.setSpec(spec);
+            designer.setTitle("Durų braižymas – " + order.position(current).mark());
+        }
         drawingCanvas.setSheet(layout.drawing());
         cutListCanvas.setSheet(layout.cutList());
         hardwareCanvas.setSheet(layout.hardware());

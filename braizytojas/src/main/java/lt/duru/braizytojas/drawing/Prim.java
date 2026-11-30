@@ -102,13 +102,21 @@ public sealed interface Prim permits Prim.Line, Prim.Circle, Prim.Arc, Prim.Text
      * prieš laikrodžio rodyklę apie atramos tašką.
      */
     record Text(double x, double y, double height, String text, Align align, double rotDeg, boolean bold,
-                LineStyle style) implements Prim {
+                LineStyle style, Edit edit) implements Prim {
         /** Apytikslis teksto ilgio ir aukščio santykis vienam simboliui (skaičiuojant ribas). */
         public static final double CHAR_W = 0.62;
 
+        public Text(double x, double y, double height, String text, Align align, double rotDeg, boolean bold, LineStyle style) {
+            this(x, y, height, text, align, rotDeg, bold, style, null);
+        }
+
         @Override
         public Prim transform(Xf t) {
-            return new Text(t.x(x), t.y(y), t.len(height), text, align, rotDeg, bold, style);
+            return new Text(t.x(x), t.y(y), t.len(height), text, align, rotDeg, bold, style, edit);
+        }
+
+        public Text withEdit(Edit e) {
+            return new Text(x, y, height, text, align, rotDeg, bold, style, e);
         }
 
         public double approxWidth() {
@@ -132,4 +140,15 @@ public sealed interface Prim permits Prim.Line, Prim.Circle, Prim.Arc, Prim.Text
     }
 
     enum Align { LEFT, CENTER, RIGHT }
+
+    /**
+     * Matmuo, kurį galima pakeisti spustelėjus brėžinyje: parodyta reikšmė {@code shown} (mm) ir parametras,
+     * keičiamas tiek pat ({@code factor} = 1) – naujas parametras = senas + (įvesta − parodyta) × factor.
+     */
+    record Edit(lt.duru.braizytojas.model.Param param, double factor, double shown) {
+        /** Naujoji parametro reikšmė įvedus {@code value}. */
+        public double apply(double current, double value) {
+            return current + (value - shown) * factor;
+        }
+    }
 }

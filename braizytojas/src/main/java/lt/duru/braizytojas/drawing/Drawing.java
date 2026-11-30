@@ -144,6 +144,23 @@ public final class Drawing {
         return this;
     }
 
+    /** Parametras, priskiriamas kitam {@link #dimH}/{@link #dimV} matmeniui (spustelėjus jį galima keisti). */
+    private lt.duru.braizytojas.model.Param editParam;
+
+    /** Kitas matmuo bus susietas su parametru: įvedus naują reikšmę, parametras keičiamas tiek pat. */
+    public Drawing edit(lt.duru.braizytojas.model.Param p) {
+        editParam = p;
+        return this;
+    }
+
+    /** Paskutiniam tekstui priskiria laukiantį parametrą (jei yra). */
+    private void attachEdit(double shown) {
+        if (editParam == null) return;
+        Prim last = prims.get(prims.size() - 1);
+        if (last instanceof Text t) prims.set(prims.size() - 1, t.withEdit(new Prim.Edit(editParam, 1, shown)));
+        editParam = null;
+    }
+
     /** Horizontalus matmuo tarp taškų (x1, yf1) ir (x2, yf2), matmens linija aukštyje {@code yd}. */
     public Drawing dimH(double x1, double yf1, double x2, double yf2, double yd, String label) {
         if (x2 < x1) {
@@ -165,6 +182,7 @@ public final class Drawing {
             double ty = objectAbove ? yd - paper(TEXT_GAP + DIM_TEXT + 1.2) : yd + paper(TEXT_GAP + DIM_TEXT + 1.2);
             text((x1 + x2) / 2, ty, DIM_TEXT, txt, Align.CENTER);
         }
+        attachEdit(x2 - x1);
         return this;
     }
 
@@ -193,6 +211,7 @@ public final class Drawing {
             double tx = objectRight ? xd - paper(1.2) : xd + paper(1.2);
             text(tx, (y1 + y2) / 2 - paper(DIM_TEXT) / 2, DIM_TEXT, txt, objectRight ? Align.RIGHT : Align.LEFT);
         }
+        attachEdit(y2 - y1);
         return this;
     }
 

@@ -24,7 +24,7 @@ final class Icons {
         // Braižymo langas
         MODE_CONTOUR, MODE_DESIGN, UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
         PANEL, PANEL_ARCH, GLASS, GLASS_ARCH, GLASS_CIRCLE, GROOVE_LINE, GROOVE_RECT, GROOVE_CIRCLE,
-        COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY
+        COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP
     }
 
     private static final Color INK = new Color(0x37474F);
@@ -426,6 +426,19 @@ final class Icons {
                 b.lineTo(20, 10);
                 b.lineTo(14, 4);
                 g.draw(b);
+            }
+            case HELP -> {
+                // Klaustukas apskritime
+                g.setColor(ink == INK ? BLUE : ink);
+                g.fill(new Ellipse2D.Double(2, 2, 20, 20));
+                g.setColor(Color.WHITE);
+                g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                Path2D q = new Path2D.Double();
+                q.moveTo(8.6, 9.2);
+                q.curveTo(8.6, 5.6, 15.6, 5.6, 15.6, 9.4);
+                q.curveTo(15.6, 12, 12, 12, 12, 14.6);
+                g.draw(q);
+                g.fill(new Ellipse2D.Double(10.6, 16.4, 2.8, 2.8));
             }
             default -> {
             }

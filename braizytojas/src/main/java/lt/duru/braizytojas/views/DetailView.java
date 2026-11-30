@@ -53,30 +53,37 @@ public final class DetailView {
         // Viršuje: montavimo tarpas, staktos profilis, išlaida.
         double topY = r[3] + d.paper(2);
         double fy = backArch ? dep + s.get(Param.ARCH_T) : dep;
-        d.dimH(-mg, fy, 0, fy, topY + tier, null);
-        d.dimH(0, fy, p, fy, topY + tier, null);
-        if (g.rebated()) d.dimH(g.leafLeft(), face, p, face, topY + tier * 2, null);
-        else d.dimH(p, g.stopFrontY(), p + g.stopW(), g.stopFrontY(), topY + tier, null);
+        d.edit(Param.MOUNT_GAP).dimH(-mg, fy, 0, fy, topY + tier, null);
+        d.edit(Param.PROFILE).dimH(0, fy, p, fy, topY + tier, null);
+        if (g.rebated()) d.edit(Param.LEAF_LAP).dimH(g.leafLeft(), face, p, face, topY + tier * 2, null);
+        else d.edit(Param.STOP_W).dimH(p, g.stopFrontY(), p + g.stopW(), g.stopFrontY(), topY + tier, null);
+        // Matoma staktos juosta kitoje (viršutinėje) pusėje – virš apvado
+        if (backArch && frontArch) { // tik viršutinis apvadas – jo juosta jau parodyta apačioje
+            double rvBack = arch.stream().filter(a -> a[0] >= dep).mapToDouble(a -> a[2]).findFirst().orElse(0);
+            if (rvBack > 0) {
+                d.edit(revealParam(g, false)).dimH(p - rvBack, fy, p, fy, topY + tier * (g.rebated() ? 3 : 2), null);
+            }
+        }
 
         // Apačioje: apvado plotis, matoma staktos juosta, tarpas iki varčios.
         double botY = r[1] - d.paper(2);
         double by = frontArch ? -s.get(Param.ARCH_T) : 0;
         if (!arch.isEmpty()) {
-            d.dimH(p - rv - aw, by, p - rv, by, botY - tier, null);
-            if (rv > 0) d.dimH(p - rv, by, p, by, botY - tier * 2, null);
+            d.edit(Param.ARCH_W).dimH(p - rv - aw, by, p - rv, by, botY - tier, null);
+            if (rv > 0) d.edit(revealParam(g, frontArch)).dimH(p - rv, by, p, by, botY - tier * 2, null);
         }
         int gapTier = arch.isEmpty() ? 1 : (rv > 0 ? 3 : 2);
         double gapEnd = g.rebated() ? p + g.gapSide() : g.leafLeft();
-        d.dimH(p, g.leafFrontY(), gapEnd, g.leafFrontY(), botY - tier * gapTier, null);
+        d.edit(Param.GAP_SIDE).dimH(p, g.leafFrontY(), gapEnd, g.leafFrontY(), botY - tier * gapTier, null);
 
         // Dešinėje: varčios ir išlaidos storiai, staktos gylis, apvado storis.
         double rx = r[2] + d.paper(2);
         double fx = r[2];
-        d.dimV(fx, g.leafFrontY(), fx, g.leafFrontY() + g.leafT(), rx + tier, null);
-        if (g.rebated()) d.dimV(g.leafLeft(), face, g.leafLeft(), face + sgn * g.lipT(), rx + tier * 3, null);
-        else d.dimV(p + g.stopW(), g.stopFrontY(), p + g.stopW(), g.stopFrontY() + g.stopT(), rx + tier, null);
-        d.dimV(p, 0, p, dep, rx + tier * 2, null);
-        for (double[] a : arch) d.dimV(p - a[2], a[0], p - a[2], a[1], rx + tier, null);
+        d.edit(Param.LEAF_T).dimV(fx, g.leafFrontY(), fx, g.leafFrontY() + g.leafT(), rx + tier, null);
+        if (g.rebated()) d.edit(Param.LIP_T).dimV(g.leafLeft(), face, g.leafLeft(), face + sgn * g.lipT(), rx + tier * 3, null);
+        else d.edit(Param.STOP_T).dimV(p + g.stopW(), g.stopFrontY(), p + g.stopW(), g.stopFrontY() + g.stopT(), rx + tier, null);
+        d.edit(Param.WALL).dimV(p, 0, p, dep, rx + tier * 2, null);
+        for (double[] a : arch) d.edit(Param.ARCH_T).dimV(p - a[2], a[0], p - a[2], a[1], rx + tier, null);
 
         // Kairėje: nuorodos į detales, išdėstytos pagal aukštį, kad linijos nesikirstų.
         List<Object[]> labels = new ArrayList<>();
@@ -95,5 +102,13 @@ public final class DetailView {
             d.leader((double) l[0], (double) l[1], lx, r[3] - spacing * (i + 1), (String) l[2]);
         }
         return d;
+    }
+
+    /**
+     * Kuris parametras – matoma staktos juosta pjūvio apatinėje ({@code front}) ar viršutinėje pusėje:
+     * varčios pusė – {@link Param#ARCH_REVEAL}, kita – {@link Param#ARCH_REVEAL_B} (kaip {@code architraveRows}).
+     */
+    static Param revealParam(DoorGeometry g, boolean front) {
+        return front != g.reverse() ? Param.ARCH_REVEAL : Param.ARCH_REVEAL_B;
     }
 }

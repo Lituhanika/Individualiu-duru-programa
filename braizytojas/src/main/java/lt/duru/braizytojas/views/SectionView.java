@@ -172,9 +172,9 @@ public final class SectionView {
         double clearA = g.hingeLeft() ? Math.max(g.leafLeft() + g.leafT(), p + sw) : p + sw;
         double clearB = g.hingeLeft() ? w - p - sw : Math.min(g.leafRight() - g.leafT(), w - p - sw);
         d.dimH(clearA, featY, clearB, featY, edge + dirY * t, Fmt.mm(clearB - clearA) + " praėjimas");
-        d.dimH(0, featY, w, featY, edge + dirY * t * 2, null);
-        d.dimH(-mg, featY, w + mg, featY, edge + dirY * t * 3, null);
-        d.dimV(-mg - WALL_EXT, 0, -mg - WALL_EXT, dep, -mg - WALL_EXT - d.paper(4), null);
+        d.edit(Param.OPENING_W).dimH(0, featY, w, featY, edge + dirY * t * 2, null);
+        d.edit(Param.OPENING_W).dimH(-mg, featY, w + mg, featY, edge + dirY * t * 3, null);
+        d.edit(Param.WALL).dimV(-mg - WALL_EXT, 0, -mg - WALL_EXT, dep, -mg - WALL_EXT - d.paper(4), null);
 
         // Mazgo B žymė aplink kairįjį staktos statramstį.
         double r = Math.max(dep, s.get(Param.ARCH_W) + mg + p) * 0.75;

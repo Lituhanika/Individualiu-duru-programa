@@ -85,6 +85,18 @@ Atitiktį tikrina testas `SampleOrderTest`. Failo formatas leidžia bendrus viso
 
 Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automatiškai, kad viskas tilptų lape.
 
+**Matmenų keitimas tiesiai brėžinyje.** Programos lange užvedus pelę ant gamybos brėžinio matmens, jis paryškinamas mėlynai. Spustelėjus jo vietoje atsiranda įvedimo laukas: įrašykite naują reikšmę ir spauskite Enter (Esc – atšaukti). Pasikeičia susietas parametras, parametrų forma ir visi lapai.
+
+| Matmuo brėžinyje | Ką keičia |
+| --- | --- |
+| Angos, staktos ar varčios plotis / aukštis (priekinis vaizdas, pjūvis A–A) | Angos plotį / aukštį tiek pat – tarpai išlieka |
+| Rankenos aukštis | Rankenos aukštį nuo grindų |
+| Vyrių grandinė | Apatinio vyrio atstumą, vyrio aukštį, viršutinio vyrio atstumą (kai vyriai išdėstyti tolygiai; atskiros padėtys keičiamos braižymo lange) |
+| Mazgas B | Montavimo tarpą, staktos profilį, užlaidą arba išlaidos plotį, apvado plotį ir storį, matomą staktos juostą abiejose pusėse, tarpą prie varčios, varčios ir užlaidos (išlaidos) storį, sienos storį |
+| Furnitūros lapas (3 lapas) | Tarpą iki grindų, vyrių grandinę, varčios aukštį (anga keičiama tiek pat), spynos atstumą iki ašies, atstumą tarp rankenos ir cilindro |
+
+Taip pat keičiami ir furnitūros lapo matmenys. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
+
 **2 lapas (A4, stačias) – detalių sąrašas.** Jame yra visos staktos dalys, išlaidos, varčia, filingai arba stiklas, apvadai ir furnitūra su kiekiais, galutiniais matmenimis, medžiaga ir pastabomis.
 
 **3 lapas (A4, stačias) – furnitūros išdėstymas:**
@@ -110,14 +122,32 @@ Tikrinama, ar:
 
 ## Durų braižymo langas: laisvas kontūras ir varčios dizainas
 
-Mygtukas **„Braižyti duris…“** įrankių juostoje (arba **Ctrl+D**, meniu „Vaizdas“) atidaro atskirą langą per visą ekraną. Jame matomos visos durys: siena, stakta, apvadai, varčia ir furnitūra. Lange yra liniuotės (mm nuo angos kairiojo krašto ir grindų), tinklelis ir žymeklio koordinatės. Valdymas: pelės ratukas keičia mastelį, dešinysis arba vidurinis pelės mygtukas slenka vaizdą, **F** rodo visas duris, **Ctrl+Z** / **Ctrl+Y** atšaukia ir grąžina pakeitimus.
+Mygtukas **„Braižyti duris…“** įrankių juostoje (arba **Ctrl+D**, meniu „Vaizdas“) atidaro atskirą langą per visą ekraną. Jame matomos visos durys: siena, stakta, apvadai, varčia ir furnitūra. Lange yra liniuotės (mm nuo durų vidurio ir grindų), tinklelis ir žymeklio koordinatės.
 
-### 1. Durų kontūras
+Lango viršuje yra ryški mėlyna antraštė „DURŲ BRAIŽYMAS – VD1“ (pozicijos žymė), kad jis nesimaišytų su pagrindiniu langu, ir mygtukas **„Baigti ir grįžti į projektą“**. Pakeitimai į projektą įrašomi iš karto, todėl mygtukas tik uždaro braižymo langą ir parodo pagrindinį.
+
+Langas valdomas pele, režimų ir įrankių perjungti nereikia. Įrankių juostoje yra elementai, **tinklelis** su žingsniu, **simetrija**, atšaukimas, mastelis ir mygtukas **„Pagalba“** (F1) – jis atidaro pelės valdymo atmintinę atskirame lange. Užvedus pelę objektas paryškinamas, o žymeklis parodo, kaip jį galima tempti.
+
+| Veiksmas | Ką daro |
+| --- | --- |
+| Kairio mygtuko tempimas | Tempia tai, kas po pele: kontūro tašką, kraštinę (perstumiama lygiagrečiai), kraštinės vidurio ○ rankenėlę (lankas), dizaino elementą, jo kampą (dydis) arba vyrį |
+| Dvigubas spustelėjimas | Kraštinėje – įterpia tašką, ant taško – jį pašalina, ant elemento – pereina į jo matmenų laukus |
+| Dešinys spustelėjimas | Meniu pagal objektą: taškas (šalinti, koordinatės), kraštinė (įterpti tašką, tiesi / lenkta, stačiakampė forma), elementas (kopijuoti, veidrodiškai, centruoti, šalinti), vyris (pridėti, pašalinti, išdėstyti tolygiai), tuščia varčios vieta – **„Pridėti čia“** (filingas, stiklas, griovelis) |
+| Spustelėjimas ant skaičiaus | Jo vietoje atsiranda įvedimo laukas: įrašykite naują reikšmę ir spauskite Enter (Esc – atšaukti). Keičiami kraštinių ilgiai (apačia – angos plotis, šonai – aukštis, lenkta kraštinė – spindulys), vyrių aukščiai, pasirinkto elemento atstumai iki varčios kraštų, plotis ir aukštis |
+| Ratukas | Mastelis ties žymekliu |
+| Vidurinio arba dešinio mygtuko tempimas, tarpas + kairysis | Vaizdo stumdymas; dvigubas vidurinio spustelėjimas – visas vaizdas |
+| **F**, **Esc**, **Delete**, rodyklės | Visas vaizdas; nuimti pasirinkimą; šalinti pasirinktą; pastumti (su Shift – 10 kartų toliau) |
+| **Ctrl+Z** / **Ctrl+Y** | Atšaukti / grąžinti |
+
+Pasirinkus elementą, prie jo rodomi atstumai iki varčios kairės, dešinės ir apačios. Dešinėje esantis savybių skydelis rodo pasirinkto objekto (kontūro ar elemento) laukus, o veiksmai su juo (tiesi / lenkta kraštinė, stačiakampė forma, kopijuoti, veidrodiškai, centruoti, šalinti, pašalinti visus elementus) – dešinio mygtuko meniu.
+
+### Durų kontūras
 
 Durys nebūtinai stačiakampės: laisvai braižoma angos forma, o stakta, išlaida, varčia ir apvadai sudaromi lygiagrečiai jai.
 
-- **Tempti taškus.** Kontūro taškus galima tempti. Apatiniai kampai (1 ir 2 taškai) keičia plotį į savo pusę, šonų viršai (3 ir paskutinis taškai) – savo šono aukštį ir plotį. Koordinatės ir liniuotė skaičiuojamos nuo durų vidurio. Kraštinės viduryje yra apskrita rankenėlė: ją tempiant kraštinė išlinksta lanku (rodomas ilgis ir spindulys).
-- **Pridėti tašką.** Spustelėkite kraštinę, ir į ją įterpiamas taškas. **Šalinti tašką** pašalina spustelėtą tašką.
+- **Taškai.** Apatiniai kampai (1 ir 2 taškai) keičia plotį į savo pusę, šonų viršai (3 ir paskutinis taškai) – savo šono aukštį ir plotį. Koordinatės skaičiuojamos nuo durų vidurio.
+- **Kraštinės.** Tempiama kraštinė perstumiama lygiagrečiai: šonas – keičia plotį, viršus – aukštį (su simetrija abu šonai juda kartu). Kraštinės viduryje yra apskrita rankenėlė: ją tempiant kraštinė išlinksta lanku (rodomas ilgis ir spindulys).
+- **Taškų pridėjimas ir šalinimas** – dvigubu spustelėjimu arba dešinio mygtuko meniu.
 - **Tiesi / lenkta kraštinė.** Lanko pakilimą ir taško koordinates galima įvesti tiksliai savybių skydelyje.
 - **Simetrija.** Kai ji įjungta, keičiama ir simetriška kontūro pusė.
 - **Stačiakampė forma** grąžina įprastas duris.
@@ -130,9 +160,9 @@ Detalių sąraše kiekviena kontūro kraštinė pateikiama kaip atskira staktos,
 
 Paprasta apvali arka tebėra parametras „Arkos pakilimas“ (grupė „Anga“). Ji braižymo lange atidaroma kaip kontūras, kurį galima toliau keisti.
 
-### 2. Varčios dizainas
+### Varčios dizainas
 
-Elementai braižomi tempiant pele ant varčios:
+Elementai braižomi pasirinkus jį viršutinėje juostoje ir tempiant pele ant varčios arba dešiniu spustelėjimu ant varčios („Pridėti čia“). Nubraižius elementą konstrukcija automatiškai tampa „Laisvas dizainas“.
 
 | Elementas | Formos |
 | --- | --- |
@@ -140,7 +170,7 @@ Elementai braižomi tempiant pele ant varčios:
 | **Stiklas** | stačiakampis, su arka, apskritimas |
 | **Frezuotas griovelis** | linija, rėmelis, apskritimas; nustatomi frezos plotis ir gylis |
 
-Elementą galima tempti, keisti jo dydį už kampų ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Taip pat yra mygtukai: kopijuoti, veidrodiškai atspindėti, centruoti, šalinti. Rodyklės pastumia elementą (su Shift – 10 kartų toliau). Brūkšninė linija rodo 40 mm paraštę iki varčios krašto (ji seka ir lenktą kontūrą), o pilka zona – spynos korpusą.
+Elementą galima tempti, keisti jo dydį už kampų ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Brūkšninė linija rodo 40 mm paraštę iki varčios krašto (ji seka ir lenktą kontūrą), o pilka zona – spynos korpusą.
 
 ### Patikra
 
