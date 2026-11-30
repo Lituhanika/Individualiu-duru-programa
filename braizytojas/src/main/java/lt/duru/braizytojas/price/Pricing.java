@@ -1,0 +1,213 @@
+package lt.duru.braizytojas.price;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import lt.duru.braizytojas.cutlist.CutList;
+import lt.duru.braizytojas.cutlist.CutList.Item;
+import lt.duru.braizytojas.cutlist.OrderSummary;
+import lt.duru.braizytojas.model.DesignElement;
+import lt.duru.braizytojas.model.DoorGeometry;
+import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Options.Architraves;
+import lt.duru.braizytojas.model.Options.Construction;
+import lt.duru.braizytojas.model.Options.HingeType;
+import lt.duru.braizytojas.model.Order;
+import lt.duru.braizytojas.model.Order.Position;
+import lt.duru.braizytojas.model.Order.Rate;
+import lt.duru.braizytojas.model.PriceItem;
+import lt.duru.braizytojas.util.Fmt;
+
+/**
+ * Užsakymo kainodara iš medžiagų ir darbo. Kiekiai imami iš detalių sąrašo ir medžiagų suvestinės
+ * (tos pačios sąnaudų normos), kainos – iš projekto kainyno.
+ *
+ * <p>Savikaina = medžiagos + furnitūra + apdirbimas + darbas. Kaina be PVM = savikaina + antkainis
+ * (+ montavimas ir pristatymas), toliau – nuolaida, PVM ir galutinė suma. Kliento kainos apvalinamos
+ * iki cento kiekvienoje eilutėje, todėl pasiūlymo eilučių suma sutampa su rezultatu.
+ */
+public final class Pricing {
+    /** Sąmatos eilutė: kiekis × vieneto kaina. */
+    public record Line(String name, double qty, String unit, double unitPrice) {
+        public double sum() {
+            return qty * unitPrice;
+        }
+    }
+
+    /** Sąmatos grupė (medžiagos, furnitūra, apdirbimas, darbas). */
+    public record Group(String name, List<Line> lines) {
+        public double sum() {
+            return lines.stream().mapToDouble(Line::sum).sum();
+        }
+    }
+
+    /** Vienos pozicijos savikaina (vienoms durims) ir kliento kaina. */
+    public record PositionPrice(Position position, List<Group> groups, double hours, double unitCost, double unitPrice) {
+        public int qty() {
+            return position.qty();
+        }
+
+        public double cost() {
+            return unitCost * qty();
+        }
+
+        public double price() {
+            return unitPrice * qty();
+        }
+    }
+
+    /** Užsakymo kainodaros rezultatas (eurais). */
+    public record Result(List<PositionPrice> positions, double cost, double markup, double goods, double install,
+                         double delivery, double subtotal, double discount, double net, double vat, double total,
+                         double hours) {
+        /** Pelnas: kaina be PVM po nuolaidos minus savikaina (montavimas ir pristatymas – be pelno). */
+        public double profit() {
+            return net - cost - install - delivery;
+        }
+
+        /** Pelno dalis nuo kainos be PVM, %. */
+        public double marginPct() {
+            return net <= 0 ? 0 : profit() / net * 100;
+        }
+    }
+
+    private Pricing() {
+    }
+
+    public static Result build(Order o) {
+        double markupPct = o.price(PriceItem.MARKUP) / 100;
+        List<PositionPrice> list = new ArrayList<>();
+        double cost = 0, goods = 0, hours = 0;
+        for (Position p : o.positions()) {
+            PositionPrice pp = position(o, p, markupPct);
+            list.add(pp);
+            cost += pp.cost();
+            goods += pp.price();
+            hours += pp.hours() * pp.qty();
+        }
+        double install = round(o.price(PriceItem.INSTALL) * o.totalQty());
+        double delivery = round(o.price(PriceItem.DELIVERY));
+        double subtotal = round(goods + install + delivery);
+        double discount = round(subtotal * o.price(PriceItem.DISCOUNT) / 100);
+        double net = round(subtotal - discount);
+        double vat = round(net * o.price(PriceItem.VAT) / 100);
+        return new Result(List.copyOf(list), cost, goods - cost, goods, install, delivery, subtotal, discount, net, vat,
+                round(net + vat), hours);
+    }
+
+    /** Vienų durų sąmata. */
+    static PositionPrice position(Order o, Position pos, double markupPct) {
+        DoorSpec s = pos.spec();
+        DoorGeometry g = DoorGeometry.of(s);
+        List<Item> items = CutList.build(s);
+        OrderSummary.DoorFigures f = OrderSummary.figures(s);
+        boolean plateLeaf = s.construction() == Construction.AKLINA || s.construction() == Construction.DIZAINAS;
+
+        // Medžiagos
+        List<Line> mat = new ArrayList<>();
+        double wood = 0, panel = 0, glass = 0;
+        for (Item it : items) {
+            if (!it.hasSize()) continue;
+            double vol = it.length() * it.width() * it.thickness() * it.qty() / 1e9;
+            double area = it.length() * it.width() * it.qty() / 1e6;
+            switch (it.kind()) {
+                case FRAME, ARCHITRAVE -> wood += vol;
+                case LEAF_PART -> {
+                    if (!plateLeaf) wood += vol;
+                }
+                case PANEL -> panel += area;
+                case GLASS -> glass += area;
+                default -> {
+                }
+            }
+        }
+        double yield = o.rate(Rate.WOOD_YIELD);
+        add(mat, "Mediena su išeiga ×" + Fmt.num(yield), wood * yield, "m³", o.price(PriceItem.WOOD));
+        if (plateLeaf) add(mat, "Varčios plokštė " + Fmt.mm(g.leafT()) + " mm", g.leafOutline().area() / 1e6, "m²",
+                o.price(PriceItem.PLATE));
+        add(mat, "Filingai", panel, "m²", o.price(PriceItem.PANEL));
+        add(mat, "Stiklas", glass, "m²", o.price(PriceItem.GLASS));
+        double painted = f.paintedM2();
+        add(mat, "Dažai / alyva (" + Fmt.num(painted) + " m²)", painted * o.rate(Rate.PAINT), "l", o.price(PriceItem.PAINT));
+        add(mat, "Impregnatorius", painted * o.rate(Rate.IMPREGNANT), "l", o.price(PriceItem.IMPREGNANT));
+        add(mat, "Gruntas", painted * o.rate(Rate.PRIMER), "l", o.price(PriceItem.PRIMER));
+        add(mat, "Tarpinė", f.sealM() * (1 + o.rate(Rate.SEAL_RESERVE) / 100), "m", o.price(PriceItem.SEAL));
+
+        // Furnitūra
+        List<Line> hw = new ArrayList<>();
+        boolean hidden = s.hingeType() == HingeType.PASLEPTI;
+        add(hw, hidden ? "Vyriai paslėpti" : "Vyriai", s.hingeCount(), "vnt.",
+                o.price(hidden ? PriceItem.HINGE_HIDDEN : PriceItem.HINGE));
+        add(hw, "Rankenų komplektas", 1, "kompl.", o.price(PriceItem.HANDLE));
+        add(hw, "Spyna", 1, "vnt.", o.price(PriceItem.LOCK));
+        if (s.lockType().hasCylinder()) add(hw, "Cilindras", 1, "vnt.", o.price(PriceItem.CYLINDER));
+
+        // Apdirbimas (CNC)
+        List<Line> mach = new ArrayList<>();
+        double grooves = 0;
+        int cutouts = 0;
+        if (s.freeDesign()) {
+            for (DesignElement e : s.design()) {
+                if (e.kind() == DesignElement.Kind.GROOVE) grooves += e.pathLength() / 1000;
+                else cutouts++;
+            }
+        }
+        add(mach, "CNC grioveliai", grooves, "m", o.price(PriceItem.CNC));
+        if (g.shaped()) add(mach, "CNC varčios kontūras", g.leafOutline().perimeter() / 1000, "m", o.price(PriceItem.CNC));
+        add(mach, "Išpjovos stiklui ir filingams", cutouts, "vnt.", o.price(PriceItem.CUTOUT));
+
+        // Darbas
+        List<Line> work = new ArrayList<>();
+        double rate = o.price(PriceItem.LABOR);
+        PriceItem leafHours = switch (s.construction()) {
+            case AKLINA -> PriceItem.H_LEAF_SOLID;
+            case DIZAINAS -> PriceItem.H_LEAF_DESIGN;
+            default -> PriceItem.H_LEAF_FRAMED;
+        };
+        int archSides = s.architraves() == Architraves.BOTH ? 2 : s.architraves() == Architraves.ONE ? 1 : 0;
+        double hFrame = o.price(PriceItem.H_FRAME);
+        double hLeaf = o.price(leafHours);
+        double hArch = archSides * o.price(PriceItem.H_ARCHITRAVE);
+        double hFinish = painted * o.price(PriceItem.H_FINISH);
+        double hHardware = o.price(PriceItem.H_HARDWARE);
+        add(work, "Staktos gamyba", hFrame, "h", rate);
+        add(work, "Varčios gamyba: " + Fmt.lowerFirst(s.construction().label), hLeaf, "h", rate);
+        add(work, "Apvadai", hArch, "h", rate);
+        add(work, "Apdaila", hFinish, "h", rate);
+        add(work, "Furnitūros įleidimas", hHardware, "h", rate);
+        double baseHours = hFrame + hLeaf + hArch + hFinish + hHardware;
+        double extraPct = g.custom() ? o.price(PriceItem.CUSTOM) : g.arched() ? o.price(PriceItem.SHAPED) : 0;
+        double extraHours = baseHours * extraPct / 100;
+        add(work, (g.custom() ? "Priemoka: laisvas kontūras " : "Priemoka: arka ") + Fmt.num(extraPct) + " %", extraHours, "h", rate);
+
+        List<Group> groups = new ArrayList<>();
+        for (Object[] gr : new Object[][] {{"Medžiagos", mat}, {"Furnitūra", hw}, {"Apdirbimas (CNC)", mach}, {"Darbas", work}}) {
+            @SuppressWarnings("unchecked")
+            List<Line> l = (List<Line>) gr[1];
+            if (!l.isEmpty()) groups.add(new Group((String) gr[0], List.copyOf(l)));
+        }
+        double unitCost = groups.stream().mapToDouble(Group::sum).sum();
+        return new PositionPrice(pos, List.copyOf(groups), baseHours + extraHours, unitCost, round(unitCost * (1 + markupPct)));
+    }
+
+    /** Prideda eilutę, jei kiekis ir kaina teigiami. */
+    private static void add(List<Line> l, String name, double qty, String unit, double price) {
+        if (qty > 1e-9 && price > 0) l.add(new Line(name, qty, unit, price));
+    }
+
+    static double round(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    /** Pozicijos aprašymas klientui (pasiūlymui). */
+    public static String describe(Position p) {
+        DoorSpec s = p.spec();
+        DoorGeometry g = DoorGeometry.of(s);
+        String shape = g.custom() ? ", nestandartinės formos" : g.arched() ? ", arkinės" : "";
+        String type = s.info(lt.duru.braizytojas.model.Info.DOOR_TYPE);
+        return (type.isBlank() ? "Durys" : type) + shape + "; anga " + Fmt.mm(g.openingW()) + " × " + Fmt.mm(g.openingH())
+                + " mm; " + Fmt.lowerFirst(s.construction().label) + "; "
+                + s.info(lt.duru.braizytojas.model.Info.SPECIES) + ", " + Fmt.lowerFirst(s.info(lt.duru.braizytojas.model.Info.FINISH))
+                + "; " + Fmt.lowerFirst(s.hingeSide().label) + " vyriai, " + Fmt.lowerFirst(s.lockType().label) + " spyna";
+    }
+}

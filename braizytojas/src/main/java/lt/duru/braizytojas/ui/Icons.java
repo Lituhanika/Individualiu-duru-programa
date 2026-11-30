@@ -42,6 +42,27 @@ final class Icons {
     private Icons() {
     }
 
+    /** Programos lango piktograma keliais dydžiais (durys su pieštuku šviesiame apvalintame fone). */
+    static java.util.List<java.awt.Image> appImages() {
+        java.util.List<java.awt.Image> out = new java.util.ArrayList<>();
+        for (int size : new int[] {16, 20, 24, 32, 40, 48, 64, 128, 256}) {
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            double r = size * 0.22;
+            g.setColor(new Color(0xF5F7FA));
+            g.fill(new RoundRectangle2D.Double(0, 0, size, size, r, r));
+            g.setColor(BLUE);
+            g.setStroke(new BasicStroke(Math.max(1f, size / 40f)));
+            g.draw(new RoundRectangle2D.Double(0.5, 0.5, size - 1, size - 1, r, r));
+            int pad = Math.max(1, size / 10);
+            of(Kind.DRAW, size - 2 * pad).paintIcon(null, g, pad, pad);
+            g.dispose();
+            out.add(img);
+        }
+        return out;
+    }
+
     static Icon of(Kind kind, int size) {
         return of(kind, size, null);
     }

@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import lt.duru.braizytojas.check.HingeRule;
 import lt.duru.braizytojas.check.Issue;
 import lt.duru.braizytojas.check.Validator;
 import lt.duru.braizytojas.drawing.Drawing;
@@ -68,6 +69,40 @@ class HingeTest {
         assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.param() == Param.HINGE_COUNT));
         s.setHingeHeights(List.of(250.0, 2000.0));
         assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.message().contains("netelpa")));
+    }
+
+    @Test
+    void aukštaiVarčiaiVyrisPridedamasAutomatiškai() {
+        DoorSpec s = new DoorSpec();
+        assertEquals(0, HingeRule.apply(s), "įprastoms durims pakanka 2 vyrių");
+        s.set(Param.OPENING_H, 2600);
+        assertEquals(1, HingeRule.apply(s));
+        assertEquals(3, s.hingeCount());
+        assertTrue(Validator.validate(s).stream().noneMatch(i -> i.param() == Param.HINGE_COUNT), Validator.validate(s).toString());
+        s.set(Param.HINGE_COUNT, 5); // daugiau nei reikia – paliekama
+        assertEquals(0, HingeRule.apply(s));
+        assertEquals(5, s.hingeCount());
+    }
+
+    @Test
+    void sunkiaiVarčiaiPridedamaPagalApkrovą() {
+        DoorSpec s = new DoorSpec();
+        s.set(Param.OPENING_W, 1200);
+        s.set(Param.LEAF_T, Param.LEAF_T.max);
+        DoorGeometry g = DoorGeometry.of(s);
+        int need = HingeRule.required(s, g);
+        HingeRule.apply(s);
+        assertEquals(Math.max(need, 2), s.hingeCount());
+        assertTrue(DoorGeometry.of(s).hingeCapacityKg() >= g.leafMassKg() || s.hingeCount() == Param.HINGE_COUNT.max);
+    }
+
+    @Test
+    void atskirosPadėtysIšlaikomos() {
+        DoorSpec s = new DoorSpec();
+        s.set(Param.OPENING_H, 2600);
+        s.setHingeHeights(List.of(250.0, 2050.0));
+        assertEquals(1, HingeRule.apply(s));
+        assertEquals(List.of(250.0, 1150.0, 2050.0), s.hingeHeights());
     }
 
     @Test

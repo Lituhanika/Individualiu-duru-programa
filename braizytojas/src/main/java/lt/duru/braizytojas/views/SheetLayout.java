@@ -141,7 +141,7 @@ public final class SheetLayout {
         n.add("Tarpai tarp varčios ir staktos: šonuose " + Fmt.mm(g.gapSide()) + ", viršuje " + Fmt.mm(g.gapTop())
                 + ", iki grindų " + Fmt.mm(g.gapFloor()) + " mm.");
         n.add("Montavimo tarpas " + Fmt.mm(g.mountGap()) + " mm užpildomas montavimo putomis.");
-        n.add("Varstymo trikampio viršūnė rodo vyrių pusę; " + (g.reverse()
+        n.add("Varstymo trikampio viršūnė rodo rankenos pusę, pagrindas – vyrių pusę; " + (g.reverse()
                 ? "brūkšninės linijos – durys atsidaro nuo žiūrovo."
                 : "ištisinės linijos – durys atsidaro į žiūrovo pusę."));
         n.add("Laisvas praėjimo plotis atidarius varčią 90°: " + Fmt.mm(g.clearWidth()) + " mm.");

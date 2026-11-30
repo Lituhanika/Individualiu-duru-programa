@@ -56,6 +56,7 @@ import lt.duru.braizytojas.export.SimpleExporters;
 import lt.duru.braizytojas.io.ProjectFile;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Param;
+import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.util.Fmt;
 import lt.duru.braizytojas.drawing.Sheet;
 import lt.duru.braizytojas.model.Order;
@@ -80,6 +81,7 @@ public final class MainFrame extends JFrame {
     private final OrderPanel orderPanel = new OrderPanel(this::orderChanged, this::selectPosition);
     private final SheetCanvas orderCanvas = new SheetCanvas();
     private DoorDesigner designer;
+    private final PriceTab priceTab = new PriceTab(this::updateTitle);
     private final JComboBox<String> orderPage = new JComboBox<>();
     private final SheetCanvas drawingCanvas = new SheetCanvas();
     private final SheetCanvas cutListCanvas = new SheetCanvas();
@@ -100,8 +102,10 @@ public final class MainFrame extends JFrame {
             }
         });
 
+        setIconImages(Icons.appImages());
         params = new ParameterPanel(spec(), this::recompute);
         orderPanel.load(order, 0);
+        priceTab.load(order);
         JPanel left = new FitWidthPanel();
         left.setLayout(new javax.swing.BoxLayout(left, javax.swing.BoxLayout.Y_AXIS));
         orderPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -133,6 +137,7 @@ public final class MainFrame extends JFrame {
         orderTab.add(orderCanvas, BorderLayout.CENTER);
         tabs.addTab("Užsakymo lapai", orderTab);
         tabs.addTab("Detalių lentelė", new JScrollPane(table));
+        tabs.addTab("Kainodara", priceTab);
 
         issueList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         issueList.setCellRenderer(new IssueRenderer());
@@ -190,6 +195,8 @@ public final class MainFrame extends JFrame {
             "Eksportuoti pasirinktos pozicijos varčią su išpjovomis ir grioveliais CNC staklėms (1:1, mm)", this::exportCnc);
     private final Action designAction = action("Braižyti duris…", KeyEvent.VK_D,
             "Atidaryti didelį braižymo langą: laisvas durų kontūras ir varčios dizainas", this::openDesigner);
+    private final Action offerAction = action("Komercinis pasiūlymas (PDF)…", 0,
+            "Pasiūlymas klientui: pozicijos su kainomis, nuolaida, PVM ir galutinė suma", this::exportOffer);
     private final Action pngAction = action("PNG…", 0, "Eksportuoti rodomą lapą į PNG paveikslą", this::exportPng);
     private final Action csvAction = action("Detalių sąrašas (CSV)…", 0, "Eksportuoti viso užsakymo detalių sąrašą skaičiuoklei", this::exportCsv);
     private final Action printAction = action("Spausdinti…", KeyEvent.VK_P, "Spausdinti visą užsakymą", this::print);
@@ -224,6 +231,8 @@ public final class MainFrame extends JFrame {
         exp.add(cncAction);
         exp.add(pngAction);
         exp.add(csvAction);
+        exp.addSeparator();
+        exp.add(offerAction);
         f.add(exp);
         f.add(printAction);
         f.addSeparator();
@@ -248,7 +257,8 @@ public final class MainFrame extends JFrame {
         Object[][] icons = {{newAction, Icons.Kind.NEW}, {openAction, Icons.Kind.OPEN}, {saveAction, Icons.Kind.SAVE},
             {saveAsAction, Icons.Kind.SAVE}, {designAction, Icons.Kind.DRAW}, {pdfAction, Icons.Kind.PDF},
             {dxfAction, Icons.Kind.DXF}, {cncAction, Icons.Kind.CNC}, {pngAction, Icons.Kind.PNG},
-            {csvAction, Icons.Kind.CSV}, {printAction, Icons.Kind.PRINT}, {zoomInAction, Icons.Kind.ZOOM_IN},
+            {csvAction, Icons.Kind.CSV}, {printAction, Icons.Kind.PRINT}, {offerAction, Icons.Kind.PDF},
+            {zoomInAction, Icons.Kind.ZOOM_IN},
             {zoomOutAction, Icons.Kind.ZOOM_OUT}, {fitAction, Icons.Kind.FIT}};
         for (Object[] r : icons) ((Action) r[0]).putValue(Action.SMALL_ICON, Icons.of((Icons.Kind) r[1], 16));
     }
@@ -280,8 +290,13 @@ public final class MainFrame extends JFrame {
         javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
         Object[][] items = {{pdfAction, "PDF – visas užsakymas (lapai ir brėžiniai)"},
             {dxfAction, "DXF – pozicijos brėžinys (CAD)"}, {cncAction, "DXF – varčia frezavimui (CNC)"},
-            {pngAction, "PNG – rodomas lapas"}, {csvAction, "CSV – detalių sąrašas skaičiuoklei"}};
+            {pngAction, "PNG – rodomas lapas"}, {csvAction, "CSV – detalių sąrašas skaičiuoklei"}, null,
+            {offerAction, "PDF – komercinis pasiūlymas klientui"}};
         for (Object[] it : items) {
+            if (it == null) {
+                menu.addSeparator();
+                continue;
+            }
             javax.swing.JMenuItem m = new javax.swing.JMenuItem((Action) it[0]);
             m.setText((String) it[1]);
             menu.add(m);
@@ -297,6 +312,7 @@ public final class MainFrame extends JFrame {
             case 1 -> cutListCanvas;
             case 2 -> hardwareCanvas;
             case 3 -> orderCanvas;
+            case 5 -> priceTab.canvas();
             default -> drawingCanvas;
         };
     }
@@ -321,6 +337,7 @@ public final class MainFrame extends JFrame {
     /** Pakeisti užsakymo lygio duomenys (numeris, terminas, kiekiai, sąnaudos). */
     private void orderChanged() {
         rebuildOrderSheets();
+        priceTab.refresh();
         updateTitle();
     }
 
@@ -343,11 +360,21 @@ public final class MainFrame extends JFrame {
 
     private void recompute() {
         DoorSpec spec = spec();
+        // Vyriai pridedami automatiškai, kai jų nepakanka (ne tada, kai vartotojas rašo vyrių aukščius)
+        String hingeNote = "";
+        int added = params.editingHinges() ? 0 : lt.duru.braizytojas.check.HingeRule.apply(spec);
+        if (added > 0) {
+            javax.swing.SwingUtilities.invokeLater(params::syncHinges);
+            DoorGeometry hg = DoorGeometry.of(spec);
+            hingeNote = "   ·   Vyrių skaičius padidintas iki " + spec.hingeCount() + " (varčia ~" + Math.round(hg.leafMassKg())
+                    + " kg, " + Fmt.mm(hg.leafH()) + " mm aukščio)";
+        }
         issues = Validator.validate(spec);
         layout = SheetLayout.build(spec);
         items = CutList.build(spec);
         orderPanel.refreshLabels();
         rebuildOrderSheets();
+        priceTab.refresh();
         if (designer != null) designer.setSpec(spec);
         drawingCanvas.setSheet(layout.drawing());
         cutListCanvas.setSheet(layout.cutList());
@@ -374,7 +401,7 @@ public final class MainFrame extends JFrame {
         }
         status.setText("Pozicija " + order.position(current).mark() + "   ·   Mastelis: vaizdai 1:" + layout.scale()
                 + ", mazgas B 1:" + Fmt.mm(layout.detailScale()) + "   ·   Detalių pozicijų: " + items.size()
-                + "   ·   Užsakyme durų: " + order.totalQty());
+                + "   ·   Užsakyme durų: " + order.totalQty() + hingeNote);
         updateTitle();
     }
 
@@ -395,11 +422,13 @@ public final class MainFrame extends JFrame {
     }
 
     private void setOrder(Order o, Path f) {
+        lt.duru.braizytojas.check.HingeRule.applyAll(o);
         order = o;
         saved = o.copy();
         file = f;
         current = 0;
         orderPanel.load(order, 0);
+        priceTab.load(order);
         params.load(spec());
         recompute();
     }
@@ -554,6 +583,10 @@ public final class MainFrame extends JFrame {
     }
 
     private void exportPng() {
+        if (tabs.getSelectedIndex() == 5) {
+            exportPricePng();
+            return;
+        }
         int tab = Math.min(tabs.getSelectedIndex(), 3);
         String mark = "_" + order.position(current).mark();
         String[] suffix = {mark, mark + "_detales", mark + "_furnitura", "_lapas" + (orderPage.getSelectedIndex() + 1)};
@@ -565,6 +598,32 @@ public final class MainFrame extends JFrame {
             status.setText("PNG eksportuotas (" + PNG_DPI + " dpi): " + p);
         } catch (IOException e) {
             error("Nepavyko eksportuoti PNG", e);
+        }
+    }
+
+    /** Rodomas kainodaros lapas (komercinis pasiūlymas) – PNG. */
+    private void exportPricePng() {
+        Sheet sheet = priceTab.currentSheet();
+        if (sheet == null) return;
+        Path p = choose(true, "png", "PNG paveikslas (*.png)", suggestedName() + "_kaina");
+        if (p == null) return;
+        try {
+            SimpleExporters.png(sheet, PNG_DPI, p);
+            status.setText("PNG eksportuotas (" + PNG_DPI + " dpi): " + p);
+        } catch (IOException e) {
+            error("Nepavyko eksportuoti PNG", e);
+        }
+    }
+
+    /** Komercinis pasiūlymas klientui (PDF). */
+    private void exportOffer() {
+        Path p = choose(true, "pdf", "PDF dokumentas (*.pdf)", suggestedName() + "_pasiulymas");
+        if (p == null) return;
+        try {
+            PdfExporter.export(lt.duru.braizytojas.views.PriceSheets.offer(order), "Komercinis pasiūlymas " + order.number(), p);
+            status.setText("Komercinis pasiūlymas eksportuotas: " + p);
+        } catch (IOException e) {
+            error("Nepavyko eksportuoti PDF", e);
         }
     }
 

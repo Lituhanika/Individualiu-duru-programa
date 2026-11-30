@@ -116,11 +116,11 @@ public final class FrontView {
         HardwareSymbols.handleAndLock(d, s, g, false);
         double ry = g.handleY();
 
-        // Varstymo trikampis: viršūnė – vyrių pusėje; brūkšninis – atsidaro nuo žiūrovo.
+        // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje; brūkšninis – atsidaro nuo žiūrovo.
         LineStyle tri = g.reverse() ? HIDDEN : THIN;
         double mid = g.leafBottom() + g.leafH() / 2;
-        d.line(g.handleEdgeX(), g.leafBottom(), g.hingeEdgeX(), mid, tri);
-        d.line(g.handleEdgeX(), g.leafTop(), g.hingeEdgeX(), mid, tri);
+        d.line(g.hingeEdgeX(), g.leafBottom(), g.handleEdgeX(), mid, tri);
+        d.line(g.hingeEdgeX(), g.leafTop(), g.handleEdgeX(), mid, tri);
 
         // Grindys
         double fl = -mg - 250, fr = w + mg + 250;

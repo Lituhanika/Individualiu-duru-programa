@@ -57,6 +57,7 @@ public final class App {
             ProjectFile.LoadedOrder loaded = ProjectFile.loadOrder(Path.of(args[0]));
             loaded.warnings().forEach(w -> System.err.println("Įspėjimas: " + w));
             order = loaded.order();
+            lt.duru.braizytojas.check.HingeRule.applyAll(order);
             i = 1;
         }
         boolean errors = false;
@@ -80,6 +81,9 @@ public final class App {
                 case "--png2" -> SimpleExporters.png(layout.cutList(), 150, out);
                 case "--png3" -> SimpleExporters.png(layout.hardware(), 150, out);
                 case "--csv" -> SimpleExporters.csv(order, out);
+                case "--offer" -> PdfExporter.export(lt.duru.braizytojas.views.PriceSheets.offer(order),
+                        "Komercinis pasiūlymas " + order.number(), out);
+                case "--png-offer" -> SimpleExporters.png(lt.duru.braizytojas.views.PriceSheets.offer(order).get(0), 150, out);
                 default -> {
                     System.err.println("Nežinomas argumentas: " + args[i]);
                     return 2;

@@ -74,6 +74,10 @@ public final class ProjectFile {
         p.setProperty("order.impregnant", o.impregnantName());
         p.setProperty("order.primer", o.primerName());
         for (Rate r : Rate.values()) p.setProperty(r.key(), String.valueOf(o.rate(r)));
+        for (lt.duru.braizytojas.model.PriceItem it : lt.duru.braizytojas.model.PriceItem.values()) {
+            p.setProperty(it.key(), String.valueOf(o.price(it)));
+        }
+        p.setProperty("offer.doors", o.offerDoors().name());
         p.setProperty("doors.count", String.valueOf(o.size()));
         for (int i = 0; i < o.size(); i++) {
             Position pos = o.position(i);
@@ -103,6 +107,21 @@ public final class ProjectFile {
         for (Rate r : Rate.values()) {
             String v = p.getProperty(r.key());
             if (v != null) o.setRate(r, number(v, r.defaultValue, r.label, warnings));
+        }
+        for (lt.duru.braizytojas.model.PriceItem it : lt.duru.braizytojas.model.PriceItem.values()) {
+            String v = p.getProperty(it.key());
+            if (v != null) o.setPrice(it, number(v, it.defaultValue, "Kainynas: " + it.label, warnings));
+        }
+        String od = p.getProperty("offer.doors");
+        if (od != null) {
+            try {
+                // Ankstesnės versijos: BELOW – po pozicija, NONE – nerodyti
+                String v = od.trim();
+                o.setOfferDoors(v.equals("BELOW") ? Order.OfferDoors.AFTER
+                        : v.equals("NONE") ? Order.OfferDoors.BESIDE : Order.OfferDoors.valueOf(v));
+            } catch (IllegalArgumentException e) {
+                warnings.add("Nežinomas pasiūlymo durų rodymo būdas „" + od + "“ – naudojama numatytoji reikšmė.");
+            }
         }
         int n;
         try {

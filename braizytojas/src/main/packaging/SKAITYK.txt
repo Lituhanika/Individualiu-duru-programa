@@ -1,0 +1,55 @@
+DURŲ BRAIŽYTOJAS 1.0.0
+======================
+
+Individualių durų projektavimo programa: gamybos brėžinys, detalių sąrašas,
+furnitūra, užsakymo lapai, laisvas durų kontūras ir varčios dizainas,
+kainodara ir komercinis pasiūlymas su durų eskizais, eksportas į PDF, DXF,
+PNG ir CSV.
+
+
+PALEIDIMAS
+----------
+1. Išarchyvuokite ZIP failą į bet kurį aplanką, pvz. C:\Programos\Braizytojas
+   (ne tiesiai iš ZIP – programa turi būti išarchyvuota).
+2. Paleiskite Braizytojas.exe.
+
+Java diegti nereikia – ji įdėta į programos aplanką (runtime).
+Tinka Windows 10 ir 11 (64 bitų).
+
+Patogumui: dešiniu pelės mygtuku ant Braizytojas.exe -> „Rodyti daugiau
+parinkčių“ -> „Siųsti į“ -> „Darbalaukis (sukurti nuorodą)“.
+
+Jei Windows parodo „Windows apsaugojo jūsų kompiuterį“: spauskite
+„Daugiau informacijos“ -> „Vis tiek vykdyti“ (programa nėra pasirašyta
+sertifikatu, tai įprasta savo reikmėms sukurtoms programoms).
+
+
+PROJEKTŲ FAILAI
+---------------
+Projektai saugomi *.durys failuose (Failas -> Išsaugoti). Juos galima
+perkelti tarp kompiuterių – kopijuokite kartu su kitais dokumentais.
+Kainynas saugomas kiekviename projekte (skirtukas „Kainodara“).
+
+Pavyzdžiai – aplanke „pavyzdziai“:
+  uzsakymas-3536.durys     – užsakymas su 6 durimis
+  laisvas-konturas.durys   – gotikinės arkos durys su dizainu
+  dizainas-arka.durys      – apvalios arkos durys su dizainu
+
+Atidaryti: Failas -> Atidaryti (arba nutempkite failą ant Braizytojas.exe).
+
+
+PAGRINDINIAI VEIKSMAI
+---------------------
+Braižyti duris (Ctrl+D) – didelis langas: laisvas durų kontūras, varčios
+                           dizainas, vyrių padėtys; klaidos rodomos piešinyje.
+Eksportuoti              – PDF (visas užsakymas), DXF (CAD), DXF frezavimui
+                           (CNC), PNG, CSV, komercinis pasiūlymas.
+Spausdinti (Ctrl+P)      – visi užsakymo lapai.
+
+
+PROBLEMOS
+---------
+* PDF be lietuviškų raidžių – kompiuteryje turi būti šriftas Arial arba
+  DejaVu Sans (Windows jį turi visada).
+* Programa neatsidaro – įsitikinkite, kad aplankas išarchyvuotas visas
+  (kartu su „app“ ir „runtime“ aplankais).

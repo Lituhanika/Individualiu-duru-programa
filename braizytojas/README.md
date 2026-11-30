@@ -30,6 +30,16 @@ java -jar target/braizytojas.jar
 `target/braizytojas.jar` yra vienas paleidžiamas failas su visomis priklausomybėmis.
 Projekto failą galima atidaryti iš karto: `java -jar target/braizytojas.jar projektas.durys`.
 
+### Perkėlimas į kitą kompiuterį (be Java)
+
+```bat
+pakuoti.bat
+```
+
+Scenarijus surenka ir patikrina programą. Tada su `jpackage` paruošia aplanką `dist\Braizytojas` su `Braizytojas.exe`, į kurį įdėta Java, pavyzdžiais ir instrukcija `SKAITYK.txt`, ir supakuoja jį į `dist\Braizytojas-1.0.0-windows.zip` (~35 MB).
+
+Kitame kompiuteryje (Windows 10/11, 64 bitų) ZIP išarchyvuojamas ir paleidžiamas `Braizytojas.exe`. Java diegti nereikia. Projektai `*.durys` perkeliami kaip įprasti failai.
+
 ## Užsakymo lapai ir medžiagų suvestinė
 
 Sudaromi pagal įmonėje naudojamą užsakymo lapą:
@@ -164,6 +174,32 @@ Vyriai nebūtinai išdėstomi tolygiai. Kiekvieno vyrio aukštį galima nurodyti
 
 Gamybos brėžinyje matmenys pateikiami grandine: nuo varčios apačios iki kiekvieno vyrio, toliau vyrio aukštis ir atstumas iki varčios viršaus. Tie patys aukščiai įrašomi ir užsakymo lape. Pakeitus vyrių skaičių, grįžtama prie tolygaus išdėstymo.
 
+**Vyriai pridedami automatiškai,** kai jų reikia: kai varčios masė viršija vyrių apkrovą arba varčia aukštesnė nei 2400 mm (tada bent 3). Vyrių skaičius tik didinamas, ir tik tiek, kiek telpa su 200 mm tarpais. Jei vyriai nurodyti atskirai, naujas vyris įstatomas didžiausio tarpo viduryje. Apie pridėtą vyrį pranešama būsenos juostoje.
+
+## Kainodara
+
+Skirtuke **„Kainodara“** kaina skaičiuojama iš medžiagų ir darbo:
+
+- **Kiekiai** imami iš detalių sąrašo ir medžiagų sąnaudų normų:
+  - mediena, m³, su išeigos koeficientu;
+  - varčios plokštė, filingai ir stiklas, m²;
+  - dažai, impregnatorius ir gruntas, l;
+  - tarpinė, m;
+  - furnitūra pagal pasirinktus tipus;
+  - CNC frezavimas (griovelių ir nestačiakampės varčios kontūro ilgis) ir išpjovos.
+- **Darbas** skaičiuojamas valandomis pagal normas (stakta, varčia pagal konstrukciją, apvadai, apdaila, furnitūra). Arkinėms ir laisvo kontūro durims pridedama priemoka.
+- **Kainynas** saugomas kiekviename projekte, todėl senų užsakymų kainos nepasikeičia. Jį galima redaguoti kairėje skirtuko pusėje, o mygtukas „Atstatyti numatytąsias kainas“ grąžina programos kainas.
+- **Galutinė kaina:**
+  1. savikaina;
+  2. + antkainis;
+  3. + montavimas ir pristatymas (jei įvesti);
+  4. − nuolaida;
+  5. + PVM (21 %, keičiamas).
+
+**Komercinis pasiūlymas** klientui: pozicijos su aprašymu, kiekiu ir kaina, nuolaida, PVM, galutinė suma, galiojimas ir terminas. Pasirinkimas **„Durų eskizas“** (saugomas projekte) nurodo, kur rodyti kiekvienos pozicijos durų eskizą su matmenimis: *prie pozicijos* (šalia aprašymo) arba *po viso komercinio pasiūlymo* (atskiruose lapuose po parašo, po 3 duris eilutėje). Savikaina ir pelnas matomi tik skirtuko santraukoje.
+
+Eksportas: *Eksportuoti → PDF – komercinis pasiūlymas*. Iš komandinės eilutės: `--offer pasiulymas.pdf`.
+
 ## Eksportas ir spausdinimas
 
 | Formatas | Turinys |
@@ -188,7 +224,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-89 JUnit testai tikrina:
+100 JUnit testų tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -199,7 +235,8 @@ mvnw.cmd test
 - projekto failo įrašymą ir įkėlimą;
 - laisvo dizaino elementus, jų taisykles, detalių sąrašą ir DXF frezavimui;
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
-- atskiras vyrių padėtis.
+- atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
+- kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.
 
 ## Struktūra
 
@@ -209,8 +246,9 @@ mvnw.cmd test
 | `check` | Techninių taisyklių patikra |
 | `cutlist` | Detalių sąrašas ir užsakymo medžiagų suvestinė |
 | `drawing` | Brėžinio primityvai, linijų tipai, braižymo įrankis (matmenys, brūkšniuotė, nuorodos, iškarpos) |
-| `views` | Priekinis vaizdas, pjūvis A–A, mazgas B, furnitūros lapas, užsakymo lapai ir lapų išdėstymas |
+| `views` | Priekinis vaizdas, pjūvis A–A, mazgas B, furnitūros lapas, užsakymo lapai, komercinis pasiūlymas, lapų išdėstymas |
 | `export` | Piešimas Java2D, PDF (Apache PDFBox), DXF, PNG, CSV ir spausdinimas |
+| `price` | Kainodara: savikaina pagal medžiagas ir darbą, kliento kaina, PVM (`Pricing`) |
 | `io` | Projekto failas `*.durys` |
 | `ui` | Swing langas ir durų braižymo langas (`DoorDesigner`) |
 

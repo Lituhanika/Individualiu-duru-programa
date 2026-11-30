@@ -335,6 +335,22 @@ final class ParameterPanel extends JPanel {
         return out.size() >= 2 && out.size() <= Param.HINGE_COUNT.max ? out : null;
     }
 
+    /** Vartotojas šiuo metu rašo vyrių aukščius. */
+    boolean editingHinges() {
+        return hingeField.isFocusOwner();
+    }
+
+    /** Atnaujina vyrių laukus pagal duris (pvz., automatiškai pridėjus vyrį). */
+    void syncHinges() {
+        updating = true;
+        try {
+            spinners.get(Param.HINGE_COUNT).setValue(spec.get(Param.HINGE_COUNT));
+            loadHinges(spec);
+        } finally {
+            updating = false;
+        }
+    }
+
     private void loadHinges(DoorSpec s) {
         boolean custom = !s.hingeHeights().isEmpty();
         hingeCustom.setSelected(custom);

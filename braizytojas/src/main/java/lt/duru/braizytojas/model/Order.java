@@ -89,11 +89,31 @@ public final class Order {
     private String impregnantName = "Impregnatorius";
     private String primerName = "Gruntas";
     private final EnumMap<Rate, Double> rates = new EnumMap<>(Rate.class);
+    /** Projekto kainynas (eurais be PVM, procentai). */
+    private final EnumMap<PriceItem, Double> prices = new EnumMap<>(PriceItem.class);
     private final List<Position> positions = new ArrayList<>();
+    private OfferDoors offerDoors = OfferDoors.BESIDE;
+
+    /** Kur komerciniame pasiūlyme rodomas durų eskizas. */
+    public enum OfferDoors {
+        BESIDE("Prie pozicijos (šalia aprašymo)"), AFTER("Po viso komercinio pasiūlymo");
+
+        public final String label;
+
+        OfferDoors(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
 
     /** Naujas užsakymas su viena numatytąja pozicija VD1. */
     public Order() {
         for (Rate r : Rate.values()) rates.put(r, r.defaultValue);
+        for (PriceItem p : PriceItem.values()) prices.put(p, p.defaultValue);
         positions.add(new Position("VD1", 1, new DoorSpec()));
     }
 
@@ -109,6 +129,14 @@ public final class Order {
 
     public void setNumber(String n) {
         number = n == null ? "" : n.trim();
+    }
+
+    public OfferDoors offerDoors() {
+        return offerDoors;
+    }
+
+    public void setOfferDoors(OfferDoors d) {
+        offerDoors = d == null ? OfferDoors.BESIDE : d;
     }
 
     public String deadline() {
@@ -141,6 +169,14 @@ public final class Order {
 
     public void setRate(Rate r, double v) {
         rates.put(r, Double.isFinite(v) && v >= 0 ? v : r.defaultValue);
+    }
+
+    public double price(PriceItem p) {
+        return prices.get(p);
+    }
+
+    public void setPrice(PriceItem p, double v) {
+        prices.put(p, Double.isFinite(v) && v >= 0 ? v : p.defaultValue);
     }
 
     public List<Position> positions() {
@@ -203,6 +239,8 @@ public final class Order {
         o.impregnantName = impregnantName;
         o.primerName = primerName;
         o.rates.putAll(rates);
+        o.prices.putAll(prices);
+        o.offerDoors = offerDoors;
         o.positions.clear();
         for (Position p : positions) o.positions.add(p.copy());
         return o;
@@ -212,7 +250,7 @@ public final class Order {
     public boolean equals(Object x) {
         return x instanceof Order o && o.number.equals(number) && o.deadline.equals(deadline)
                 && o.impregnantName.equals(impregnantName) && o.primerName.equals(primerName)
-                && o.rates.equals(rates) && o.positions.equals(positions);
+                && o.rates.equals(rates) && o.prices.equals(prices) && o.offerDoors == offerDoors && o.positions.equals(positions);
     }
 
     @Override

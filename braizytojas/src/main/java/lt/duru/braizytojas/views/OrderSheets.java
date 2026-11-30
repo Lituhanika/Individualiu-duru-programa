@@ -209,6 +209,19 @@ public final class OrderSheets {
         return bottom - 4.5;
     }
 
+    /** Durų eskizas, sutalpintas į lapo stačiakampį (mm), centruotas horizontaliai ir prilygintas viršui. */
+    static List<Prim> fitSketch(DoorSpec s, double x0, double x1, double top, double bottom) {
+        DoorGeometry g = DoorGeometry.of(s);
+        Bounds b = sketch(s, g).bounds();
+        double k = Math.max(b.width() / (x1 - x0), b.height() / (top - bottom));
+        double kk = Math.ceil(k / 5) * 5;
+        Drawing scaled = sketch(s, g, kk);
+        Bounds sb = scaled.bounds();
+        double ox = (x0 + x1) / 2 - (sb.minX + sb.maxX) / 2 / kk;
+        double oy = top - sb.maxY / kk;
+        return scaled.transformed(new Xf(kk, ox, oy));
+    }
+
     /** Eskizas modelio koordinatėmis, pradinis mastelis įvertinti dydį. */
     static Drawing sketch(DoorSpec s, DoorGeometry g) {
         return sketch(s, g, 30);
@@ -235,10 +248,11 @@ public final class OrderSheets {
         }
         for (Rect r : g.panels()) d.rect(r.x(), r.y(), r.w(), r.h(), THIN);
         if (g.glass() != null) d.rect(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h(), THIN);
+        // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje; brūkšninis – atsidaro nuo žiūrovo.
         LineStyle tri = g.reverse() ? HIDDEN : THIN;
         double mid = g.leafBottom() + g.leafH() / 2;
-        d.line(g.handleEdgeX(), g.leafBottom(), g.hingeEdgeX(), mid, tri);
-        d.line(g.handleEdgeX(), g.leafTop(), g.hingeEdgeX(), mid, tri);
+        d.line(g.hingeEdgeX(), g.leafBottom(), g.handleEdgeX(), mid, tri);
+        d.line(g.hingeEdgeX(), g.leafTop(), g.handleEdgeX(), mid, tri);
         // Rankena ir rakto anga
         double dir = g.hingeLeft() ? -1 : 1;
         d.line(g.handleX(), g.handleY(), g.handleX() + dir * 120, g.handleY(), CONTOUR);
