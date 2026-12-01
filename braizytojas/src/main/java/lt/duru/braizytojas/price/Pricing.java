@@ -111,7 +111,7 @@ public final class Pricing {
             double vol = it.length() * it.width() * it.thickness() * it.qty() / 1e9;
             double area = it.length() * it.width() * it.qty() / 1e6;
             switch (it.kind()) {
-                case FRAME, ARCHITRAVE -> wood += vol;
+                case FRAME, ARCHITRAVE, DECOR -> wood += vol;
                 case LEAF_PART -> {
                     if (!plateLeaf) wood += vol;
                 }
@@ -144,15 +144,23 @@ public final class Pricing {
 
         // Apdirbimas (CNC)
         List<Line> mach = new ArrayList<>();
-        double grooves = 0;
-        int cutouts = 0;
+        double grooves = 0, pockets = 0;
+        int cutouts = 0, handles = 0;
         if (s.freeDesign()) {
             for (DesignElement e : s.design()) {
-                if (e.kind() == DesignElement.Kind.GROOVE) grooves += e.pathLength() / 1000;
-                else cutouts++;
+                switch (e.kind()) {
+                    case GROOVE -> grooves += e.pathLength() / 1000;
+                    case INSERT -> pockets += e.pathLength() / 1000;
+                    case HANDLE -> handles++;
+                    default -> {
+                        if (e.kind().cutout()) cutouts++;
+                    }
+                }
             }
         }
         add(mach, "CNC grioveliai", grooves, "m", o.price(PriceItem.CNC));
+        add(mach, "CNC kišenės įdėklams", pockets, "m", o.price(PriceItem.CNC));
+        add(hw, "Papildomos rankenos", handles, "kompl.", o.price(PriceItem.HANDLE));
         if (g.shaped()) add(mach, "CNC varčios kontūras", g.leafOutline().perimeter() / 1000, "m", o.price(PriceItem.CNC));
         add(mach, "Išpjovos stiklui ir filingams", cutouts, "vnt.", o.price(PriceItem.CUTOUT));
 

@@ -280,9 +280,9 @@ public final class Validator {
         Area grooveZone = new Area(leaf.offset(i -> GROOVE_EDGE).path());
         for (int i = 0; i < els.size(); i++) {
             DesignElement e = els.get(i);
-            String name = (i + 1) + " (" + e.kind().label.toLowerCase() + ")";
-            double[] b = e.bounds();
-            boolean cut = e.kind() != DesignElement.Kind.GROOVE;
+            String name = (i + 1) + " (" + e.title() + ")";
+            double[] b = e.footprint();
+            boolean cut = e.kind().removesMaterial();   // išpjova arba įdėklo kišenė
             double m = cut ? DESIGN_EDGE : GROOVE_EDGE;
             if (cut && (e.width() < MIN_CUTOUT || e.height() < MIN_CUTOUT)) {
                 out.add(error(null, "Dizaino elementas " + name + " per mažas (mažiausiai " + Fmt.mm(MIN_CUTOUT) + " mm).")
@@ -299,8 +299,8 @@ public final class Validator {
             }
             for (int j = i + 1; j < els.size(); j++) {
                 DesignElement f = els.get(j);
-                double gap = gap(b, f.bounds());
-                boolean cut2 = f.kind() != DesignElement.Kind.GROOVE;
+                double gap = gap(b, f.footprint());
+                boolean cut2 = f.kind().removesMaterial();
                 if (cut && cut2 && gap < 0) {
                     out.add(error(null, "Dizaino elementai " + (i + 1) + " ir " + (j + 1) + " persidengia.").on(Issue.Target.ELEMENT, i, j));
                 } else if (cut && cut2 && gap < DESIGN_EDGE) {
@@ -308,8 +308,9 @@ public final class Validator {
                             + Fmt.mm(gap) + " mm medienos (rekomenduojama bent " + Fmt.mm(DESIGN_EDGE) + " mm).")
                             .on(Issue.Target.ELEMENT, i, j));
                 } else if (cut != cut2 && gap < 0) {
-                    out.add(warning(null, "Griovelis kerta stiklą ar filingą (elementai " + (i + 1) + " ir " + (j + 1) + ").")
-                            .on(Issue.Target.ELEMENT, i, j));
+                    boolean groove = e.kind() == DesignElement.Kind.GROOVE || f.kind() == DesignElement.Kind.GROOVE;
+                    out.add(warning(null, (groove ? "Griovelis kerta išpjovą ar įdėklą" : "Uždedamas elementas dengia išpjovą ar įdėklą")
+                            + " (elementai " + (i + 1) + " ir " + (j + 1) + ").").on(Issue.Target.ELEMENT, i, j));
                 }
             }
         }

@@ -24,7 +24,8 @@ final class Icons {
         // Braižymo langas
         UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
         PANEL, PANEL_ARCH, GLASS, GLASS_ARCH, GLASS_CIRCLE, GROOVE_LINE, GROOVE_RECT, GROOVE_CIRCLE,
-        COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP
+        COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP,
+        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE
     }
 
     private static final Color INK = new Color(0x37474F);
@@ -323,6 +324,45 @@ final class Icons {
                         g.draw(new Line2D.Double(11.5, 15.5, 14.5, 12.5));
                     }
                 }
+            }
+            case STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL -> {
+                fillDraw(g, new Rectangle2D.Double(4, 2, 16, 20), LEAF, ink);
+                switch (k) {
+                    case STRIP_H -> fillDraw(g, new Rectangle2D.Double(6, 10, 12, 3.5), WOOD, ink);
+                    case STRIP_V -> fillDraw(g, new Rectangle2D.Double(10.25, 4.5, 3.5, 15), WOOD, ink);
+                    case PROFILE -> {
+                        java.awt.geom.Area a = new java.awt.geom.Area(new Rectangle2D.Double(6.5, 4.5, 11, 15));
+                        a.subtract(new java.awt.geom.Area(new Rectangle2D.Double(9, 7, 6, 10)));
+                        fillDraw(g, a, WOOD.darker(), ink);
+                    }
+                    case PROFILE_LINE -> fillDraw(g, new Rectangle2D.Double(6, 6, 2.5, 12), WOOD.darker(), ink);
+                    case INSERT -> fillDraw(g, new Rectangle2D.Double(7, 5, 10, 14), new Color(0xCFC6B4), ink);
+                    case INSERT_CIRCLE -> fillDraw(g, new Ellipse2D.Double(7, 7, 10, 10), new Color(0xCFC6B4), ink);
+                    case POLY -> {
+                        double[][] pts = {{7, 18}, {8, 7}, {13, 4.5}, {17, 10}, {16, 18.5}};
+                        java.awt.geom.Path2D.Double pp = new java.awt.geom.Path2D.Double();
+                        pp.moveTo(pts[0][0], pts[0][1]);
+                        for (int i = 1; i < pts.length; i++) pp.lineTo(pts[i][0], pts[i][1]);
+                        pp.closePath();
+                        fillDraw(g, pp, PANEL_C, ink);
+                        g.setColor(BLUE);
+                        for (double[] q : pts) g.fill(new Rectangle2D.Double(q[0] - 1.3, q[1] - 1.3, 2.6, 2.6));
+                    }
+                    default -> {
+                        fillDraw(g, new RoundRectangle2D.Double(13, 5, 3.5, 14, 2, 2), new Color(0x616161), ink);
+                        fillDraw(g, new Rectangle2D.Double(16.5, 7.5, 2, 1.8), new Color(0x9E9E9E), ink);
+                        fillDraw(g, new Rectangle2D.Double(16.5, 14.7, 2, 1.8), new Color(0x9E9E9E), ink);
+                    }
+                }
+            }
+            case MORE -> {
+                fillDraw(g, new Rectangle2D.Double(3, 3, 8, 8), PANEL_C, ink);
+                fillDraw(g, new Rectangle2D.Double(13, 3, 8, 8), WOOD, ink);
+                fillDraw(g, new Ellipse2D.Double(3, 13, 8, 8), GLASS_C, ink);
+                g.setColor(ink);
+                g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.draw(new Line2D.Double(17, 13.5, 17, 20.5));
+                g.draw(new Line2D.Double(13.5, 17, 20.5, 17));
             }
             case COPY -> {
                 fillDraw(g, new RoundRectangle2D.Double(3, 3, 12, 14, 2, 2), PAPER, ink);

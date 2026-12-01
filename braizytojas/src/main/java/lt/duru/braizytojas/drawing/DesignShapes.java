@@ -1,6 +1,7 @@
 package lt.duru.braizytojas.drawing;
 
 import lt.duru.braizytojas.model.DesignElement;
+import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.model.DesignElement.Shape;
 
 /**
@@ -11,8 +12,19 @@ public final class DesignShapes {
     private DesignShapes() {
     }
 
-    /** Elemento kontūras; (ox, oy) – varčios kairiojo apatinio kampo padėtis brėžinyje. */
+    /** Elemento kontūras; (ox, oy) – varčios kairiojo apatinio kampo padėtis brėžinyje. Pasuktas – pasuktas. */
     public static void outline(Drawing d, DesignElement e, double ox, double oy, double inset, LineStyle st) {
+        if (e.angle() != 0) {
+            Drawing tmp = new Drawing(d.k());
+            outlinePlain(tmp, e, ox, oy, inset, st);
+            double[] c = e.center();
+            rotateInto(d, tmp, ox + c[0], oy + c[1], e.angle());
+            return;
+        }
+        outlinePlain(d, e, ox, oy, inset, st);
+    }
+
+    private static void outlinePlain(Drawing d, DesignElement e, double ox, double oy, double inset, LineStyle st) {
         double x = ox + e.x(), y = oy + e.y(), w = e.w(), h = e.h();
         switch (e.shape()) {
             case LINE -> line(d, x, y, w, h, inset, st);
@@ -22,16 +34,53 @@ public final class DesignShapes {
             }
             case RECT -> roundedRect(d, x + inset, y + inset, w - 2 * inset, h - 2 * inset, Math.max(0, e.r() - inset), st);
             case ARCH -> arch(d, x, y, w, h, e.rise(), inset, st);
+            case POLY -> {
+                lt.duru.braizytojas.model.Outline o = e.poly();
+                try {
+                    if (inset != 0) o = o.offset(i -> inset);
+                } catch (RuntimeException ex) {
+                    return; // per maža forma atitraukimui
+                }
+                d.outline(o.translated(x, y), st, false);
+            }
         }
     }
 
     /** Griovelis: abu kraštai (centro linija ± pusė frezos). */
     public static void groove(Drawing d, DesignElement e, double ox, double oy, LineStyle st) {
+        if (e.angle() != 0) {
+            Drawing tmp = new Drawing(d.k());
+            groove(tmp, e.withAttrs(e.attrs().withAngle(0)), ox, oy, st);
+            double[] c = e.center();
+            rotateInto(d, tmp, ox + c[0], oy + c[1], e.angle());
+            return;
+        }
         if (e.shape() == Shape.LINE) {
             line(d, ox + e.x(), oy + e.y(), e.w(), e.h(), e.tool() / 2, st);
         } else {
             outline(d, e, ox, oy, e.tool() / 2, st);
             outline(d, e, ox, oy, -e.tool() / 2, st);
+        }
+    }
+
+    /** Perkelia {@code src} primityvus į {@code d}, pasuktus apie (cx, cy) kampu {@code deg} (prieš laikrodžio rodyklę). */
+    static void rotateInto(Drawing d, Drawing src, double cx, double cy, double deg) {
+        double a = Math.toRadians(deg), cos = Math.cos(a), sin = Math.sin(a);
+        java.util.function.BiFunction<Double, Double, double[]> rot =
+                (x, y) -> new double[] {cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos};
+        for (Prim p : src.prims()) {
+            if (p instanceof Prim.Line l) {
+                double[] p1 = rot.apply(l.x1(), l.y1()), p2 = rot.apply(l.x2(), l.y2());
+                d.add(new Prim.Line(p1[0], p1[1], p2[0], p2[1], l.style()));
+            } else if (p instanceof Prim.Arc ar) {
+                double[] c = rot.apply(ar.cx(), ar.cy());
+                d.add(new Prim.Arc(c[0], c[1], ar.r(), ar.startDeg() + deg, ar.endDeg() + deg, ar.style()));
+            } else if (p instanceof Prim.Circle ci) {
+                double[] c = rot.apply(ci.cx(), ci.cy());
+                d.add(new Prim.Circle(c[0], c[1], ci.r(), ci.style()));
+            } else {
+                d.add(p);
+            }
         }
     }
 

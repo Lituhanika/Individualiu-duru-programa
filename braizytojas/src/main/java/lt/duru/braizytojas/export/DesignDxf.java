@@ -34,11 +34,17 @@ public final class DesignDxf {
         for (DesignElement e : s.design()) {
             if (e.kind() == DesignElement.Kind.GROOVE) {
                 DesignShapes.outline(d, e, 0, 0, 0, LineStyle.GROOVE);
-                double[] b = e.bounds();
+                double[] b = e.footprint();
                 d.text(b[0], b[3] + 6, 5, "Freza " + Fmt.mm(e.tool()) + ", gylis " + Fmt.mm(e.depth()), Align.LEFT);
-            } else {
+            } else if (e.kind() == DesignElement.Kind.INSERT) {
+                // Įdėklo kišenė – frezavimo sluoksnyje, su gyliu
+                DesignShapes.outline(d, e, 0, 0, 0, LineStyle.GROOVE);
+                double[] b = e.footprint();
+                d.text(b[0], b[3] + 6, 5, "Kišenė įdėklui, gylis " + Fmt.mm(e.depth()), Align.LEFT);
+            } else if (e.kind().cutout()) {
                 DesignShapes.outline(d, e, 0, 0, 0, LineStyle.CUTOUT);
             }
+            // Juostos, profiliai ir rankenos uždedami ant paviršiaus – CNC nefrezuojami
         }
         d.text(0, -20, 5, "Varčia " + Fmt.mm(g.leafFullH()) + " × " + Fmt.mm(w) + " × " + Fmt.mm(g.leafT())
                 + " mm, M 1:1, pradžia – kairysis apatinis kampas", Align.LEFT);

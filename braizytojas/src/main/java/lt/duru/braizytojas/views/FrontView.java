@@ -177,6 +177,16 @@ public final class FrontView {
                     d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
                 }
                 case GROOVE -> DesignShapes.groove(d, e, ox, oy, lt.duru.braizytojas.drawing.LineStyle.GROOVE);
+                case STRIP, INSERT -> DesignShapes.outline(d, e, ox, oy, 0, THIN);
+                case PROFILE -> {
+                    if (e.shape() == lt.duru.braizytojas.model.DesignElement.Shape.LINE) {
+                        DesignShapes.groove(d, e, ox, oy, THIN);
+                    } else {
+                        DesignShapes.outline(d, e, ox, oy, 0, THIN);
+                        DesignShapes.outline(d, e, ox, oy, e.tool(), THIN);
+                    }
+                }
+                case HANDLE -> DesignShapes.outline(d, e, ox, oy, 0, lt.duru.braizytojas.drawing.LineStyle.CONTOUR);
             }
         }
     }

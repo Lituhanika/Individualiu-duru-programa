@@ -37,6 +37,8 @@ public final class CutList {
         GLASS,
         ARCHITRAVE,
         HARDWARE,
+        /** Dekoratyvinė mediena: juostos ir profiliai, užklijuojami ant varčios. */
+        DECOR,
         /** Apdirbimas (frezavimas) – be matmenų, aprašas pastaboje. */
         MACHINING
     }
@@ -263,7 +265,8 @@ public final class CutList {
 
     /** Laisvo dizaino elementai: stiklai ir filingai atskirai, grioveliai – frezavimo suvestinė. */
     private static void design(List<Item> items, DoorSpec s, double groove) {
-        int glass = 0, panel = 0;
+        int glass = 0, panel = 0, strip = 0, profile = 0, insert = 0, handle = 0;
+        String wood = s.info(Info.SPECIES).isBlank() ? "Mediena" : s.info(Info.SPECIES);
         String desc = s.info(Info.PANEL_DESC);
         String panelMat = desc.isBlank() ? "MDF" : desc;
         java.util.Map<String, double[]> grooves = new java.util.LinkedHashMap<>();
@@ -273,12 +276,34 @@ public final class CutList {
                 case ARCH -> "su arka, pakilimas " + Fmt.mm(e.rise());
                 case CIRCLE -> "apvalus, skersmuo " + Fmt.mm(e.width());
                 case LINE -> "linija";
+                case POLY -> "laisva forma (" + e.poly().size() + " kampų)";
             };
+            DesignElement.Attrs at = e.attrs();
+            String extra = (e.angle() != 0 ? "; pasuktas " + Fmt.mm(e.angle()) + "°" : "");
             switch (e.kind()) {
-                case GLASS -> add(items, "Stiklas " + (++glass), 1, e.height() + 2 * groove, e.width() + 2 * groove, GLASS_T,
-                        "Grūdintas stiklas", shape + "; su įleidimu po " + Fmt.mm(groove) + " mm", Kind.GLASS);
-                case PANEL -> add(items, "Filingas " + (++panel), 1, e.height() + 2 * groove, e.width() + 2 * groove,
-                        s.get(Param.PANEL_T), panelMat, shape + "; su įleidimu po " + Fmt.mm(groove) + " mm", Kind.PANEL);
+                case GLASS -> add(items, "Stiklas " + (++glass) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
+                        e.height() + 2 * groove, e.width() + 2 * groove, at.thickness() > 0 ? at.thickness() : GLASS_T,
+                        at.material().isEmpty() ? "Grūdintas stiklas" : at.material(),
+                        shape + "; su įleidimu po " + Fmt.mm(groove) + " mm" + extra, Kind.GLASS);
+                case PANEL -> add(items, "Filingas " + (++panel) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
+                        e.height() + 2 * groove, e.width() + 2 * groove, at.thickness() > 0 ? at.thickness() : s.get(Param.PANEL_T),
+                        at.material().isEmpty() ? panelMat : at.material(),
+                        shape + "; su įleidimu po " + Fmt.mm(groove) + " mm" + extra, Kind.PANEL);
+                case STRIP -> add(items, "Juosta " + (++strip) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
+                        Math.max(e.width(), e.height()), Math.min(e.width(), e.height()), at.thickness() > 0 ? at.thickness() : 10,
+                        at.material().isEmpty() ? wood : at.material(), "Užklijuojama ant varčios" + extra, Kind.DECOR);
+                case PROFILE -> add(items, "Profilis " + (++profile) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
+                        Math.round(e.pathLength()), e.tool(), at.thickness() > 0 ? at.thickness() : 15,
+                        at.material().isEmpty() ? wood : at.material(),
+                        "Dekoratyvinis profilis: " + shape + ", ilgis – išorinis kontūras, kampai įstrižai" + extra, Kind.DECOR);
+                case INSERT -> add(items, "Įdėklas " + (++insert) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
+                        e.height(), e.width(), at.thickness() > 0 ? at.thickness() : e.depth(),
+                        at.material().isEmpty() ? "Fanera" : at.material(),
+                        shape + "; kišenė varčioje " + Fmt.mm(e.depth()) + " mm gylio" + extra, Kind.PANEL);
+                case HANDLE -> add(items, "Papildoma rankena " + (++handle) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
+                        0, 0, 0, at.material(), "Padėtis: X " + Fmt.mm(e.center()[0]) + ", Y " + Fmt.mm(e.center()[1])
+                                + " mm nuo varčios kairiojo apatinio kampo; " + Fmt.mm(e.width()) + "×" + Fmt.mm(e.height()) + " mm",
+                        Kind.HARDWARE);
                 case GROOVE -> grooves.merge(Fmt.mm(e.tool()) + "|" + Fmt.mm(e.depth()),
                         new double[] {1, e.pathLength()}, (a, b) -> new double[] {a[0] + b[0], a[1] + b[1]});
             }

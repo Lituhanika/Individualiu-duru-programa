@@ -195,7 +195,32 @@ Elementai braižomi pasirinkus jį viršutinėje juostoje ir tempiant pele ant v
 | **Stiklas** | stačiakampis, su arka, apskritimas |
 | **Frezuotas griovelis** | linija, rėmelis, apskritimas; nustatomi frezos plotis ir gylis |
 
-Elementą galima tempti, keisti jo dydį už kampų ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Brūkšninė linija rodo 40 mm paraštę iki varčios krašto (ji seka ir lenktą kontūrą), o pilka zona – spynos korpusą.
+Mygtuke **Daugiau ▾** (ir meniu „Pridėti čia“) yra papildomi elementai:
+
+| Elementas | Kas tai | Detalių sąraše ir kainoje |
+| --- | --- | --- |
+| **Juosta** (horizontali, vertikali) | Dekoratyvinė lentelė, užklijuojama ant varčios | Mediena: ilgis × plotis × storis (numatytas 10 mm) |
+| **Dekoratyvinis profilis** (rėmelis, linija) | Užklijuojamas profilis; „Frezos plotis“ – profilio plotis (numatytas 20 mm) | Mediena: ilgis pagal išorinį kontūrą × plotis × storis (15 mm) |
+| **Įdėklas** (stačiakampis, apvalus) | Varčioje frezuojama kišenė ir į ją įklijuojamas įdėklas; „Griovelio gylis“ – kišenės gylis | Įdėklas (numatyta fanera, storis = gylis); CNC kišenės kontūras, eilutė „CNC kišenės įdėklams“ |
+| **Papildoma rankena** | Antra rankena ar traukiklis ant varčios | Furnitūra su padėtimi; eilutė „Papildomos rankenos“ |
+| **Laisva forma** | Filingas ar stiklas iš laisvai sudėtų taškų | Kaip filingas ar stiklas; pastaba „laisva forma (N kampų)“ |
+
+Laisva forma braižoma spaudžiant taškus ant varčios: dvigubas spustelėjimas arba Enter užbaigia, Backspace atšaukia paskutinį tašką, Esc nutraukia. Pasirinktos laisvos formos kiekvieną tašką galima tempti. Savybių skydelyje bet kurį elementą galima paversti „Laisva forma“, o rūšį pakeisti, pvz., į stiklą. Juostos, profiliai ir rankenos CNC nefrezuojami, todėl į DXF nepatenka.
+
+Elementą galima tempti, keisti jo dydį už kampų ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Pilka zona rodo spynos korpusą; elementai turi likti bent 40 mm nuo varčios krašto (tai tikrina patikra).
+
+Kiekvienas elementas savybių skydelyje turi ir papildomas savybes:
+
+| Savybė | Kur naudojama |
+| --- | --- |
+| Pavadinimas | Brėžinyje šalia numerio ir detalių sąraše („Stiklas 1 – Langelis“) |
+| Kampas, ° | Pasukimas apie elemento centrą: braižymo lange, gamybos brėžinyje, užsakymo eskize, CNC DXF ir patikroje; detalių sąraše – pastaba „pasuktas N°“. Pasukto elemento dydis keičiamas laukais |
+| Storis | Filingo ar stiklo storis detalių sąraše (0 – pagal konstrukciją) |
+| Medžiaga | Medžiaga detalių sąraše (tuščia – pagal konstrukciją) |
+| Spalva, kontūras | Elemento spalva ir kontūro storis braižymo lange |
+| Užrakinta | Elementas pele nejudinamas, neištrinamas ir nepastumiamas klavišais; laukais keisti galima |
+
+Savybės įrašomos projekto faile; seni projektai atsidaro be jų (numatytosios reikšmės).
 
 ### Patikra
 
@@ -205,7 +230,7 @@ Lango apačioje nuolat rodomas patikros rezultatas. Tikrinama, ar:
 - dizaino elementai yra varčios kontūro viduje;
 - išpjovos nepersidengia ir tarp jų lieka bent 40 mm medienos;
 - išpjovos nekerta spynos korpuso;
-- grioveliai nekerta išpjovų.
+- grioveliai nekerta išpjovų ar įdėklų, o uždedami elementai (juostos, profiliai, rankenos) jų nedengia.
 
 ### CNC eksportas
 
@@ -213,7 +238,7 @@ Lango apačioje nuolat rodomas patikros rezultatas. Tikrinama, ar:
 
 - KONTURAS – varčios kontūras su tikrais lankais;
 - ISPJOVOS – stiklų ir filingų išpjovos;
-- FREZAVIMAS – griovelių ašys su frezos ir gylio užrašais.
+- FREZAVIMAS – griovelių ašys su frezos ir gylio užrašais, įdėklų kišenės su gyliu.
 
 Pavyzdžiai:
 
@@ -279,7 +304,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-110 JUnit testų tikrina:
+121 JUnit testas tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -288,7 +313,7 @@ mvnw.cmd test
 - užsakymą, jo failą ir užsakymo lapus;
 - ar sutampa visi užsakymo 3536 lapo matmenys ir medžiagų kiekiai;
 - projekto failo įrašymą ir įkėlimą;
-- laisvo dizaino elementus, jų taisykles, detalių sąrašą ir DXF frezavimui;
+- laisvo dizaino elementus (taip pat juostas, profilius, įdėklus, rankenas ir laisvą formą), jų taisykles, detalių sąrašą, kainą ir DXF frezavimui;
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
 - kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.

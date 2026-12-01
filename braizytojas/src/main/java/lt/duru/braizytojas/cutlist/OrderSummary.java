@@ -56,6 +56,10 @@ public final class OrderSummary {
                     painted += (it.width() + 2 * it.thickness()) * it.length() * it.qty() / 1e6;
                     wood += vol;
                 }
+                case DECOR -> {
+                    painted += (it.width() + 2 * it.thickness()) * it.length() * it.qty() / 1e6;
+                    wood += vol;
+                }
                 case ARCHITRAVE -> {
                     painted += 2 * (it.width() + it.thickness()) * it.length() * it.qty() / 1e6;
                     wood += vol;
