@@ -55,7 +55,7 @@ public final class FrontView {
             // Nestačiakampės durys: visi kontūrai lygiagretūs staktos išoriniam.
             d.outline(g.openingOutline(), hidden, true);
             d.outline(g.frameOutline(), arch ? HIDDEN : CONTOUR, true);
-            d.outline(g.frameOffset(p), g.rebated() || s.falc() ? HIDDEN : THIN, true);
+            d.outline(g.frameOffset(p), s.falc() ? HIDDEN : THIN, true);
             if (arch) {
                 double rv = frontReveal(s, g);
                 double aw = s.get(Param.ARCH_W);
@@ -76,7 +76,7 @@ public final class FrontView {
         } else {
             d.polyline(hidden, -mg, 0, -mg, h + mg, w + mg, h + mg, w + mg, 0);
             d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
-            d.polyline(g.rebated() || s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+            d.polyline(s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
             if (arch) {
                 double rv = frontReveal(s, g);
                 double aw = s.get(Param.ARCH_W);

@@ -66,21 +66,19 @@ public final class Validator {
 
         // Stakta ir išlaida
         double needDepth = s.falc() ? g.leafT() - g.lipT() + s.get(Param.SEAL_GAP) + MIN_STOP_DEPTH
-                : g.leafT() + (g.rebated() ? 0 : MIN_STOP_DEPTH) + 10;
+                : s.jambLip() ? g.leafT() + 10 : g.leafT() + MIN_STOP_DEPTH + 10;
         if (g.depth() < needDepth) {
             out.add(error(Param.WALL, "Staktos gylis " + Fmt.mm(g.depth()) + " mm per mažas varčiai"
-                    + (g.rebated() ? "" : " ir išlaidai") + " (reikia bent " + Fmt.mm(needDepth) + " mm)."));
+                    + (s.jambLip() ? "" : " ir išlaidai") + " (reikia bent " + Fmt.mm(needDepth) + " mm)."));
         }
-        if (g.rebated()) {
+        if (s.jambLip()) {
+            // Staktos falcas įeina į varčios krašto išpjovą
             if (g.stopOverlap() < MIN_STOP_OVERLAP) {
-                out.add(error(Param.LEAF_LAP, "Užlaida užeina ant staktos tik " + Fmt.mm(g.stopOverlap())
-                        + " mm už tarpo – reikia bent " + Fmt.mm(MIN_STOP_OVERLAP) + " mm."));
+                out.add(error(Param.JAMB_LIP_W, "Staktos falcas užeina ant varčios tik " + Fmt.mm(g.stopOverlap())
+                        + " mm už tarpo – reikia bent " + Fmt.mm(MIN_STOP_OVERLAP) + " mm (platesnis falcas arba mažesnis tarpas)."));
             }
-            if (g.lap() >= g.profile()) {
-                out.add(error(Param.LEAF_LAP, "Užlaida turi būti siauresnė už staktos profilį."));
-            }
-            if (g.lipT() > g.leafT() - 10) {
-                out.add(error(Param.LIP_T, "Užlaidos storis turi būti bent 10 mm mažesnis už varčios storį."));
+            if (s.get(Param.JAMB_LIP_T) + g.gapSide() > g.leafT() - 10) {
+                out.add(error(Param.JAMB_LIP_T, "Staktos falcas per storas: už išpjovos varčioje turi likti bent 10 mm."));
             }
         } else if (s.falc()) {
             double fw = s.get(Param.FALC_W);

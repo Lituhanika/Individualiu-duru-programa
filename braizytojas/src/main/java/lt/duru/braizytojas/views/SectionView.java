@@ -66,11 +66,6 @@ public final class SectionView {
     /** Pilno storio staktos galų ilgis prie montavimo išėmos, mm. */
     static final double RECESS_LEG = 40;
 
-    /** Užlaidos išpjovos staktoje gylis (per sienos storį). */
-    static double notchDepth(DoorGeometry g) {
-        return g.lipT() + g.gapSide();
-    }
-
     /** Pjūvio geometrija be matmenų; {@code withSwing} – rodyti atidarytą varčią ir varstymo lanką. */
     public static Drawing base(DoorSpec s, double k, boolean withSwing) {
         DoorGeometry g = DoorGeometry.of(s);
@@ -90,44 +85,11 @@ public final class SectionView {
             d.breakLineV(outer, 0, dep);
         }
 
-        // Stakta ir išlaidos (užlaidinėje staktoje – išpjova varčios užlaidai)
-        if (g.rebated()) {
-            double nd = notchDepth(g);
-            double notchW = g.lap() + g.gapSide();
-            // y0/y1 – išpjovos ribos per sienos storį varčios plokštumoje
-            double y0 = g.reverse() ? dep - nd : 0, y1 = g.reverse() ? dep : nd;
-            double solidY0 = g.reverse() ? 0 : nd, solidY1 = g.reverse() ? dep - nd : dep;
-            for (boolean left : new boolean[] {true, false}) {
-                double outer = left ? 0 : w;
-                double inner = left ? p : w - p;
-                double notch = left ? p - notchW : w - p + notchW;
-                double a = Math.min(outer, notch), b = Math.max(outer, notch);
-                double[] rc = mountRecess(g);
-                if (rc == null) {
-                    d.hatch(a, 0, b - a, dep, HATCH_WOOD, 135);
-                    d.line(outer, 0, outer, dep, CONTOUR);
-                } else {
-                    // Montavimo išėma sienos pusėje – neužbrūkšniuota
-                    double rx = left ? outer + rc[0] : outer - rc[0];
-                    double ia = Math.min(rx, notch), ib = Math.max(rx, notch);
-                    d.hatch(ia, 0, ib - ia, dep, HATCH_WOOD, 135);
-                    double oa = Math.min(outer, rx), ob = Math.max(outer, rx);
-                    d.hatch(oa, 0, ob - oa, rc[1], HATCH_WOOD, 135);
-                    d.hatch(oa, rc[2], ob - oa, dep - rc[2], HATCH_WOOD, 135);
-                    d.polyline(CONTOUR, outer, 0, outer, rc[1], rx, rc[1], rx, rc[2], outer, rc[2], outer, dep);
-                }
-                d.hatch(Math.min(notch, inner), solidY0, notchW, solidY1 - solidY0, HATCH_WOOD, 135);
-                // Kontūras
-                d.line(outer, 0, g.reverse() ? inner : notch, 0, CONTOUR);
-                d.line(outer, dep, g.reverse() ? notch : inner, dep, CONTOUR);
-                double yIn0 = g.reverse() ? 0 : nd, yIn1 = g.reverse() ? dep - nd : dep;
-                d.line(inner, yIn0, inner, yIn1, CONTOUR);
-                double yStep = g.reverse() ? dep - nd : nd;
-                d.line(notch, yStep, inner, yStep, CONTOUR);
-                d.line(notch, y0, notch, y1, CONTOUR);
-            }
-        } else if (s.falc()) {
+        // Stakta: užlaidai ant staktos – su falcu, lygiai varčiai – su išfrezuota išlaida
+        if (s.falc()) {
             for (boolean left : new boolean[] {true, false}) frameWithFalc(d, s, g, left);
+        } else if (s.jambLip()) {
+            for (boolean left : new boolean[] {true, false}) frameWithLip(d, s, g, left);
         } else {
             for (boolean left : new boolean[] {true, false}) frameWithStop(d, g, left);
         }
@@ -143,18 +105,7 @@ public final class SectionView {
         }
 
         // Uždaryta varčia
-        if (g.rebated()) {
-            double t = g.leafT(), lip = g.lipT();
-            double bl = p + g.gapSide(), br = w - p - g.gapSide();
-            double l0 = g.leafLeft(), r0 = g.leafRight();
-            // Varčios plokštuma varstymo pusėje: priekyje (y = 0) arba gale (y = sienos storis)
-            double f = g.reverse() ? dep : 0, sgn = g.reverse() ? -1 : 1;
-            d.hatch(bl, Math.min(f, f + sgn * t), br - bl, t, HATCH_LEAF, 45);
-            d.hatch(l0, Math.min(f, f + sgn * lip), bl - l0, lip, HATCH_LEAF, 45);
-            d.hatch(br, Math.min(f, f + sgn * lip), r0 - br, lip, HATCH_LEAF, 45);
-            d.polyline(CONTOUR, l0, f, r0, f, r0, f + sgn * lip, br, f + sgn * lip, br, f + sgn * t,
-                    bl, f + sgn * t, bl, f + sgn * lip, l0, f + sgn * lip, l0, f);
-        } else if (s.falc()) {
+        if (s.falc()) {
             // Varčia įeina į falcą, užlaida – prieš staktos plokštumą ir užeina ant staktos priekio
             double f = g.reverse() ? dep : 0, sgn = g.reverse() ? -1 : 1, lip = g.lipT(), body = g.leafT() - lip;
             double fw = s.get(Param.FALC_W);
@@ -166,6 +117,18 @@ public final class SectionView {
             roundedPolygon(d, new double[][] {
                 {l0, f - sgn * lip, rr}, {r0, f - sgn * lip, rr}, {r0, f, rr}, {br, f, 0}, {br, f + sgn * body, rr},
                 {bl, f + sgn * body, rr}, {bl, f, 0}, {l0, f, rr}});
+        } else if (s.jambLip()) {
+            // Varčios krašte (falco pusėje) – išpjova staktos falcui (falco plotis + tarpas, falco storis + tarpas)
+            double f = g.reverse() ? 0 : dep, sgn = g.reverse() ? 1 : -1, t = g.leafT();
+            double cut = s.get(Param.JAMB_LIP_W), cutD = s.get(Param.JAMB_LIP_T) + g.gapSide();
+            double l0 = g.leafLeft(), r0 = g.leafRight();     // varčios kraštas už falco (43 nuo staktos išorės)
+            double lf = l0 + cut, rf = r0 - cut;              // varčios kraštas prie priekio (už falco)
+            d.hatch(lf, Math.min(f, f + sgn * cutD), rf - lf, cutD, HATCH_LEAF, 45);
+            d.hatch(l0, Math.min(f + sgn * cutD, f + sgn * t), r0 - l0, t - cutD, HATCH_LEAF, 45);
+            double rr = Math.min(LEAF_R, t / 4);
+            roundedPolygon(d, new double[][] {
+                {lf, f, rr}, {rf, f, rr}, {rf, f + sgn * cutD, 0}, {r0, f + sgn * cutD, rr}, {r0, f + sgn * t, rr},
+                {l0, f + sgn * t, rr}, {l0, f + sgn * cutD, rr}, {lf, f + sgn * cutD, 0}});
         } else {
             d.hatch(g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), HATCH_LEAF, 45);
             roundRect(d, g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), Math.min(LEAF_R, g.leafT() / 4));
@@ -305,6 +268,58 @@ public final class SectionView {
         d.polyline(CONTOUR, xy);
     }
 
+    /**
+     * Stakta su falcu, įeinančiu į varčią: profilis {@code p} per visą sienos storį, o priekyje (varstymo pusėje)
+     * staktos dalis {@code JAMB_LIP_W} pločio ir {@code JAMB_LIP_T} storio išsikiša į angą – į varčios krašto išpjovą.
+     * Sienos pusėje – montavimo išėma.
+     */
+    private static void frameWithLip(Drawing d, DoorSpec s, DoorGeometry g, boolean left) {
+        double w = g.frameW(), p = g.profile(), dep = g.depth();
+        double lw = s.get(Param.JAMB_LIP_W), lt = s.get(Param.JAMB_LIP_T);
+        double[] rc = mountRecess(g);
+        java.util.function.DoubleUnaryOperator X = x -> left ? x : w - x;
+        double rd = rc == null ? 0 : rc[0];
+        boolean back = !g.reverse();   // falcas – priešingoje varstymui pusėje
+        double l0 = back ? dep - lt : 0, l1 = back ? dep : lt; // falco y intervalas
+
+        // Užbrūkšniavimas: profilis be išėmos ir falcas
+        hatchLocal(d, X, rd, 0, p, dep);
+        if (rc != null) {
+            hatchLocal(d, X, 0, 0, rd, rc[1]);
+            hatchLocal(d, X, 0, rc[2], rd, dep);
+        }
+        hatchLocal(d, X, p, l0, p + lw, l1);
+
+        // Kontūras: sienos pusės priekis -> falcas -> staktos kraštas prie angos -> galas -> sienos pusė su išėma
+        List<double[]> pts = new ArrayList<>();
+        pts.add(new double[] {0, 0});
+        if (!back) {
+            pts.add(new double[] {p + lw, 0});
+            pts.add(new double[] {p + lw, lt});
+            pts.add(new double[] {p, lt});
+            pts.add(new double[] {p, dep});
+        } else {
+            pts.add(new double[] {p, 0});
+            pts.add(new double[] {p, dep - lt});
+            pts.add(new double[] {p + lw, dep - lt});
+            pts.add(new double[] {p + lw, dep});
+        }
+        pts.add(new double[] {0, dep});
+        if (rc != null) {
+            pts.add(new double[] {0, rc[2]});
+            pts.add(new double[] {rd, rc[2]});
+            pts.add(new double[] {rd, rc[1]});
+            pts.add(new double[] {0, rc[1]});
+        }
+        pts.add(new double[] {0, 0});
+        double[] xy = new double[pts.size() * 2];
+        for (int i = 0; i < pts.size(); i++) {
+            xy[2 * i] = X.applyAsDouble(pts.get(i)[0]);
+            xy[2 * i + 1] = pts.get(i)[1];
+        }
+        d.polyline(CONTOUR, xy);
+    }
+
     /** Tarpinės griovelis atramos paviršiuje {@code face}, centruotas ruože [x0; x0 + width]. */
     private static void sealAt(List<double[]> pts, double x0, double width, double face, double dir) {
         if (width < SEAL_W + 4) return;
@@ -381,6 +396,11 @@ public final class SectionView {
         double sgn = g.hingeLeft() ? 1 : -1;                           // kryptis į angos vidų
         double body = g.leafT() - g.lipT();
         double yc = !s.falc() ? g.leafFrontY() + g.leafT() / 2 : g.reverse() ? g.depth() - body / 2 : body / 2;
+        if (s.jambLip()) {
+            // Už staktos falco: tarp išpjovos ir varčios galo
+            double cutD = s.get(Param.JAMB_LIP_T) + g.gapSide(), sg = g.reverse() ? 1 : -1, f = g.reverse() ? 0 : g.depth();
+            yc = f + sg * (cutD + (g.leafT() - cutD) / 2);
+        }
         double jx = Math.min(jamb, jamb - sgn * HINGE_PLATE), lx = Math.min(edge, edge + sgn * HINGE_PLATE);
         for (double[] r : new double[][] {{jx, yc - HINGE_JAMB_H / 2, HINGE_JAMB_H}, {lx, yc - HINGE_LEAF_H / 2, HINGE_LEAF_H}}) {
             d.fill(r[0], r[1], HINGE_PLATE, r[2]);
@@ -405,7 +425,7 @@ public final class SectionView {
                 : -(architraveRows(s, g).stream().anyMatch(r -> r[1] <= 0) ? at : 0) - d.paper(2);
         double dirY = above ? 1 : -1;
         double featY = above ? dep : 0;
-        double sw = g.rebated() || s.falc() ? 0 : g.stopW();
+        double sw = s.falc() ? 0 : g.stopW();
         double clearA = g.hingeLeft() ? Math.max(g.leafLeft() + g.leafT(), p + sw) : p + sw;
         double clearB = g.hingeLeft() ? w - p - sw : Math.min(g.leafRight() - g.leafT(), w - p - sw);
         d.dimH(clearA, featY, clearB, featY, edge + dirY * t, Fmt.mm(clearB - clearA) + " praėjimas");

@@ -58,15 +58,22 @@ public final class DetailView {
         double fw = s.get(Param.FALC_W);
         double body = g.leafT() - g.lipT();
         double stopFace = face + sgn * (body + s.get(Param.SEAL_GAP));
-        if (g.rebated()) d.edit(Param.LEAF_LAP).dimH(g.leafLeft(), face, p, face, topY + tier * 2, null);
-        else if (falc) d.edit(Param.FALC_W).dimH(p - fw, stopFace, p, stopFace, topY + tier * 2, null);
+        boolean jambLip = s.jambLip();
+        double lw = s.get(Param.JAMB_LIP_W), lt = s.get(Param.JAMB_LIP_T);
+        double lipFace = g.reverse() ? 0 : dep, lipSgn = g.reverse() ? 1 : -1; // falcas – priešingoje varstymui pusėje
+        if (falc) d.edit(Param.FALC_W).dimH(p - fw, stopFace, p, stopFace, topY + tier * 2, null);
+        else if (jambLip) d.edit(Param.JAMB_LIP_W).dimH(p, lipFace, p + lw, lipFace, topY + tier * 2, null);
         else d.edit(Param.STOP_W).dimH(p, g.stopFrontY(), p + g.stopW(), g.stopFrontY(), topY + tier, null);
+        // Visas staktos plotis (su išlaida ar falcu): keičiant keičiamas profilis, išlaida / falcas lieka
+        double whole = falc ? p : p + (jambLip ? lw : g.stopW());
+        int wholeTier = jambLip ? 3 : 2;
+        if (!falc) d.edit(Param.PROFILE).dimH(0, fy, whole, fy, topY + tier * wholeTier, null);
         // Matoma staktos juosta kitoje (viršutinėje) pusėje – virš apvado
         if (backArch && frontArch) { // tik viršutinis apvadas – jo juosta jau parodyta apačioje
             double rvBack = arch.stream().filter(a -> a[0] >= dep).mapToDouble(a -> a[2]).findFirst().orElse(0);
             double rvBackEnd = falc && revealParam(g, false) == Param.ARCH_REVEAL ? g.leafLeft() : p;
             if (rvBackEnd - (p - rvBack) > 0.5) {
-                d.edit(revealParam(g, false)).dimH(p - rvBack, fy, rvBackEnd, fy, topY + tier * (falc ? 4 : g.rebated() ? 3 : 2), null);
+                d.edit(revealParam(g, false)).dimH(p - rvBack, fy, rvBackEnd, fy, topY + tier * (falc || jambLip ? 4 : 3), null);
             }
         }
 
@@ -80,7 +87,7 @@ public final class DetailView {
             if (rvEnd - (p - rv) > 0.5) d.edit(revealParam(g, frontArch)).dimH(p - rv, by, rvEnd, by, botY - tier * 2, null);
         }
         int gapTier = arch.isEmpty() ? 1 : (rv > 0 ? 3 : 2);
-        double gapEnd = g.rebated() ? p + g.gapSide() : g.leafLeft();
+        double gapEnd = g.leafLeft();
         if (falc) {
             // Tarpas falce, užlaida nuo varčios krašto ir matoma staktos juosta iki užlaidos
             double bodyEdge = p - fw + g.gapSide();
@@ -97,7 +104,7 @@ public final class DetailView {
         double rx = r[2] + d.paper(2);
         double fx = r[2];
         d.edit(Param.LEAF_T).dimV(fx, g.leafFrontY(), fx, g.leafFrontY() + g.leafT(), rx + tier, null);
-        if (g.rebated()) d.edit(Param.LIP_T).dimV(g.leafLeft(), face, g.leafLeft(), face + sgn * g.lipT(), rx + tier * 3, null);
+        if (jambLip) d.edit(Param.JAMB_LIP_T).dimV(p + lw, lipFace, p + lw, lipFace + lipSgn * lt, rx + tier * 3, null);
         if (falc) {
             d.edit(Param.LIP_T).dimV(g.leafLeft(), face, g.leafLeft(), face - sgn * g.lipT(), rx + tier * 3, null);
             d.edit(Param.SEAL_GAP).dimV(p - fw / 2, face + sgn * body, p - fw / 2, stopFace, rx + tier * 3, null);
@@ -110,11 +117,12 @@ public final class DetailView {
         List<Object[]> labels = new ArrayList<>();
         labels.add(new Object[] {r[0] / 2, dep * 0.8, "Siena"});
         labels.add(new Object[] {p / 2, dep * 0.3, "Stakta"});
-        if (g.rebated()) labels.add(new Object[] {(g.leafLeft() + p) / 2, face + sgn * g.lipT() / 2, "Užlaida"});
-        else if (falc) {
+        if (falc) {
             labels.add(new Object[] {g.leafLeft() + 4, face - sgn * g.lipT() / 2, "Užlaida"});
             labels.add(new Object[] {p - fw / 2, stopFace + sgn * 12, "Išlaida (staktoje)"});
             if (fw >= SectionView.SEAL_W + 4) labels.add(new Object[] {p - fw / 2, stopFace + sgn * SectionView.SEAL_D / 2, "Tarpinė"});
+        } else if (jambLip) {
+            labels.add(new Object[] {p + lw / 2, lipFace + lipSgn * lt / 2, "Staktos falcas"});
         } else {
             labels.add(new Object[] {p + g.stopW() / 2, (g.reverse() ? g.leafFrontY() - 3 : g.leafFrontY() + g.leafT() + 12),
                 "Išlaida (staktoje)"});

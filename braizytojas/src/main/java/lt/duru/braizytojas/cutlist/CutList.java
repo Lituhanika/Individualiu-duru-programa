@@ -71,10 +71,13 @@ public final class CutList {
         String hingeNote = "Vyrių išdrožos: " + s.hingeCount() + " vnt.";
         String lockNote = "Sklendės išdroža " + Fmt.mm(g.handleY()) + " mm nuo grindų";
         // Lygiai varčiai išlaida išfrezuojama staktoje: ruošinys storesnis per išlaidos plotį
-        double ft = g.rebated() || s.falc() ? p : p + g.stopW();
+        double lipW = s.get(Param.JAMB_LIP_W), lipD = s.get(Param.JAMB_LIP_T);
+        // Staktos falcui (įeina į varčią) ruošinys storesnis per falco plotį: falcas paliekamas priekyje
+        double ft = s.falc() ? p : s.jambLip() ? p + lipW : p + g.stopW();
         String seal = ", tarpinės griovelis " + Fmt.mm(lt.duru.braizytojas.views.SectionView.SEAL_W) + "×"
                 + Fmt.mm(lt.duru.braizytojas.views.SectionView.SEAL_D) + " mm";
-        String stopNote = g.rebated() ? ""
+        String stopNote = s.jambLip() ? "Falcas priekyje " + Fmt.mm(lipW) + "×" + Fmt.mm(lipD) + " mm, toliau nufrezuoti iki "
+                + Fmt.mm(p) + " mm"
                 : s.falc() ? "Falcas " + Fmt.mm(s.get(Param.FALC_W)) + "×" + Fmt.mm(g.leafT() - g.lipT() + s.get(Param.SEAL_GAP)) + " mm" + seal
                 : "Išlaida išfrezuota: falcas " + Fmt.mm(g.stopW()) + "×" + Fmt.mm(g.leafT()) + " mm" + seal;
         if (!stopNote.isEmpty()) {
@@ -101,7 +104,8 @@ public final class CutList {
 
         // Varčia
         String leafNote = s.construction().label + ", " + s.hingeSide().label.toLowerCase() + " vyriai"
-                + (g.rebated() || s.falc() ? ", apifrezuotas matmuo (su užlaida)" : "")
+                + (s.falc() ? ", apifrezuotas matmuo (su užlaida)" : "")
+                + (s.jambLip() ? ", krašte išpjova staktos falcui " + Fmt.mm(lipW) + "×" + Fmt.mm(lipD + g.gapSide()) + " mm" : "")
                 + (g.custom() ? ", laisvo kontūro (šonuose " + Fmt.mm(g.leafH()) + " mm), pjaunama pagal DXF"
                         : g.arched() ? ", viršus lenktas (šonuose " + Fmt.mm(g.leafH()) + " mm)" : "");
         boolean framed = s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA;

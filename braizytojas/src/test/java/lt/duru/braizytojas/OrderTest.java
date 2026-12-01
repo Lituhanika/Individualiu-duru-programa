@@ -53,7 +53,7 @@ class OrderTest {
         o.setRate(Rate.PAINT, 0.35);
         o.position(0).setQty(3);
         int i = o.add(new DoorSpec());
-        o.position(i).spec().setLeafType(LeafType.UZLAIDINE);
+        o.position(i).spec().setLeafType(LeafType.FALCINE);
         o.position(i).setMark("WC1");
         Path f = dir.resolve("u.durys");
         ProjectFile.saveOrder(o, f);

@@ -40,6 +40,7 @@ rem Tik projektu failai (*.durys) - eksportuoti PDF ir kiti failai i paketa nede
 mkdir dist\Braizytojas\pavyzdziai
 copy /y pavyzdziai\*.durys dist\Braizytojas\pavyzdziai\ >nul
 copy /y src\main\packaging\SKAITYK.txt dist\Braizytojas\ >nul
+copy /y src\main\packaging\Paleisti.bat dist\Braizytojas\ >nul
 
 echo [4/4] Kuriamas ZIP archyvas...
 rem .NET ZipFile skaito failus leisdamas kitiems procesams (pvz. antivirusinei) juos laikyti atidarytus.

@@ -42,7 +42,13 @@ Kitame kompiuteryje (Windows 10/11, 64 bitų) ZIP išarchyvuojamas ir paleidžia
 
 **Svarbu: aplanko kelyje neturi būti lietuviškų raidžių** (pvz. `C:\Braizytojas`). Java 17 paleidiklis neranda įdėtos Java, jei kelyje yra simbolių, kurių nėra Windows ANSI koduotėje: `Braizytojas.exe` tyliai neatsidaro, o konsolėje rašoma „could not find java.dll“. Taip nutinka, pavyzdžiui, kai naudotojo vardas yra `Šarūnas`, o ZIP išarchyvuojamas į Darbalaukį.
 
-Paleidimo problemoms ištirti paketas turi:
+Šią problemą sprendžia **`Paleisti.bat`** pakete:
+
+- patikrina, ar ZIP išarchyvuotas visas ir ar Windows yra 64 bitų;
+- jei aplanko kelyje yra ne lotyniškų raidžių, nukopijuoja programą į `C:\Users\Public\Braizytojas` (šis kelias visada be lietuviškų raidžių), sukuria darbalaukyje nuorodą „Duru braizytojas“ ir paleidžia programą iš ten;
+- prieš atidarydamas langą bandomai paleidžia programą be lango. Jei nepavyksta, langas neužsidaro, parodo klaidą ir įrašo ją į `Braizytojas-paleidimas.txt`.
+
+Paleidimo problemoms ištirti paketas taip pat turi:
 
 - `Braizytojas-diagnostika.exe` – ta pati programa su konsolės langu, kuriame matomos paleidiklio ir Java klaidos;
 - klaidos pranešimą: jei programa nepasileidžia dėl klaidos, parodomas pranešimas, o išsami informacija (Java, OS, klaidos eiga) įrašoma į `Braizytojas-klaida.txt` naudotojo aplanke.
@@ -73,8 +79,10 @@ Parametras „Varčios tipas“:
 | Tipas | Kaip įrengta |
 | --- | --- |
 | **Lygi** | Varčia lygi su staktos plokštuma; už jos staktoje išfrezuota išlaida (atrama) su tarpinės grioveliu. Staktos ruošinys = profilis + išlaidos plotis |
-| **Užlaidinė (stakta su užlaida)** | Varčios užlaida įleidžiama į staktos išpjovą, varčios priekis lygus su stakta |
 | **Užlaidinė, užlaida ant staktos (falcas staktoje)** | Varčia (be užlaidos) įeina į staktoje išfrezuotą falcą, užlaida guli ant staktos priekio ir išsikiša prieš ją per užlaidos storį. Parametrai: falco gylis (`FALC_W`), tarpas tarpinei už varčios (`SEAL_GAP`), užlaida ir jos storis, šoninis tarpas falce. Matoma staktos juosta = profilis − falcas + tarpas − užlaida (pvz. 60 − 12 + 3 − 12 = 39). Apvadas varčios pusėje statomas automatiškai už užlaidos krašto: „Matoma staktos juosta (varčios pusėje)“ matuojama nuo užlaidos, todėl užlaida visada guli ant staktos |
+| **Lygi, staktos falcas įeina į varčią** | Varčia lygi su staktos priekiu. Staktos priekyje paliekamas falcas (`JAMB_LIP_W` pločio, `JAMB_LIP_T` storio), kuris įeina į varčios krašto išpjovą; atramos už varčios nėra. Varčios kraštas – profilis + šoninis tarpas nuo staktos išorės (pvz. 40 + 3 = 43). Staktos ruošinys = profilis + falco plotis (40 + 12 = 52), likusi dalis nufrezuojama |
+
+Ankstesnis tipas „Užlaidinė (stakta su užlaida)“ pašalintas. Seni projektai su juo atidaromi kaip „užlaida ant staktos“: užlaida ir varčios pusės apvado juosta perskaičiuojamos taip, kad varčios ir apvadų matmenys nepasikeistų (pvz. užlaida 21 → falcas 12, užlaida 12; apvado juosta 47 → 26 nuo užlaidos).
 
 ### Pavyzdys: užsakymas 3536
 
@@ -82,7 +90,7 @@ Parametras „Varčios tipas“:
 Programa apskaičiuoja visus to lapo matmenis:
 
 - staktos šonai (H − 60 + 12) ir viršus (W);
-- užlaidinė varčia (W − 120 + 42 × H − 60 + 21 − 10);
+- užlaidinė varčia, užlaida ant staktos (W − 120 + 42 × H − 60 + 21 − 10; falcas 12, užlaida 12);
 - varčios šonai (+5 mm) ir skersiniai (su 82,5 mm spygliais);
 - filingas (įleidimas 17,5 mm);
 - apvadai 90° kampu su 47 ir 33 mm matoma staktos juosta.
@@ -95,7 +103,7 @@ Atitiktį tikrina testas `SampleOrderTest`. Failo formatas leidžia bendrus viso
 
 - **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Rėminės varčios karkaso lentos matomos: statramsčiai per visą varčios aukštį, skersiniai tarp jų, filingai su profiliu (vidinis laukas ir įstrižos kampų linijos). Tos pačios lentos rodomos užsakymo lapo ir pasiūlymo eskizuose, furnitūros lape ir braižymo lange. Nematomos briaunos braižomos brūkšnine linija.
 - **Furnitūra ir žymės.** Pažymėti vyriai, rankena, cilindras ir spynos korpusas, varstymo trikampis ir pjūvio A–A žymė.
-- **Priekinio vaizdo matmenys:** varčia, stakta, anga, vyrių padėtys ir rankenos aukštis.
+- **Priekinio vaizdo matmenys:** varčia, stakta, anga ir vyrių padėtys.
 - **Pjūvis A–A.** Projekcijoje sulygiuotas su priekiniu vaizdu. Perpjautos detalės užbrūkšniuotos: siena 45°, mediena 135°. Taip pat rodomas varstymo lankas ir laisvo praėjimo plotis.
 - **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su visais smulkiais matmenimis ir nuorodomis į detales. Lygiai varčiai stakta yra L formos: išlaida išfrezuota pačioje staktoje (nuo varčios iki staktos galo), jos paviršiuje prie varčios – tarpinės griovelis (4×5 mm). Staktos sienos pusėje parodyta montavimo išėma, varčios kampai užapvalinti, o paslėpti vyriai nubraižomi kaip plokštelės staktoje ir varčios krašte. Apačioje – matmuo nuo staktos krašto iki varčios krašto.
 - **Specifikacija, pastabos ir spaudas.** Spaude yra projektas, užsakovas, brėžinio Nr., apdaila, mastelis, lapas, „Braižė“ ir „Tikrino“.
@@ -107,9 +115,8 @@ Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automati
 | Matmuo brėžinyje | Ką keičia |
 | --- | --- |
 | Angos, staktos ar varčios plotis / aukštis (priekinis vaizdas, pjūvis A–A) | Angos plotį / aukštį tiek pat – tarpai išlieka |
-| Rankenos aukštis | Rankenos aukštį nuo grindų |
 | Vyrių grandinė | Apatinio vyrio atstumą, vyrio aukštį, viršutinio vyrio atstumą (kai vyriai išdėstyti tolygiai; atskiros padėtys keičiamos braižymo lange) |
-| Mazgas B | Montavimo tarpą, staktos profilį, užlaidą arba išlaidos plotį, apvado plotį ir storį, matomą staktos juostą abiejose pusėse, tarpą prie varčios, atstumą nuo staktos krašto iki varčios (keičia profilį), varčios ir užlaidos storį, sienos storį |
+| Mazgas B | Staktos profilį, falcą, užlaidą arba išlaidos plotį, tarpą tarpinei, apvado plotį ir storį, matomą staktos juostą abiejose pusėse, tarpą prie varčios, atstumą nuo staktos krašto iki varčios (keičia profilį), varčios ir užlaidos storį, sienos storį |
 | Furnitūros lapas (3 lapas) | Tarpą iki grindų, vyrių grandinę, varčios aukštį (anga keičiama tiek pat), spynos atstumą iki ašies, atstumą tarp rankenos ir cilindro |
 
 Taip pat keičiami ir furnitūros lapo matmenys. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
@@ -272,7 +279,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-100 JUnit testų tikrina:
+110 JUnit testų tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);

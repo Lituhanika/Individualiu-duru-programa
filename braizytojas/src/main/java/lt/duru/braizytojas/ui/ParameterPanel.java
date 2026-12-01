@@ -48,7 +48,8 @@ import lt.duru.braizytojas.util.Fmt;
 final class ParameterPanel extends JPanel {
     private static final Color ERROR_BG = new Color(0xFDE2E1);
     private static final Color WARN_BG = new Color(0xFFF4CC);
-    private static final int LABEL_W = 185;
+    /** Pavadinimo plotis: pavadinimas virš lauko per visą skilties plotį, ilgas – laužomas. */
+    private static final int LABEL_W = 330;
 
     private final Runnable onChange;
     private DoorSpec spec;
@@ -192,6 +193,29 @@ final class ParameterPanel extends JPanel {
         return c;
     }
 
+    /**
+     * Įvedimas kaip „Spaudo“ skiltyje: pavadinimas atskiroje eilutėje, po juo laukas per visą plotį,
+     * matavimo vienetas ({@code unit}, jei yra) – dešinėje. Grąžina kitą laisvą eilutę.
+     */
+    private static int stacked(JPanel sec, int row, JLabel l, JComponent field, String unit) {
+        GridBagConstraints lc = full(row);
+        lc.insets = new Insets(row == 0 ? 2 : 6, 2, 0, 2);
+        sec.add(l, lc);
+        GridBagConstraints c = full(row + 1);
+        c.weightx = 1;
+        c.insets = new Insets(1, 2, 2, 2);
+        if (unit != null) {
+            c.gridwidth = 2;
+            sec.add(field, c);
+            GridBagConstraints u = at(2, row + 1);
+            u.insets = new Insets(1, 4, 2, 2);
+            sec.add(new JLabel(unit), u);
+        } else {
+            sec.add(field, c);
+        }
+        return row + 2;
+    }
+
     private static GridBagConstraints full(int y) {
         GridBagConstraints c = at(0, y);
         c.gridwidth = 3;
@@ -254,10 +278,7 @@ final class ParameterPanel extends JPanel {
             changed();
         });
         spinners.put(p, sp);
-        sec.add(label(p.label), at(0, row));
-        sec.add(sp, at(1, row));
-        sec.add(new JLabel(p.unit()), at(2, row));
-        return row + 1;
+        return stacked(sec, row, label(p.label), sp, p.unit());
     }
 
     /** Atskiros vyrių padėtys: žymimasis langelis ir aukščių sąrašas (vyrio apačia nuo varčios apačios). */
@@ -282,10 +303,7 @@ final class ParameterPanel extends JPanel {
         });
         JLabel l = label("Vyrių apačios nuo varčios apačios");
         l.setToolTipText("Pvz. „250; 1000; 1750“ – po vieną reikšmę kiekvienam vyriui, mm");
-        sec.add(l, at(0, row + 1));
-        GridBagConstraints f = at(1, row + 1);
-        sec.add(hingeField, f);
-        sec.add(new JLabel("mm"), at(2, row + 1));
+        int next = stacked(sec, row + 1, l, hingeField, "mm");
         hingeField.setToolTipText(l.getToolTipText());
         hingeField.getDocument().addDocumentListener(new DocumentListener() {
             private void update() {
@@ -318,7 +336,7 @@ final class ParameterPanel extends JPanel {
                 update();
             }
         });
-        return row + 2;
+        return next;
     }
 
     /** „250; 1000; 1750“ → sąrašas; netinkamas tekstas ar mažiau nei 2 vyriai – {@code null}. */
@@ -375,11 +393,7 @@ final class ParameterPanel extends JPanel {
             set.accept(v);
             changed();
         });
-        sec.add(label(label), at(0, row));
-        GridBagConstraints c = at(1, row);
-        c.gridwidth = 2;
-        sec.add(box, c);
-        return row + 1;
+        return stacked(sec, row, label(label), box, null);
     }
 
     /**

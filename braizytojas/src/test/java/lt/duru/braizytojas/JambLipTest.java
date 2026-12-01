@@ -1,0 +1,73 @@
+package lt.duru.braizytojas;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import lt.duru.braizytojas.check.Issue;
+import lt.duru.braizytojas.check.Validator;
+import lt.duru.braizytojas.cutlist.CutList;
+import lt.duru.braizytojas.cutlist.CutList.Item;
+import lt.duru.braizytojas.io.ProjectFile;
+import lt.duru.braizytojas.model.DoorGeometry;
+import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Options.LeafType;
+import lt.duru.braizytojas.model.Param;
+
+/** Lygi varčia, į kurios krašto išpjovą įeina staktos falcas (brėžinys: stakta 40, falcas 12, tarpas 3, 43). */
+class JambLipTest {
+    @TempDir
+    Path dir;
+
+    static DoorSpec sample() {
+        DoorSpec s = new DoorSpec();
+        s.setLeafType(LeafType.STAKTOS_FALCAS);
+        s.set(Param.PROFILE, 40);
+        s.set(Param.WALL, 126);
+        s.set(Param.GAP_SIDE, 3);
+        s.set(Param.LEAF_T, 40);
+        s.set(Param.JAMB_LIP_W, 12);
+        s.set(Param.JAMB_LIP_T, 15);
+        return s;
+    }
+
+    @Test
+    void matmenysKaipBrezinyje() {
+        DoorGeometry g = DoorGeometry.of(sample());
+        assertEquals(43, g.leafLeft(), 1e-9, "nuo staktos išorės iki varčios krašto: 40 + 3");
+        // Varčia ir falcas – priešingoje varstymui pusėje: varčia lygi su staktos galu, atsidaro nuo falco
+        assertEquals(126 - 40, g.leafFrontY(), 1e-9, "varčia lygi su staktos paviršiumi falco pusėje");
+        assertEquals(126 - 15, g.stopFrontY(), 1e-9, "falcas – toje pačioje pusėje");
+        assertEquals(126 - 40, g.pivotY(), 1e-9, "vyrio ašis – varčios paviršiuje varstymo pusėje");
+        assertEquals(9, g.stopOverlap(), 1e-9, "falcas užeina ant varčios: 12 − 3");
+    }
+
+    @Test
+    void patikraIrDetales() {
+        DoorSpec s = sample();
+        List<Issue> issues = Validator.validate(s);
+        assertFalse(Validator.hasErrors(issues), issues.toString());
+        Item side = CutList.build(s).stream().filter(i -> i.name().equals("Staktos šonas (vyrių pusė)")).findFirst().orElseThrow();
+        assertEquals(52, side.thickness(), 1e-9, "ruošinys 40 + 12 falcui");
+        assertTrue(side.note().contains("Falcas priekyje 12×15"), side.note());
+        // Per storas falcas – klaida
+        s.set(Param.JAMB_LIP_T, 35);
+        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.param() == Param.JAMB_LIP_T));
+    }
+
+    @Test
+    void issaugomaFaile() throws Exception {
+        Path f = dir.resolve("falcas.durys");
+        ProjectFile.save(sample(), f);
+        DoorSpec l = ProjectFile.load(f).spec();
+        assertTrue(l.jambLip());
+        assertEquals(12, l.get(Param.JAMB_LIP_W), 1e-9);
+        assertEquals(15, l.get(Param.JAMB_LIP_T), 1e-9);
+    }
+}

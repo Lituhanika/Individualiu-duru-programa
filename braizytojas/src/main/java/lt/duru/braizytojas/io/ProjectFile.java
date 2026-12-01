@@ -158,6 +158,20 @@ public final class ProjectFile {
         }
     }
 
+    /**
+     * Ankstesnis tipas „Užlaidinė (stakta su užlaida)“ pašalintas: tokios durys perkeliamos į „užlaida ant staktos“
+     * taip, kad varčios ir apvadų matmenys nepasikeistų. Varčios kraštas lieka per tiek pat nuo staktos išorės
+     * (profilis − falcas + tarpas − nauja užlaida = profilis − sena užlaida), o apvado juosta matuojama nuo užlaidos.
+     */
+    static void migrateRebated(DoorSpec s) {
+        double oldLap = s.get(Param.LEAF_LAP), gs = s.get(Param.GAP_SIDE);
+        double fw = Math.min(s.get(Param.FALC_W), Math.max(Param.FALC_W.min, oldLap - 1));
+        s.setLeafType(LeafType.FALCINE);
+        s.set(Param.FALC_W, fw);
+        s.set(Param.LEAF_LAP, oldLap - fw + gs);
+        s.set(Param.ARCH_REVEAL, Math.max(0, s.get(Param.ARCH_REVEAL) - oldLap));
+    }
+
     private static void put(Properties p, String prefix, DoorSpec s) {
         for (Param param : Param.values()) p.setProperty(prefix + param.key(), String.valueOf(s.get(param)));
         for (Info i : Info.values()) p.setProperty(prefix + i.key(), s.info(i));
@@ -206,7 +220,12 @@ public final class ProjectFile {
         s.setHingeType(parse(HingeType.class, p.getProperty(prefix + "hinge_type"), s.hingeType(), warnings));
         s.setHandleType(parse(HandleType.class, p.getProperty(prefix + "handle_type"), s.handleType(), warnings));
         s.setLockType(parse(LockType.class, p.getProperty(prefix + "lock_type"), s.lockType(), warnings));
-        s.setLeafType(parse(LeafType.class, p.getProperty(prefix + "leaf_type"), s.leafType(), warnings));
+        String leafType = p.getProperty(prefix + "leaf_type");
+        if ("UZLAIDINE".equals(leafType == null ? null : leafType.trim())) {
+            migrateRebated(s);
+        } else {
+            s.setLeafType(parse(LeafType.class, leafType, s.leafType(), warnings));
+        }
         s.setJointA(parse(ArchJoint.class, p.getProperty(prefix + "joint_a"), s.jointA(), warnings));
         s.setJointB(parse(ArchJoint.class, p.getProperty(prefix + "joint_b"), s.jointB(), warnings));
         int n = (int) number(p.getProperty(prefix + "design.count", "0"), 0, "Dizaino elementų skaičius", warnings);

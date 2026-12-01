@@ -20,7 +20,6 @@ import lt.duru.braizytojas.drawing.Prim.Align;
 import lt.duru.braizytojas.drawing.Prim.Xf;
 import lt.duru.braizytojas.drawing.Sheet;
 import lt.duru.braizytojas.model.DoorGeometry;
-import lt.duru.braizytojas.model.DoorGeometry.Rect;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Info;
 import lt.duru.braizytojas.model.Options.Architraves;
@@ -140,7 +139,7 @@ public final class OrderSheets {
 
         List<String> lines = new ArrayList<>();
         if (!s.info(Info.SEALS).isBlank()) lines.add(s.info(Info.SEALS));
-        lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (g.rebated() || s.falc() ? "  (apifrezuotas matmuo)" : "")
+        lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (s.falc() ? "  (apifrezuotas matmuo)" : "")
                 + (g.custom() ? ", laisvo kontūro" : g.arched() ? ", arka – pakilimas " + Fmt.mm(g.archRise()) : ""));
         for (Item it : items) {
             if (it.kind() == Kind.MACHINING) lines.add(it.name() + ": " + it.note());
@@ -233,11 +232,11 @@ public final class OrderSheets {
         double w = g.frameW(), h = g.frameH(), p = g.profile();
         if (g.shaped()) {
             d.outline(g.frameOutline(), CONTOUR, true);
-            d.outline(g.frameOffset(p), g.rebated() || s.falc() ? HIDDEN : THIN, true);
+            d.outline(g.frameOffset(p), s.falc() ? HIDDEN : THIN, true);
             d.outline(g.leafOutline(), CONTOUR, false);
         } else {
             d.polyline(CONTOUR, 0, 0, 0, h, w, h, w, 0);
-            d.polyline(g.rebated() || s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+            d.polyline(s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
             d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
         }
         if (s.freeDesign()) {

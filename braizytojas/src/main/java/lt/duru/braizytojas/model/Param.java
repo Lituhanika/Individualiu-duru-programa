@@ -14,6 +14,8 @@ public enum Param {
     PROFILE(Group.STAKTA, "Staktos profilio plotis", 30, 15, 80, 1),
     STOP_W(Group.STAKTA, "Išlaidos plotis (išfrezuota staktoje)", 15, 5, 40, 1),
     FALC_W(Group.STAKTA, "Falco gylis staktoje (užlaida ant staktos)", 12, 3, 40, 0.5),
+    JAMB_LIP_W(Group.STAKTA, "Staktos falco plotis (įeina į varčią)", 12, 3, 40, 0.5),
+    JAMB_LIP_T(Group.STAKTA, "Staktos falco storis nuo priekio (įeina į varčią)", 15, 5, 40, 0.5),
     MOUNT_GAP(Group.STAKTA, "Montavimo tarpas", 15, 0, 50, 1),
 
     GAP_SIDE(Group.TARPAI, "Tarpas šonuose", 3, 0, 10, 0.5),

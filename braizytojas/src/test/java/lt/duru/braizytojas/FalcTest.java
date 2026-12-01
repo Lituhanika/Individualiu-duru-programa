@@ -69,6 +69,22 @@ class FalcTest {
     }
 
     @Test
+    void senaUzlaidineTampaUzlaidaAntStaktos() throws Exception {
+        Path f = dir.resolve("senas.durys");
+        java.nio.file.Files.writeString(f, "format=2\ndoors.count=1\ndoor.1.leaf_type=UZLAIDINE\ndoor.1.profile=60\n"
+                + "door.1.leaf_lap=21\ndoor.1.gap_side=3\ndoor.1.arch_reveal=47\n", java.nio.charset.StandardCharsets.UTF_8);
+        ProjectFile.LoadedOrder l = ProjectFile.loadOrder(f);
+        assertTrue(l.warnings().isEmpty(), l.warnings().toString());
+        DoorSpec s = l.order().position(0).spec();
+        assertTrue(s.falc());
+        assertEquals(12, s.get(Param.LEAF_LAP), 1e-9);
+        assertEquals(26, s.get(Param.ARCH_REVEAL), 1e-9);
+        // Varčios kraštas ir apvadas – ten pat, kur buvo senajame tipe (60 − 21 = 39; apvadas 47 nuo staktos krašto)
+        assertEquals(39, DoorGeometry.of(s).leafLeft(), 1e-9);
+        assertEquals(47, DoorGeometry.leafSideReveal(s), 1e-9);
+    }
+
+    @Test
     void issaugomaFaile() throws Exception {
         DoorSpec s = sample();
         Path f = dir.resolve("falc.durys");

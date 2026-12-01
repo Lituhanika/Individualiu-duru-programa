@@ -22,7 +22,7 @@ final class Icons {
     enum Kind {
         NEW, OPEN, SAVE, DRAW, EXPORT, PRINT, ZOOM_OUT, FIT, ZOOM_IN, PDF, DXF, CNC, PNG, CSV,
         // Braižymo langas
-        MODE_CONTOUR, MODE_DESIGN, UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
+        UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
         PANEL, PANEL_ARCH, GLASS, GLASS_ARCH, GLASS_CIRCLE, GROOVE_LINE, GROOVE_RECT, GROOVE_CIRCLE,
         COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP
     }
@@ -221,25 +221,6 @@ final class Icons {
 
     private static void extra(Graphics2D g, Kind k, Color ink) {
         switch (k) {
-            case MODE_CONTOUR -> {
-                Path2D door = new Path2D.Double();
-                door.moveTo(4, 22);
-                door.lineTo(4, 10);
-                door.lineTo(12, 2.5);
-                door.lineTo(20, 10);
-                door.lineTo(20, 22);
-                g.setColor(ink == INK ? LEAF : new Color(255, 255, 255, 50));
-                g.fill(door);
-                g.setColor(ink == INK ? BLUE : ink);
-                g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g.draw(door);
-                for (double[] n : new double[][] {{4, 10}, {12, 2.5}, {20, 10}, {4, 22}, {20, 22}}) node(g, n[0], n[1], ink);
-            }
-            case MODE_DESIGN -> {
-                fillDraw(g, new Rectangle2D.Double(5, 2, 14, 20), ink == INK ? LEAF : new Color(255, 255, 255, 50), ink);
-                fillDraw(g, archShape(8, 4.5, 8, 7, 4), ink == INK ? GLASS_C : new Color(255, 255, 255, 120), ink);
-                fillDraw(g, new RoundRectangle2D.Double(8, 13.5, 8, 6, 2, 2), ink == INK ? PANEL_C : new Color(255, 255, 255, 120), ink);
-            }
             case UNDO, REDO -> {
                 if (k == Kind.REDO) {
                     g.translate(24, 0);

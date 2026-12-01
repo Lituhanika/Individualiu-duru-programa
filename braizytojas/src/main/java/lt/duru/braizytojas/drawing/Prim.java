@@ -15,8 +15,6 @@ public sealed interface Prim permits Prim.Line, Prim.Circle, Prim.Arc, Prim.Text
 
     /** Modelio → lapo transformacija: lapo x = x / scale + ox. */
     record Xf(double scale, double ox, double oy) {
-        public static final Xf IDENTITY = new Xf(1, 0, 0);
-
         public double x(double x) {
             return x / scale + ox;
         }

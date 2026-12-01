@@ -2,14 +2,8 @@ package lt.duru.braizytojas.ui;
 
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.Insets;
-import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
 
 import javax.swing.AbstractButton;
 import javax.swing.Action;
@@ -25,7 +19,6 @@ import javax.swing.SwingConstants;
 final class ToolbarKit {
     static final int ICON = 26;
     static final int HEIGHT = 56;
-    static final Color ACCENT = new Color(0x1E88E5);
 
     private ToolbarKit() {
     }
@@ -70,15 +63,6 @@ final class ToolbarKit {
     }
 
     /** Mažas mygtukas antrai eilutei: maža piktograma kairėje nuo užrašo. */
-    static JButton small(String label, Icons.Kind icon, String tip, Runnable r) {
-        JButton b = new JButton(label, Icons.of(icon, 18));
-        b.setToolTipText(tip);
-        b.setFocusable(false);
-        b.setMargin(new Insets(2, 6, 2, 8));
-        b.addActionListener(e -> r.run());
-        return b;
-    }
-
     static String text(String label) {
         if (!label.contains("\n")) return label;
         return "<html><center>" + label.replace("\n", "<br>") + "</center></html>";
@@ -106,61 +90,5 @@ final class ToolbarKit {
         s.setBounds(8, 4, 2, HEIGHT - 16);
         p.add(s);
         return p;
-    }
-
-    /** Režimo perjungiklis: pasirinktas – mėlynas su balta piktograma, kitas – šviesus. */
-    static final class AccentToggle extends JToggleButton {
-        private final Icons.Kind kind;
-
-        AccentToggle(String label, Icons.Kind icon) {
-            super(text(label));
-            kind = icon;
-            accent(this);
-            addItemListener(e -> updateLook());
-            updateLook();
-        }
-
-        private void updateLook() {
-            setIcon(Icons.of(kind, ICON, isSelected() ? Color.WHITE : null));
-            setForeground(isSelected() ? Color.WHITE : new Color(0x263238));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            paintAccent(this, g, isSelected());
-            super.paintComponent(g);
-        }
-    }
-
-    private static void accent(AbstractButton b) {
-        b.setForeground(Color.WHITE);
-        b.setFont(b.getFont().deriveFont(Font.BOLD));
-        b.setContentAreaFilled(false);
-        b.setBorderPainted(false);
-        b.setFocusPainted(false);
-        b.setRolloverEnabled(true);
-        style(b);
-        Dimension d = new Dimension(b.getPreferredSize().width + 16, HEIGHT);
-        b.setPreferredSize(d);
-        b.setMaximumSize(d);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }
-
-    private static void paintAccent(AbstractButton b, Graphics g0, boolean on) {
-        Graphics2D g = (Graphics2D) g0.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        Color c;
-        if (on) {
-            c = b.getModel().isPressed() ? ACCENT.darker() : b.getModel().isRollover() ? new Color(0x42A5F5) : ACCENT;
-        } else {
-            c = b.getModel().isRollover() ? new Color(0xDCEBFA) : new Color(0xECEFF3);
-        }
-        g.setColor(c);
-        g.fill(new RoundRectangle2D.Double(1, 1, b.getWidth() - 2, b.getHeight() - 2, 10, 10));
-        if (!on) {
-            g.setColor(new Color(0xC5CCD4));
-            g.draw(new RoundRectangle2D.Double(1, 1, b.getWidth() - 3, b.getHeight() - 3, 10, 10));
-        }
-        g.dispose();
     }
 }

@@ -16,6 +16,13 @@ PALEIDIMAS
    Atsisiuntimus – programa gali nepasileisti.
 2. Paleiskite Braizytojas.exe.
 
+JEI PROGRAMA NEATSIDARO: paleiskite Paleisti.bat (tame pačiame aplanke).
+Jis patikrina, ar viskas išarchyvuota, ir jei aplanko kelyje yra lietuviškų
+raidžių – pats nukopijuoja programą į C:\Users\Public\Braizytojas, sukuria
+darbalaukyje nuorodą „Duru braizytojas“ ir paleidžia programą. Jei programa
+vis tiek nepasileidžia, langas parodo klaidą, o ji įrašoma į failą
+Braizytojas-paleidimas.txt.
+
 Java diegti nereikia – ji įdėta į programos aplanką (runtime).
 Tinka Windows 10 ir 11 (64 bitų).
 
@@ -44,7 +51,8 @@ Atidaryti: Failas -> Atidaryti (arba nutempkite failą ant Braizytojas.exe).
 PAGRINDINIAI VEIKSMAI
 ---------------------
 Braižyti duris (Ctrl+D) – didelis langas: laisvas durų kontūras, varčios
-                           dizainas, vyrių padėtys; klaidos rodomos piešinyje.
+                           dizainas, karkaso lentos, vyrių padėtys; valdoma
+                           pele, F1 – pagalba; klaidos rodomos piešinyje.
 Eksportuoti              – PDF (visas užsakymas), DXF (CAD), DXF frezavimui
                            (CNC), PNG, CSV, komercinis pasiūlymas.
 Spausdinti (Ctrl+P)      – visi užsakymo lapai.
@@ -58,9 +66,9 @@ PROBLEMOS
   1) įsitikinkite, kad aplankas išarchyvuotas visas (kartu su „app“ ir
      „runtime“ aplankais) ir jo kelyje nėra lietuviškų raidžių
      (geriausia – C:\Braizytojas);
-  2) paleiskite Braizytojas-diagnostika.exe – atsidarys juodas langas su
-     klaidos tekstu (pvz. „could not find java.dll“ reiškia netinkamą
-     aplanko kelią);
+  2) paleiskite Paleisti.bat – jis pats sutvarko aplanko kelią, o jei
+     programa vis tiek nepasileidžia, parodo klaidos tekstą ir įrašo jį į
+     Braizytojas-paleidimas.txt;
   3) jei programa parodo klaidos pranešimą, išsami informacija įrašoma į
      failą Braizytojas-klaida.txt naudotojo aplanke (C:\Users\<vardas>).
      Šį failą galite atsiųsti programos kūrėjui.

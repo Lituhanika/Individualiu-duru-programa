@@ -29,7 +29,7 @@ public record DoorGeometry(
         double clearWidth, double stopOverlap,
         List<Rect> panels, Rect glass,
         double hingeLen, double backset, Rect lockBody, double leafMassKg, double hingeCapacityKg,
-        boolean rebated, double lap, double lipT,
+        double lap, double lipT,
         double archRise, double archCx, double archCy, double archR, double leafApex,
         Outline frameOutline, Outline leafOutline, boolean custom, Outline opening) {
 
@@ -88,15 +88,17 @@ public record DoorGeometry(
         double fw = s.get(Param.FALC_W), seal = s.get(Param.SEAL_GAP);
         double lipTf = s.get(Param.LIP_T);
         // Išlaida (atrama) išfrezuota staktoje: nuo jos paviršiaus prie varčios iki staktos galo
-        double stopT = falc ? d - (t - lipTf + seal) : d - t;
+        // Staktos falcas, įeinantis į varčią: atrama – pats falcas staktos priekyje
+        boolean jambLip = s.jambLip();
+        double lipW = s.get(Param.JAMB_LIP_W), lipD = s.get(Param.JAMB_LIP_T);
+        double stopT = jambLip ? lipD : falc ? d - (t - lipTf + seal) : d - t;
 
         double frameW = s.get(Param.OPENING_W) - 2 * g;
         double frameH = s.get(Param.OPENING_H) - g;
         // Lygi varčia telpa staktos angoje su tarpais; užlaidinė – užeina ant staktos per užlaidą
         // (tarpai tada lieka užlaidos viduje ir varčios matmenų nekeičia).
-        boolean rebated = s.rebated();
-        double lap = rebated || falc ? s.get(Param.LEAF_LAP) : 0;
-        double lipT = rebated || falc ? s.get(Param.LIP_T) : 0;
+        double lap = falc ? s.get(Param.LEAF_LAP) : 0;
+        double lipT = falc ? s.get(Param.LIP_T) : 0;
 
         // Staktos išorinis kontūras: laisvas (pagal angą be montavimo tarpų), arkinis arba stačiakampis.
         // Arkinės durys: visi lankai koncentriški, centras po staktos išorinio lanko viršūne.
@@ -117,7 +119,6 @@ public record DoorGeometry(
         }
         // Varčia: šonai – profilis ir šoninis tarpas, kitos kraštinės – viršutinis tarpas.
         Outline leafOut = frameOut.offset(i -> i == 0 ? gf
-                : rebated ? p - lap
                 : falc ? (frameOut.seg(i).vertical() ? p - fw + gs - lap : p - fw + gt - lap)
                 : frameOut.seg(i).vertical() ? p + gs : p + gt);
         double leafLeft = leafOut.vertex(0).x(), leafRight = leafOut.vertex(1).x();
@@ -157,15 +158,16 @@ public record DoorGeometry(
 
         // Pjūvyje varčia lygi su staktos plokštuma varstymo pusėje, išlaida – už varčios.
         // Užlaida ant staktos išsikiša prieš staktos plokštumą per užlaidos storį
-        double leafFrontY = falc ? (reverse ? d - t + lipT : -lipT) : reverse ? d - t : 0;
-        double stopFrontY = reverse ? 0 : falc ? t - lipT + seal : t;
+        // Staktos falcui varčia ir falcas – priešingoje varstymui pusėje (falcas – atrama, varčia atsidaro nuo jo)
+        double leafFrontY = falc ? (reverse ? d - t + lipT : -lipT) : jambLip ? (reverse ? 0 : d - t) : reverse ? d - t : 0;
+        double stopFrontY = jambLip ? (reverse ? 0 : d - lipD) : reverse ? 0 : falc ? t - lipT + seal : t;
         double pivotX = hingeLeft ? leafLeft : leafRight;
-        double pivotY = falc ? (reverse ? d + lipT : -lipT) : reverse ? d : 0;
+        double pivotY = falc ? (reverse ? d + lipT : -lipT) : jambLip ? (reverse ? t : d - t) : reverse ? d : 0;
 
         // Laisvas praėjimas, kai varčia atidaryta 90°: nuo atidarytos varčios iki priešingos išlaidos.
         // Laisvas praėjimas, kai varčia atidaryta 90°: nuo atidarytos varčios (ji sukasi apie savo kraštą)
         // arba išlaidos vyrių pusėje iki priešingos staktos (išlaidos).
-        double sw = rebated || falc ? 0 : stopW;
+        double sw = falc ? 0 : jambLip ? lipW : stopW;
         double hingeObstacle = Math.max(p + sw, leafLeft + t);
         double clearWidth = frameW - p - sw - hingeObstacle;
 
@@ -210,8 +212,8 @@ public record DoorGeometry(
                 gs, gt, gf, hingeLeft, reverse,
                 List.copyOf(hinges), handleX, handleY, lockY,
                 leafFrontY, stopFrontY, pivotX, pivotY,
-                clearWidth, rebated ? lap - gs : falc ? fw - gs : stopW - gs, List.copyOf(panels), glass,
-                hingeLen, backset, lockBody, mass, capacity, rebated, lap, lipT,
+                clearWidth, falc ? fw - gs : jambLip ? lipW - gs : stopW - gs, List.copyOf(panels), glass,
+                hingeLen, backset, lockBody, mass, capacity, lap, lipT,
                 rise, archCx, archCy, archR, leafApex, frameOut, leafOut, custom,
                 custom ? s.contour().translated(-g, 0) : frameOut.offset(-g, 0));
     }

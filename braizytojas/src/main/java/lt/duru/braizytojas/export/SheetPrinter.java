@@ -55,10 +55,4 @@ public final class SheetPrinter {
         job.print();
         return true;
     }
-
-    /** Kiek kartų lapas sumažinamas atspausdinus (1 – tikru dydžiu). */
-    public static double fitFactor(Sheet sheet, PageFormat pf) {
-        return Math.min(pf.getImageableWidth() / sheet.width(), pf.getImageableHeight() / sheet.height())
-                / (72 / 25.4);
-    }
 }
