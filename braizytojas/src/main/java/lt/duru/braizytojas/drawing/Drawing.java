@@ -161,6 +161,12 @@ public final class Drawing {
         editParam = null;
     }
 
+    /** Paveikslėlis (PNG) stačiakampyje; (x, y) – apatinis kairysis kampas. */
+    public Drawing image(double x, double y, double w, double h, byte[] png) {
+        prims.add(new Prim.Image(x, y, w, h, png, LineStyle.THIN));
+        return this;
+    }
+
     /** Horizontalus matmuo tarp taškų (x1, yf1) ir (x2, yf2), matmens linija aukštyje {@code yd}. */
     public Drawing dimH(double x1, double yf1, double x2, double yf2, double yd, String label) {
         if (x2 < x1) {

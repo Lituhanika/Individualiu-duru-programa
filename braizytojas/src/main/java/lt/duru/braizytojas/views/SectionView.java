@@ -37,11 +37,34 @@ public final class SectionView {
         boolean both = s.architraves() == Architraves.BOTH;
         boolean one = s.architraves() == Architraves.ONE;
         // Trečias elementas – matoma staktos juosta toje pusėje (varčios pusė – A, kita – B).
-        double rvA = s.get(Param.ARCH_REVEAL), rvB = s.get(Param.ARCH_REVEAL_B);
+        double rvA = DoorGeometry.leafSideReveal(s), rvB = s.get(Param.ARCH_REVEAL_B);
         if (both || (one && !g.reverse())) rows.add(new double[] {-at, 0, g.reverse() ? rvB : rvA});
         if (both || (one && g.reverse())) rows.add(new double[] {g.depth(), g.depth() + at, g.reverse() ? rvA : rvB});
         return rows;
     }
+
+    /** Tarpinės griovelio plotis ir gylis išlaidoje (atramoje), mm. */
+    public static final double SEAL_W = 4, SEAL_D = 5;
+    /** Paslėpto vyrio plokštelės storis ir aukštis (staktoje / varčioje) pjūvyje, mm. */
+    static final double HINGE_PLATE = 3, HINGE_JAMB_H = 22, HINGE_LEAF_H = 18;
+    /** Varčios kampų užapvalinimas pjūvyje, mm. */
+    static final double LEAF_R = 3;
+
+    /**
+     * Montavimo išėma staktos sienos pusėje: {gylis į staktą, apačia, viršus} (y per sienos storį) arba {@code null},
+     * jei stakta per plona ar per sekli.
+     */
+    static double[] mountRecess(DoorGeometry g) {
+        double depthIn = Math.min(20, g.profile() * 0.35);
+        // Abiejuose staktos galuose lieka po ~40 mm pilno storio, išėma – per visą likusį ilgį
+        double leg = Math.min(RECESS_LEG, g.depth() * 0.3);
+        double h = g.depth() - 2 * leg;
+        if (depthIn < 5 || h < 20) return null;
+        return new double[] {depthIn, leg, g.depth() - leg};
+    }
+
+    /** Pilno storio staktos galų ilgis prie montavimo išėmos, mm. */
+    static final double RECESS_LEG = 40;
 
     /** Užlaidos išpjovos staktoje gylis (per sienos storį). */
     static double notchDepth(DoorGeometry g) {
@@ -55,13 +78,11 @@ public final class SectionView {
         double w = g.frameW();
         double p = g.profile();
         double dep = g.depth();
-        double mg = g.mountGap();
-
-        // Sienos su nutraukimo linijomis
-        for (double x0 : new double[] {-mg - WALL_EXT, w + mg}) {
+        // Sienos su nutraukimo linijomis – stakta piešiama tiesiai prie sienos (montavimo tarpas nerodomas)
+        for (double x0 : new double[] {-WALL_EXT, w}) {
             boolean left = x0 < 0;
-            double inner = left ? -mg : w + mg;
-            double outer = left ? -mg - WALL_EXT : w + mg + WALL_EXT;
+            double inner = left ? 0 : w;
+            double outer = left ? -WALL_EXT : w + WALL_EXT;
             d.hatch(Math.min(inner, outer), 0, WALL_EXT, dep, HATCH_WALL, 45);
             d.line(outer, 0, inner, 0, CONTOUR);
             d.line(outer, dep, inner, dep, CONTOUR);
@@ -81,10 +102,22 @@ public final class SectionView {
                 double inner = left ? p : w - p;
                 double notch = left ? p - notchW : w - p + notchW;
                 double a = Math.min(outer, notch), b = Math.max(outer, notch);
-                d.hatch(a, 0, b - a, dep, HATCH_WOOD, 135);
+                double[] rc = mountRecess(g);
+                if (rc == null) {
+                    d.hatch(a, 0, b - a, dep, HATCH_WOOD, 135);
+                    d.line(outer, 0, outer, dep, CONTOUR);
+                } else {
+                    // Montavimo išėma sienos pusėje – neužbrūkšniuota
+                    double rx = left ? outer + rc[0] : outer - rc[0];
+                    double ia = Math.min(rx, notch), ib = Math.max(rx, notch);
+                    d.hatch(ia, 0, ib - ia, dep, HATCH_WOOD, 135);
+                    double oa = Math.min(outer, rx), ob = Math.max(outer, rx);
+                    d.hatch(oa, 0, ob - oa, rc[1], HATCH_WOOD, 135);
+                    d.hatch(oa, rc[2], ob - oa, dep - rc[2], HATCH_WOOD, 135);
+                    d.polyline(CONTOUR, outer, 0, outer, rc[1], rx, rc[1], rx, rc[2], outer, rc[2], outer, dep);
+                }
                 d.hatch(Math.min(notch, inner), solidY0, notchW, solidY1 - solidY0, HATCH_WOOD, 135);
                 // Kontūras
-                d.line(outer, 0, outer, dep, CONTOUR);
                 d.line(outer, 0, g.reverse() ? inner : notch, 0, CONTOUR);
                 d.line(outer, dep, g.reverse() ? notch : inner, dep, CONTOUR);
                 double yIn0 = g.reverse() ? 0 : nd, yIn1 = g.reverse() ? dep - nd : dep;
@@ -93,15 +126,10 @@ public final class SectionView {
                 d.line(notch, yStep, inner, yStep, CONTOUR);
                 d.line(notch, y0, notch, y1, CONTOUR);
             }
+        } else if (s.falc()) {
+            for (boolean left : new boolean[] {true, false}) frameWithFalc(d, s, g, left);
         } else {
-            for (double x0 : new double[] {0, w - p}) {
-                d.hatch(x0, 0, p, dep, HATCH_WOOD, 135);
-                d.rect(x0, 0, p, dep, CONTOUR);
-            }
-            for (double x0 : new double[] {p, w - p - g.stopW()}) {
-                d.hatch(x0, g.stopFrontY(), g.stopW(), g.stopT(), HATCH_WOOD, 135);
-                d.rect(x0, g.stopFrontY(), g.stopW(), g.stopT(), CONTOUR);
-            }
+            for (boolean left : new boolean[] {true, false}) frameWithStop(d, g, left);
         }
 
         // Apvadai
@@ -126,13 +154,26 @@ public final class SectionView {
             d.hatch(br, Math.min(f, f + sgn * lip), r0 - br, lip, HATCH_LEAF, 45);
             d.polyline(CONTOUR, l0, f, r0, f, r0, f + sgn * lip, br, f + sgn * lip, br, f + sgn * t,
                     bl, f + sgn * t, bl, f + sgn * lip, l0, f + sgn * lip, l0, f);
+        } else if (s.falc()) {
+            // Varčia įeina į falcą, užlaida – prieš staktos plokštumą ir užeina ant staktos priekio
+            double f = g.reverse() ? dep : 0, sgn = g.reverse() ? -1 : 1, lip = g.lipT(), body = g.leafT() - lip;
+            double fw = s.get(Param.FALC_W);
+            double bl = p - fw + g.gapSide(), br = w - bl;
+            double l0 = g.leafLeft(), r0 = g.leafRight();
+            d.hatch(l0, Math.min(f, f - sgn * lip), r0 - l0, lip, HATCH_LEAF, 45);
+            d.hatch(bl, Math.min(f, f + sgn * body), br - bl, body, HATCH_LEAF, 45);
+            double rr = Math.min(LEAF_R, Math.min(lip, body) / 3);
+            roundedPolygon(d, new double[][] {
+                {l0, f - sgn * lip, rr}, {r0, f - sgn * lip, rr}, {r0, f, rr}, {br, f, 0}, {br, f + sgn * body, rr},
+                {bl, f + sgn * body, rr}, {bl, f, 0}, {l0, f, rr}});
         } else {
             d.hatch(g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), HATCH_LEAF, 45);
-            d.rect(g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), CONTOUR);
+            roundRect(d, g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), Math.min(LEAF_R, g.leafT() / 4));
         }
 
-        // Matomo vyrio ašis
+        // Matomo vyrio ašis; paslėptas vyris – plokštelės staktoje ir varčios krašte
         if (s.hingeType().visible) d.circle(g.pivotX(), g.pivotY(), 7, THIN);
+        else hiddenHinge(d, s, g);
 
         if (withSwing) {
             // Varčia atidaryta 90° apie vyrių ašį ir varstymo lankas.
@@ -149,6 +190,202 @@ public final class SectionView {
             d.arc(px, py, lw, start, (start + 90) % 360, HIDDEN);
         }
         return d;
+    }
+
+    /**
+     * Lygios varčios stakta (L formos): profilis {@code p} per visą sienos storį, o už varčios – išfrezuota išlaida
+     * {@code stopW} pločio iki staktos galo. Išlaidos paviršiuje prie varčios – tarpinės griovelis, sienos pusėje –
+     * montavimo išėma.
+     */
+    private static void frameWithStop(Drawing d, DoorGeometry g, boolean left) {
+        double w = g.frameW(), p = g.profile(), dep = g.depth(), sw = g.stopW();
+        // y intervalas, kurį užima varčia, ir išlaidos paviršius prie varčios
+        double ly0 = g.leafFrontY(), ly1 = ly0 + g.leafT();
+        double face = g.reverse() ? ly0 : ly1;      // išlaidos plokštuma, į kurią užsidaro varčia
+        double sy0 = g.reverse() ? 0 : ly1, sy1 = g.reverse() ? ly0 : dep;
+        double dir = g.reverse() ? -1 : 1;          // griovelio kryptis į išlaidą
+        double[] rc = mountRecess(g);
+        java.util.function.DoubleUnaryOperator X = x -> left ? x : w - x;
+
+        // Užbrūkšniavimas – stačiakampiais be išėmų
+        double rd = rc == null ? 0 : rc[0];
+        hatchLocal(d, X, rd, 0, p, dep);
+        if (rc != null) {
+            hatchLocal(d, X, 0, 0, rd, rc[1]);
+            hatchLocal(d, X, 0, rc[2], rd, dep);
+        }
+        hatchLocal(d, X, p, sy0, p + sw, sy1);
+
+        // Kontūras: sienos pusė (su išėma), priekis, falcas su tarpinės grioveliu, galas
+        List<double[]> pts = new ArrayList<>();
+        pts.add(new double[] {0, 0});
+        if (!g.reverse()) {
+            pts.add(new double[] {p, 0});
+            pts.add(new double[] {p, face});
+            seal(pts, p, sw, face, dir);
+            pts.add(new double[] {p + sw, face});
+            pts.add(new double[] {p + sw, dep});
+        } else {
+            pts.add(new double[] {p + sw, 0});
+            pts.add(new double[] {p + sw, face});
+            List<double[]> groove = new ArrayList<>();
+            seal(groove, p, sw, face, dir);
+            for (int i = groove.size() - 1; i >= 0; i--) pts.add(groove.get(i));
+            pts.add(new double[] {p, face});
+            pts.add(new double[] {p, dep});
+        }
+        pts.add(new double[] {0, dep});
+        if (rc != null) {
+            pts.add(new double[] {0, rc[2]});
+            pts.add(new double[] {rd, rc[2]});
+            pts.add(new double[] {rd, rc[1]});
+            pts.add(new double[] {0, rc[1]});
+        }
+        pts.add(new double[] {0, 0});
+        double[] xy = new double[pts.size() * 2];
+        for (int i = 0; i < pts.size(); i++) {
+            xy[2 * i] = X.applyAsDouble(pts.get(i)[0]);
+            xy[2 * i + 1] = pts.get(i)[1];
+        }
+        d.polyline(CONTOUR, xy);
+    }
+
+    /**
+     * Stakta užlaidinei varčiai, kurios užlaida guli ant staktos priekio: profilis {@code p} per visą sienos storį,
+     * varčios pusėje – falcas ({@code FALC_W} gylio, varčios be užlaidos ir tarpo tarpinei ilgio), atramos paviršiuje –
+     * tarpinės griovelis, sienos pusėje – montavimo išėma.
+     */
+    private static void frameWithFalc(Drawing d, DoorSpec s, DoorGeometry g, boolean left) {
+        double w = g.frameW(), p = g.profile(), dep = g.depth(), fw = s.get(Param.FALC_W);
+        double rebate = g.leafT() - g.lipT() + s.get(Param.SEAL_GAP); // falco ilgis per sienos storį
+        double[] rc = mountRecess(g);
+        java.util.function.DoubleUnaryOperator X = x -> left ? x : w - x;
+        double rd = rc == null ? 0 : rc[0];
+        double r0 = g.reverse() ? dep - rebate : 0, r1 = g.reverse() ? dep : rebate; // falco y intervalas
+        double stopFace = g.reverse() ? r0 : r1, dir = g.reverse() ? -1 : 1;
+
+        // Užbrūkšniavimas: profilis be falco ir be išėmos
+        hatchLocal(d, X, rd, 0, p - fw, dep);
+        if (rc != null) {
+            hatchLocal(d, X, 0, 0, rd, rc[1]);
+            hatchLocal(d, X, 0, rc[2], rd, dep);
+        }
+        hatchLocal(d, X, p - fw, g.reverse() ? 0 : r1, p, g.reverse() ? r0 : dep);
+
+        List<double[]> pts = new ArrayList<>();
+        pts.add(new double[] {0, 0});
+        if (!g.reverse()) {
+            pts.add(new double[] {p - fw, 0});
+            pts.add(new double[] {p - fw, stopFace});
+            sealAt(pts, p - fw, fw, stopFace, dir);
+            pts.add(new double[] {p, stopFace});
+            pts.add(new double[] {p, dep});
+        } else {
+            pts.add(new double[] {p, 0});
+            pts.add(new double[] {p, stopFace});
+            List<double[]> groove = new ArrayList<>();
+            sealAt(groove, p - fw, fw, stopFace, dir);
+            for (int i = groove.size() - 1; i >= 0; i--) pts.add(groove.get(i));
+            pts.add(new double[] {p - fw, stopFace});
+            pts.add(new double[] {p - fw, dep});
+        }
+        pts.add(new double[] {0, dep});
+        if (rc != null) {
+            pts.add(new double[] {0, rc[2]});
+            pts.add(new double[] {rd, rc[2]});
+            pts.add(new double[] {rd, rc[1]});
+            pts.add(new double[] {0, rc[1]});
+        }
+        pts.add(new double[] {0, 0});
+        double[] xy = new double[pts.size() * 2];
+        for (int i = 0; i < pts.size(); i++) {
+            xy[2 * i] = X.applyAsDouble(pts.get(i)[0]);
+            xy[2 * i + 1] = pts.get(i)[1];
+        }
+        d.polyline(CONTOUR, xy);
+    }
+
+    /** Tarpinės griovelis atramos paviršiuje {@code face}, centruotas ruože [x0; x0 + width]. */
+    private static void sealAt(List<double[]> pts, double x0, double width, double face, double dir) {
+        if (width < SEAL_W + 4) return;
+        double g0 = x0 + (width - SEAL_W) / 2, g1 = g0 + SEAL_W;
+        pts.add(new double[] {g0, face});
+        pts.add(new double[] {g0, face + dir * SEAL_D});
+        pts.add(new double[] {g1, face + dir * SEAL_D});
+        pts.add(new double[] {g1, face});
+    }
+
+    /** Tarpinės griovelio taškai išlaidos plokštumoje {@code face} (nuo staktos profilio krašto į išlaidos vidurį). */
+    private static void seal(List<double[]> pts, double p, double sw, double face, double dir) {
+        if (sw < SEAL_W + 4) return;
+        double g0 = p + (sw - SEAL_W) / 2, g1 = g0 + SEAL_W;
+        pts.add(new double[] {g0, face});
+        pts.add(new double[] {g0, face + dir * SEAL_D});
+        pts.add(new double[] {g1, face + dir * SEAL_D});
+        pts.add(new double[] {g1, face});
+    }
+
+    private static void hatchLocal(Drawing d, java.util.function.DoubleUnaryOperator X, double x0, double y0, double x1,
+                                   double y1) {
+        double a = Math.min(X.applyAsDouble(x0), X.applyAsDouble(x1)), b = Math.max(X.applyAsDouble(x0), X.applyAsDouble(x1));
+        if (b - a > 1e-6 && y1 - y0 > 1e-6) d.hatch(a, y0, b - a, y1 - y0, HATCH_WOOD, 135);
+    }
+
+    /**
+     * Uždaras daugiakampis statmenais kampais; kiekvienas taškas {x, y, r} – kampo užapvalinimo spindulys (0 – aštrus).
+     */
+    static void roundedPolygon(Drawing d, double[][] pts) {
+        int n = pts.length;
+        double[][] start = new double[n][], end = new double[n][];
+        for (int i = 0; i < n; i++) {
+            double[] c = pts[i], prev = pts[(i + n - 1) % n], next = pts[(i + 1) % n];
+            double r = c[2];
+            double ux = Math.signum(prev[0] - c[0]), uy = Math.signum(prev[1] - c[1]);
+            double vx = Math.signum(next[0] - c[0]), vy = Math.signum(next[1] - c[1]);
+            start[i] = new double[] {c[0] + ux * r, c[1] + uy * r}; // ateinančios kraštinės galas
+            end[i] = new double[] {c[0] + vx * r, c[1] + vy * r};   // išeinančios kraštinės pradžia
+            if (r > 0) {
+                double cx = c[0] + (ux + vx) * r, cy = c[1] + (uy + vy) * r;
+                double a1 = Math.toDegrees(Math.atan2(start[i][1] - cy, start[i][0] - cx));
+                double a2 = Math.toDegrees(Math.atan2(end[i][1] - cy, end[i][0] - cx));
+                double sweep = ((a2 - a1) % 360 + 360) % 360;
+                if (Math.abs(sweep - 90) < 1) d.arc(cx, cy, r, a1, a2, CONTOUR);
+                else d.arc(cx, cy, r, a2, a1, CONTOUR);
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            double[] a = end[i], b = start[(i + 1) % n];
+            d.line(a[0], a[1], b[0], b[1], CONTOUR);
+        }
+    }
+
+    /** Stačiakampis užapvalintais kampais. */
+    private static void roundRect(Drawing d, double x, double y, double w, double h, double r) {
+        d.line(x + r, y, x + w - r, y, CONTOUR);
+        d.line(x + r, y + h, x + w - r, y + h, CONTOUR);
+        d.line(x, y + r, x, y + h - r, CONTOUR);
+        d.line(x + w, y + r, x + w, y + h - r, CONTOUR);
+        d.arc(x + r, y + r, r, 180, 270, CONTOUR);
+        d.arc(x + w - r, y + r, r, 270, 360, CONTOUR);
+        d.arc(x + w - r, y + h - r, r, 0, 90, CONTOUR);
+        d.arc(x + r, y + h - r, r, 90, 180, CONTOUR);
+    }
+
+    /** Paslėptas vyris: plokštelė, įleista į staktą, ir plokštelė varčios krašte (vyrių pusėje), per varčios vidurį. */
+    private static void hiddenHinge(Drawing d, DoorSpec s, DoorGeometry g) {
+        double p = g.profile(), w = g.frameW();
+        // Užlaidai ant staktos – vyris falco dugne, per varčios dalį be užlaidos
+        double face = s.falc() ? p - s.get(Param.FALC_W) : p;
+        double jamb = g.hingeLeft() ? face : w - face;                 // staktos paviršius prie varčios
+        double edge = g.hingeLeft() ? face + g.gapSide() : w - face - g.gapSide(); // varčios kraštas
+        double sgn = g.hingeLeft() ? 1 : -1;                           // kryptis į angos vidų
+        double body = g.leafT() - g.lipT();
+        double yc = !s.falc() ? g.leafFrontY() + g.leafT() / 2 : g.reverse() ? g.depth() - body / 2 : body / 2;
+        double jx = Math.min(jamb, jamb - sgn * HINGE_PLATE), lx = Math.min(edge, edge + sgn * HINGE_PLATE);
+        for (double[] r : new double[][] {{jx, yc - HINGE_JAMB_H / 2, HINGE_JAMB_H}, {lx, yc - HINGE_LEAF_H / 2, HINGE_LEAF_H}}) {
+            d.fill(r[0], r[1], HINGE_PLATE, r[2]);
+            d.rect(r[0], r[1], HINGE_PLATE, r[2], CONTOUR);
+        }
     }
 
     /** Pjūvis su bendraisiais matmenimis ir mazgo B žyme. */
@@ -168,17 +405,16 @@ public final class SectionView {
                 : -(architraveRows(s, g).stream().anyMatch(r -> r[1] <= 0) ? at : 0) - d.paper(2);
         double dirY = above ? 1 : -1;
         double featY = above ? dep : 0;
-        double sw = g.rebated() ? 0 : g.stopW();
+        double sw = g.rebated() || s.falc() ? 0 : g.stopW();
         double clearA = g.hingeLeft() ? Math.max(g.leafLeft() + g.leafT(), p + sw) : p + sw;
         double clearB = g.hingeLeft() ? w - p - sw : Math.min(g.leafRight() - g.leafT(), w - p - sw);
         d.dimH(clearA, featY, clearB, featY, edge + dirY * t, Fmt.mm(clearB - clearA) + " praėjimas");
         d.edit(Param.OPENING_W).dimH(0, featY, w, featY, edge + dirY * t * 2, null);
-        d.edit(Param.OPENING_W).dimH(-mg, featY, w + mg, featY, edge + dirY * t * 3, null);
-        d.edit(Param.WALL).dimV(-mg - WALL_EXT, 0, -mg - WALL_EXT, dep, -mg - WALL_EXT - d.paper(4), null);
+        d.edit(Param.WALL).dimV(-WALL_EXT, 0, -WALL_EXT, dep, -WALL_EXT - d.paper(4), null);
 
         // Mazgo B žymė aplink kairįjį staktos statramstį.
-        double r = Math.max(dep, s.get(Param.ARCH_W) + mg + p) * 0.75;
-        double cx = (p - s.get(Param.ARCH_W) - mg) / 2 + p / 2;
+        double r = Math.max(dep, s.get(Param.ARCH_W) + p) * 0.75;
+        double cx = (p - s.get(Param.ARCH_W)) / 2 + p / 2;
         d.circle(cx, dep / 2, r, THIN);
         d.text(cx - r * 0.75, dep / 2 + r * 0.75, 5, "B", Align.RIGHT, 0, true);
         return d;

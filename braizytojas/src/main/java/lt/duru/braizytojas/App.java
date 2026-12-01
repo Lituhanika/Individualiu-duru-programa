@@ -29,24 +29,64 @@ public final class App {
     private App() {
     }
 
+    /** Pagrindinis langas jau parodytas – vėlesnės klaidos tik įrašomos į žurnalą. */
+    private static volatile boolean started;
+
     public static void main(String[] args) throws Exception {
         if (args.length == 0 || (args.length == 1 && args[0].endsWith("." + ProjectFile.EXTENSION))) {
+            Thread.setDefaultUncaughtExceptionHandler((t, e) -> startupError(e));
             Path file = args.length == 1 ? Path.of(args[0]) : null;
             SwingUtilities.invokeLater(() -> {
                 try {
-                    UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-                } catch (Exception ignored) {
-                    // lieka numatytoji išvaizda
+                    try {
+                        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+                    } catch (Exception ignored) {
+                        // lieka numatytoji išvaizda
+                    }
+                    MainFrame frame = new MainFrame();
+                    // Paleidus – per visą ekraną (atkūrus lieka įprastas dydis, nustatytas MainFrame)
+                    frame.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
+                    frame.setVisible(true);
+                    started = true;
+                    if (file != null) frame.open(file);
+                } catch (Throwable e) {
+                    startupError(e);
                 }
-                MainFrame frame = new MainFrame();
-                // Paleidus – per visą ekraną (atkūrus lieka įprastas dydis, nustatytas MainFrame)
-                frame.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
-                frame.setVisible(true);
-                if (file != null) frame.open(file);
             });
             return;
         }
         System.exit(cli(args));
+    }
+
+    /**
+     * Klaida paleidžiant: įrašoma į {@code Braizytojas-klaida.txt} naudotojo aplanke ir, kol langas dar nerodomas,
+     * parodoma pranešimu (kitaip programa užsidarytų be jokio paaiškinimo).
+     */
+    static void startupError(Throwable e) {
+        java.io.StringWriter sw = new java.io.StringWriter();
+        e.printStackTrace(new java.io.PrintWriter(sw));
+        String info = "Laikas: " + java.time.LocalDateTime.now() + "\nJava: " + System.getProperty("java.version")
+                + " (" + System.getProperty("java.home") + ")\nOS: " + System.getProperty("os.name") + " "
+                + System.getProperty("os.version") + " " + System.getProperty("os.arch") + "\nAplankas: "
+                + System.getProperty("user.dir") + "\n\n" + sw;
+        Path log = Path.of(System.getProperty("user.home"), "Braizytojas-klaida.txt");
+        try {
+            java.nio.file.Files.writeString(log, info, java.nio.charset.StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (Exception ignored) {
+            log = null;
+        }
+        System.err.println(info);
+        if (started) return;
+        String msg = "Programos nepavyko paleisti:\n" + e + (log != null ? "\n\nIšsami informacija įrašyta į failą:\n" + log : "")
+                + "\n\nPatarimas: išarchyvuokite programą į aplanką be lietuviškų raidžių kelyje,\npvz. C:\\Braizytojas, "
+                + "ir paleiskite iš naujo.";
+        try {
+            javax.swing.JOptionPane.showMessageDialog(null, msg, "Durų braižytojas – klaida",
+                    javax.swing.JOptionPane.ERROR_MESSAGE);
+        } catch (Throwable ignored) {
+            // be grafinės aplinkos – lieka žurnalas ir klaidų išvestis
+        }
     }
 
     /** Eksportas komandinėje eilutėje; grąžina išėjimo kodą. */

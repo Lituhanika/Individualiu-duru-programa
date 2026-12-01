@@ -32,6 +32,8 @@ public final class Validator {
     public static final double MIN_STOP_OVERLAP = 5;
     public static final double MIN_PANEL = 150;
     public static final double MIN_HINGE_SPACING = 200;
+    /** Mažiausias staktoje išfrezuotos išlaidos (atramos) gylis už varčios, mm. */
+    public static final double MIN_STOP_DEPTH = 15;
     public static final double MIN_CLEAR_WIDTH = 700;
     /** Mažiausias medienos plotis nuo išpjovos iki varčios krašto ir tarp išpjovų, mm. */
     public static final double DESIGN_EDGE = 40;
@@ -63,7 +65,8 @@ public final class Validator {
         }
 
         // Stakta ir išlaida
-        double needDepth = g.leafT() + (g.rebated() ? 0 : g.stopT()) + 10;
+        double needDepth = s.falc() ? g.leafT() - g.lipT() + s.get(Param.SEAL_GAP) + MIN_STOP_DEPTH
+                : g.leafT() + (g.rebated() ? 0 : MIN_STOP_DEPTH) + 10;
         if (g.depth() < needDepth) {
             out.add(error(Param.WALL, "Staktos gylis " + Fmt.mm(g.depth()) + " mm per mažas varčiai"
                     + (g.rebated() ? "" : " ir išlaidai") + " (reikia bent " + Fmt.mm(needDepth) + " mm)."));
@@ -75,6 +78,21 @@ public final class Validator {
             }
             if (g.lap() >= g.profile()) {
                 out.add(error(Param.LEAF_LAP, "Užlaida turi būti siauresnė už staktos profilį."));
+            }
+            if (g.lipT() > g.leafT() - 10) {
+                out.add(error(Param.LIP_T, "Užlaidos storis turi būti bent 10 mm mažesnis už varčios storį."));
+            }
+        } else if (s.falc()) {
+            double fw = s.get(Param.FALC_W);
+            if (g.stopOverlap() < MIN_STOP_OVERLAP) {
+                out.add(error(Param.FALC_W, "Varčia į falcą įeina tik " + Fmt.mm(g.stopOverlap()) + " mm už tarpo – reikia bent "
+                        + Fmt.mm(MIN_STOP_OVERLAP) + " mm (gilesnis falcas arba mažesnis šoninis tarpas)."));
+            }
+            if (fw >= g.profile() - 10) {
+                out.add(error(Param.FALC_W, "Falcas per gilus – staktos profilyje turi likti bent 10 mm."));
+            }
+            if (g.lap() <= g.gapSide()) {
+                out.add(error(Param.LEAF_LAP, "Užlaida turi būti platesnė už šoninį tarpą, kad uždengtų falcą."));
             }
             if (g.lipT() > g.leafT() - 10) {
                 out.add(error(Param.LIP_T, "Užlaidos storis turi būti bent 10 mm mažesnis už varčios storį."));
@@ -141,7 +159,7 @@ public final class Validator {
             Param[] reveals = s.architraves() == Architraves.BOTH
                     ? new Param[] {Param.ARCH_REVEAL, Param.ARCH_REVEAL_B} : new Param[] {Param.ARCH_REVEAL};
             for (Param rv : reveals) {
-                double wallOverlap = s.get(Param.ARCH_W) - (g.profile() - s.get(rv)) - g.mountGap();
+                double wallOverlap = s.get(Param.ARCH_W) - (g.profile() - DoorGeometry.reveal(s, rv)) - g.mountGap();
                 if (wallOverlap < 10) {
                     out.add(error(Param.ARCH_W, "Apvadas neuždengia montavimo tarpo: ant sienos užeina tik "
                             + Fmt.mm(wallOverlap) + " mm (reikia bent 10 mm)."));
@@ -149,8 +167,10 @@ public final class Validator {
                 }
             }
             for (Param rv : reveals) {
-                if (s.get(rv) >= g.profile()) {
-                    out.add(error(rv, "Matoma staktos juosta turi būti siauresnė už staktos profilį."));
+                if (DoorGeometry.reveal(s, rv) >= g.profile()) {
+                    out.add(error(rv, s.falc() && rv == Param.ARCH_REVEAL
+                            ? "Apvadas už užlaidos nebetelpa ant staktos – sumažinkite matomą staktos juostą arba užlaidą."
+                            : "Matoma staktos juosta turi būti siauresnė už staktos profilį."));
                 }
             }
         }

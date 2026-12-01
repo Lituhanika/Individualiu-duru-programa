@@ -95,7 +95,7 @@ class DoorGeometryTest {
         s.setHingeSide(HingeSide.DESININES);
         DoorGeometry rev = DoorGeometry.of(s);
         assertEquals(80, rev.leafFrontY());
-        assertEquals(68, rev.stopFrontY());
+        assertEquals(0, rev.stopFrontY()); // išlaida staktoje – nuo priekio iki varčios
         assertEquals(120, rev.pivotY());
         assertEquals(837, rev.pivotX());
         assertEquals(33 + 60, rev.handleX());

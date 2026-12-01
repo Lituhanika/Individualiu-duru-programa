@@ -25,8 +25,8 @@ class DimensionEditTest {
     void pagrindiniaiMatmenysSusieti() {
         DoorSpec s = new DoorSpec();
         Set<Param> params = editable(s).stream().map(t -> t.edit().param()).collect(Collectors.toSet());
-        for (Param p : List.of(Param.OPENING_W, Param.OPENING_H, Param.HANDLE_H, Param.HINGE_BOTTOM, Param.HINGE_TOP,
-                Param.HINGE_LEN, Param.MOUNT_GAP, Param.PROFILE, Param.LEAF_T, Param.WALL, Param.ARCH_W)) {
+        for (Param p : List.of(Param.OPENING_W, Param.OPENING_H, Param.HINGE_BOTTOM, Param.HINGE_TOP,
+                Param.HINGE_LEN, Param.PROFILE, Param.LEAF_T, Param.WALL, Param.ARCH_W)) {
             assertTrue(params.contains(p), "nesusietas " + p + ": " + params);
         }
     }

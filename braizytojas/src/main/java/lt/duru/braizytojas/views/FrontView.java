@@ -35,7 +35,7 @@ public final class FrontView {
 
     /** Matoma staktos juosta žiūrovo (priekinėje) pusėje. */
     static double frontReveal(DoorSpec s, DoorGeometry g) {
-        return g.reverse() ? s.get(Param.ARCH_REVEAL_B) : s.get(Param.ARCH_REVEAL);
+        return g.reverse() ? s.get(Param.ARCH_REVEAL_B) : DoorGeometry.leafSideReveal(s);
     }
 
     public static Drawing build(DoorSpec s, double k) {
@@ -55,7 +55,7 @@ public final class FrontView {
             // Nestačiakampės durys: visi kontūrai lygiagretūs staktos išoriniam.
             d.outline(g.openingOutline(), hidden, true);
             d.outline(g.frameOutline(), arch ? HIDDEN : CONTOUR, true);
-            d.outline(g.frameOffset(p), g.rebated() ? HIDDEN : THIN, true);
+            d.outline(g.frameOffset(p), g.rebated() || s.falc() ? HIDDEN : THIN, true);
             if (arch) {
                 double rv = frontReveal(s, g);
                 double aw = s.get(Param.ARCH_W);
@@ -76,7 +76,7 @@ public final class FrontView {
         } else {
             d.polyline(hidden, -mg, 0, -mg, h + mg, w + mg, h + mg, w + mg, 0);
             d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
-            d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+            d.polyline(g.rebated() || s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
             if (arch) {
                 double rv = frontReveal(s, g);
                 double aw = s.get(Param.ARCH_W);
@@ -94,17 +94,10 @@ public final class FrontView {
         // Laisvas dizainas
         if (s.freeDesign()) design(d, s, g.leafLeft(), g.leafBottom());
 
-        // Varčios konstrukcija
-        double molding = 15;
-        for (Rect r : g.panels()) {
-            d.rect(r.x(), r.y(), r.w(), r.h(), THIN);
-            if (r.w() > 3 * molding && r.h() > 3 * molding) {
-                d.rect(r.x() + molding, r.y() + molding, r.w() - 2 * molding, r.h() - 2 * molding, THIN);
-            }
-        }
+        // Varčios konstrukcija: karkaso lentos (statramsčiai, skersiniai) ir filingai su profiliu
+        LeafFrame.draw(d, s, g, THIN);
         if (g.glass() != null) {
             Rect gl = g.glass();
-            d.rect(gl.x(), gl.y(), gl.w(), gl.h(), THIN);
             // Įstiklinimo žymėjimas – dvi trumpos įstrižos linijos.
             double cx = gl.x() + gl.w() / 2, cy = gl.y() + gl.h() / 2, a = Math.min(gl.w(), gl.h()) * 0.18;
             d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
@@ -155,8 +148,6 @@ public final class FrontView {
         if (!g.hingeLeft()) {
             // Rankena kairėje – jos aukštis kairėje pusėje; vyriai – dešinėje.
             hingeDims(d, s, g, right + t * tier++, w - p);
-        } else {
-            d.edit(Param.HANDLE_H).dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, right + t * tier++, null);
         }
         d.edit(Param.OPENING_H).dimV(g.leafBottom(), g.leafApex(), g.leafRight(), right + t * tier++);
         d.edit(Param.OPENING_H).dimV(0, h, w, right + t * tier++);
@@ -166,8 +157,6 @@ public final class FrontView {
         double leftEdge = edgeL - d.paper(5);
         if (g.hingeLeft()) {
             hingeDims(d, s, g, leftEdge - t, p);
-        } else {
-            d.edit(Param.HANDLE_H).dimV(g.handleEdgeX(), 0, g.handleEdgeX(), ry, leftEdge - t, null);
         }
         return d;
     }

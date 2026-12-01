@@ -9,8 +9,11 @@ PNG ir CSV.
 
 PALEIDIMAS
 ----------
-1. Išarchyvuokite ZIP failą į bet kurį aplanką, pvz. C:\Programos\Braizytojas
-   (ne tiesiai iš ZIP – programa turi būti išarchyvuota).
+1. Išarchyvuokite ZIP failą į aplanką, kurio kelyje NĖRA lietuviškų raidžių,
+   pvz. C:\Braizytojas (ne tiesiai iš ZIP – programa turi būti išarchyvuota).
+   SVARBU: jei Windows naudotojo vardas su lietuviškomis raidėmis (pvz.
+   C:\Users\Šarūnas\...), neišarchyvuokite į Darbalaukį, Dokumentus ar
+   Atsisiuntimus – programa gali nepasileisti.
 2. Paleiskite Braizytojas.exe.
 
 Java diegti nereikia – ji įdėta į programos aplanką (runtime).
@@ -51,5 +54,13 @@ PROBLEMOS
 ---------
 * PDF be lietuviškų raidžių – kompiuteryje turi būti šriftas Arial arba
   DejaVu Sans (Windows jį turi visada).
-* Programa neatsidaro – įsitikinkite, kad aplankas išarchyvuotas visas
-  (kartu su „app“ ir „runtime“ aplankais).
+* Programa neatsidaro:
+  1) įsitikinkite, kad aplankas išarchyvuotas visas (kartu su „app“ ir
+     „runtime“ aplankais) ir jo kelyje nėra lietuviškų raidžių
+     (geriausia – C:\Braizytojas);
+  2) paleiskite Braizytojas-diagnostika.exe – atsidarys juodas langas su
+     klaidos tekstu (pvz. „could not find java.dll“ reiškia netinkamą
+     aplanko kelią);
+  3) jei programa parodo klaidos pranešimą, išsami informacija įrašoma į
+     failą Braizytojas-klaida.txt naudotojo aplanke (C:\Users\<vardas>).
+     Šį failą galite atsiųsti programos kūrėjui.

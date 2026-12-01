@@ -140,7 +140,7 @@ public final class OrderSheets {
 
         List<String> lines = new ArrayList<>();
         if (!s.info(Info.SEALS).isBlank()) lines.add(s.info(Info.SEALS));
-        lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (g.rebated() ? "  (apifrezuotas matmuo)" : "")
+        lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (g.rebated() || s.falc() ? "  (apifrezuotas matmuo)" : "")
                 + (g.custom() ? ", laisvo kontūro" : g.arched() ? ", arka – pakilimas " + Fmt.mm(g.archRise()) : ""));
         for (Item it : items) {
             if (it.kind() == Kind.MACHINING) lines.add(it.name() + ": " + it.note());
@@ -233,11 +233,11 @@ public final class OrderSheets {
         double w = g.frameW(), h = g.frameH(), p = g.profile();
         if (g.shaped()) {
             d.outline(g.frameOutline(), CONTOUR, true);
-            d.outline(g.frameOffset(p), g.rebated() ? HIDDEN : THIN, true);
+            d.outline(g.frameOffset(p), g.rebated() || s.falc() ? HIDDEN : THIN, true);
             d.outline(g.leafOutline(), CONTOUR, false);
         } else {
             d.polyline(CONTOUR, 0, 0, 0, h, w, h, w, 0);
-            d.polyline(g.rebated() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
+            d.polyline(g.rebated() || s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
             d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
         }
         if (s.freeDesign()) {
@@ -246,8 +246,7 @@ public final class OrderSheets {
                 lt.duru.braizytojas.drawing.DesignShapes.outline(d, e, g.leafLeft(), g.leafBottom(), 0, THIN);
             }
         }
-        for (Rect r : g.panels()) d.rect(r.x(), r.y(), r.w(), r.h(), THIN);
-        if (g.glass() != null) d.rect(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h(), THIN);
+        LeafFrame.draw(d, s, g, THIN); // karkaso lentos ir filingai
         // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje; brūkšninis – atsidaro nuo žiūrovo.
         LineStyle tri = g.reverse() ? HIDDEN : THIN;
         double mid = g.leafBottom() + g.leafH() / 2;

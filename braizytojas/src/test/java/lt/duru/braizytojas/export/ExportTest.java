@@ -91,8 +91,9 @@ class ExportTest {
         String csv = SimpleExporters.csv(CutList.build(new DoorSpec()));
         assertTrue(csv.startsWith("﻿Poz.;Pavadinimas;Kiekis;"));
         List<String> rows = csv.lines().toList();
-        assertEquals(21, rows.size());
-        assertEquals("1;Staktos šonas (vyrių pusė);1;2047;120;30;Klijuota pušies mediena;Vyrių išdrožos: 2 vnt.", rows.get(1));
+        assertEquals(19, rows.size());
+        assertTrue(rows.get(1).startsWith("1;Staktos šonas (vyrių pusė);1;2047;120;45;Klijuota pušies mediena;\"Vyrių išdrožos: 2 vnt.; "
+                + "Išlaida išfrezuota"), rows.get(1));
         assertTrue(rows.stream().anyMatch(r -> r.contains(";Vyriai – įsukami (cilindriniai);2;;;;Matinis nikelis;")));
     }
 }

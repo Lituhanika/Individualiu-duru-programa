@@ -24,14 +24,16 @@ class CutListTest {
     @Test
     void staktosDaliuIlgiai() {
         List<Item> items = CutList.build(new DoorSpec());
-        assertEquals(20, items.size());
+        assertEquals(18, items.size());
         // Viršus per visą staktos plotį, šonai įleidžiami į jį 12 mm: 2065 − 30 + 12
-        assertEquals(2047, find(items, "Staktos šonas (vyrių pusė)").length());
+        Item side = find(items, "Staktos šonas (vyrių pusė)");
+        assertEquals(2047, side.length());
         assertEquals(870, find(items, "Staktos viršus").length());
-        Item side = find(items, "Išlaidos juosta šoninė");
-        assertEquals(2, side.qty());
-        assertEquals(2035, side.length());
-        assertEquals(780, find(items, "Išlaidos juosta viršutinė").length());
+        // Išlaida išfrezuota staktoje: ruošinys 30 + 15 mm storio, atskirų juostų nėra
+        assertEquals(45, side.thickness());
+        assertEquals(45, find(items, "Staktos viršus").thickness());
+        assertTrue(side.note().contains("Išlaida išfrezuota") && side.note().contains("tarpinės griovelis"), side.note());
+        assertTrue(items.stream().noneMatch(i -> i.name().startsWith("Išlaidos juosta")));
     }
 
     @Test

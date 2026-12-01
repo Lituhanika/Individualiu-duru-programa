@@ -27,6 +27,7 @@ copy /y target\braizytojas.jar dist\input\ >nul
     --icon src\main\packaging\braizytojas.ico ^
     --add-modules java.base,java.desktop,java.logging,jdk.charsets,jdk.localedata ^
     --java-options "-Dfile.encoding=UTF-8" ^
+    --add-launcher Braizytojas-diagnostika=src\main\packaging\diagnostika.properties ^
     --dest dist
 if errorlevel 1 (
     echo Klaida: jpackage nepavyko.

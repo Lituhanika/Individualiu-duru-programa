@@ -40,6 +40,13 @@ Scenarijus surenka ir patikrina programą. Tada su `jpackage` paruošia aplanką
 
 Kitame kompiuteryje (Windows 10/11, 64 bitų) ZIP išarchyvuojamas ir paleidžiamas `Braizytojas.exe`. Java diegti nereikia. Projektai `*.durys` perkeliami kaip įprasti failai.
 
+**Svarbu: aplanko kelyje neturi būti lietuviškų raidžių** (pvz. `C:\Braizytojas`). Java 17 paleidiklis neranda įdėtos Java, jei kelyje yra simbolių, kurių nėra Windows ANSI koduotėje: `Braizytojas.exe` tyliai neatsidaro, o konsolėje rašoma „could not find java.dll“. Taip nutinka, pavyzdžiui, kai naudotojo vardas yra `Šarūnas`, o ZIP išarchyvuojamas į Darbalaukį.
+
+Paleidimo problemoms ištirti paketas turi:
+
+- `Braizytojas-diagnostika.exe` – ta pati programa su konsolės langu, kuriame matomos paleidiklio ir Java klaidos;
+- klaidos pranešimą: jei programa nepasileidžia dėl klaidos, parodomas pranešimas, o išsami informacija (Java, OS, klaidos eiga) įrašoma į `Braizytojas-klaida.txt` naudotojo aplanke.
+
 ## Užsakymo lapai ir medžiagų suvestinė
 
 Sudaromi pagal įmonėje naudojamą užsakymo lapą:
@@ -59,6 +66,16 @@ Sudaromi pagal įmonėje naudojamą užsakymo lapą:
 
 PDF eksportas ir spausdinimas apima visą užsakymą: užsakymo lapus, suvestinę ir kiekvienos pozicijos gamybos brėžinius.
 
+### Varčios tipai
+
+Parametras „Varčios tipas“:
+
+| Tipas | Kaip įrengta |
+| --- | --- |
+| **Lygi** | Varčia lygi su staktos plokštuma; už jos staktoje išfrezuota išlaida (atrama) su tarpinės grioveliu. Staktos ruošinys = profilis + išlaidos plotis |
+| **Užlaidinė (stakta su užlaida)** | Varčios užlaida įleidžiama į staktos išpjovą, varčios priekis lygus su stakta |
+| **Užlaidinė, užlaida ant staktos (falcas staktoje)** | Varčia (be užlaidos) įeina į staktoje išfrezuotą falcą, užlaida guli ant staktos priekio ir išsikiša prieš ją per užlaidos storį. Parametrai: falco gylis (`FALC_W`), tarpas tarpinei už varčios (`SEAL_GAP`), užlaida ir jos storis, šoninis tarpas falce. Matoma staktos juosta = profilis − falcas + tarpas − užlaida (pvz. 60 − 12 + 3 − 12 = 39). Apvadas varčios pusėje statomas automatiškai už užlaidos krašto: „Matoma staktos juosta (varčios pusėje)“ matuojama nuo užlaidos, todėl užlaida visada guli ant staktos |
+
 ### Pavyzdys: užsakymas 3536
 
 [pavyzdziai/uzsakymas-3536.durys](pavyzdziai/uzsakymas-3536.durys) – šešios vidaus durys pagal tikrą užsakymo lapą.
@@ -76,11 +93,11 @@ Atitiktį tikrina testas `SampleOrderTest`. Failo formatas leidžia bendrus viso
 
 **1 lapas (A3, gulsčias) – gamybos brėžinys**
 
-- **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Nematomos briaunos braižomos brūkšnine linija.
+- **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Rėminės varčios karkaso lentos matomos: statramsčiai per visą varčios aukštį, skersiniai tarp jų, filingai su profiliu (vidinis laukas ir įstrižos kampų linijos). Tos pačios lentos rodomos užsakymo lapo ir pasiūlymo eskizuose, furnitūros lape ir braižymo lange. Nematomos briaunos braižomos brūkšnine linija.
 - **Furnitūra ir žymės.** Pažymėti vyriai, rankena, cilindras ir spynos korpusas, varstymo trikampis ir pjūvio A–A žymė.
 - **Priekinio vaizdo matmenys:** varčia, stakta, anga, vyrių padėtys ir rankenos aukštis.
 - **Pjūvis A–A.** Projekcijoje sulygiuotas su priekiniu vaizdu. Perpjautos detalės užbrūkšniuotos: siena 45°, mediena 135°. Taip pat rodomas varstymo lankas ir laisvo praėjimo plotis.
-- **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su visais smulkiais matmenimis ir nuorodomis į detales.
+- **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su visais smulkiais matmenimis ir nuorodomis į detales. Lygiai varčiai stakta yra L formos: išlaida išfrezuota pačioje staktoje (nuo varčios iki staktos galo), jos paviršiuje prie varčios – tarpinės griovelis (4×5 mm). Staktos sienos pusėje parodyta montavimo išėma, varčios kampai užapvalinti, o paslėpti vyriai nubraižomi kaip plokštelės staktoje ir varčios krašte. Apačioje – matmuo nuo staktos krašto iki varčios krašto.
 - **Specifikacija, pastabos ir spaudas.** Spaude yra projektas, užsakovas, brėžinio Nr., apdaila, mastelis, lapas, „Braižė“ ir „Tikrino“.
 
 Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automatiškai, kad viskas tilptų lape.
@@ -92,12 +109,12 @@ Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automati
 | Angos, staktos ar varčios plotis / aukštis (priekinis vaizdas, pjūvis A–A) | Angos plotį / aukštį tiek pat – tarpai išlieka |
 | Rankenos aukštis | Rankenos aukštį nuo grindų |
 | Vyrių grandinė | Apatinio vyrio atstumą, vyrio aukštį, viršutinio vyrio atstumą (kai vyriai išdėstyti tolygiai; atskiros padėtys keičiamos braižymo lange) |
-| Mazgas B | Montavimo tarpą, staktos profilį, užlaidą arba išlaidos plotį, apvado plotį ir storį, matomą staktos juostą abiejose pusėse, tarpą prie varčios, varčios ir užlaidos (išlaidos) storį, sienos storį |
+| Mazgas B | Montavimo tarpą, staktos profilį, užlaidą arba išlaidos plotį, apvado plotį ir storį, matomą staktos juostą abiejose pusėse, tarpą prie varčios, atstumą nuo staktos krašto iki varčios (keičia profilį), varčios ir užlaidos storį, sienos storį |
 | Furnitūros lapas (3 lapas) | Tarpą iki grindų, vyrių grandinę, varčios aukštį (anga keičiama tiek pat), spynos atstumą iki ašies, atstumą tarp rankenos ir cilindro |
 
 Taip pat keičiami ir furnitūros lapo matmenys. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
 
-**2 lapas (A4, stačias) – detalių sąrašas.** Jame yra visos staktos dalys, išlaidos, varčia, filingai arba stiklas, apvadai ir furnitūra su kiekiais, galutiniais matmenimis, medžiaga ir pastabomis.
+**2 lapas (A4, stačias) – detalių sąrašas.** Jame yra visos staktos dalys (lygiai varčiai – su išfrezuota išlaida: ruošinio storis = profilis + išlaidos plotis, atskirų išlaidos juostų nėra), varčia, filingai arba stiklas, apvadai ir furnitūra su kiekiais, galutiniais matmenimis, medžiaga ir pastabomis.
 
 **3 lapas (A4, stačias) – furnitūros išdėstymas:**
 
@@ -131,6 +148,7 @@ Langas valdomas pele, režimų ir įrankių perjungti nereikia. Įrankių juosto
 | Veiksmas | Ką daro |
 | --- | --- |
 | Kairio mygtuko tempimas | Tempia tai, kas po pele: kontūro tašką, kraštinę (perstumiama lygiagrečiai), kraštinės vidurio ○ rankenėlę (lankas), dizaino elementą, jo kampą (dydis) arba vyrį |
+| Karkaso lentų tempimas | Rėminėje ir įstiklintoje varčioje: statramsčio vidinis kraštas – statramsčių plotis (abiejų), viršutinio / apatinio skersinio kraštas – jo plotis, vidurinio skersinio kraštas – plotis (kitas kraštas lieka), visas vidurinis skersinis – perkeliamas aukštyn / žemyn (parametras „Vidurinio skersinio centras nuo grindų“, 0 – rankenos aukštyje). Pločiai ir vidurinio skersinio aukštis (↕) rodomi ant lentų ir keičiami spustelėjus; dešinio mygtuko meniu – grąžinti skersinį į rankenos aukštį arba numatytuosius lentų dydžius |
 | Dvigubas spustelėjimas | Kraštinėje – įterpia tašką, ant taško – jį pašalina, ant elemento – pereina į jo matmenų laukus |
 | Dešinys spustelėjimas | Meniu pagal objektą: taškas (šalinti, koordinatės), kraštinė (įterpti tašką, tiesi / lenkta, stačiakampė forma), elementas (kopijuoti, veidrodiškai, centruoti, šalinti), vyris (pridėti, pašalinti, išdėstyti tolygiai), tuščia varčios vieta – **„Pridėti čia“** (filingas, stiklas, griovelis) |
 | Spustelėjimas ant skaičiaus | Jo vietoje atsiranda įvedimo laukas: įrašykite naują reikšmę ir spauskite Enter (Esc – atšaukti). Keičiami kraštinių ilgiai (apačia – angos plotis, šonai – aukštis, lenkta kraštinė – spindulys), vyrių aukščiai, pasirinkto elemento atstumai iki varčios kraštų, plotis ir aukštis |
@@ -156,7 +174,7 @@ Durys nebūtinai stačiakampės: laisvai braižoma angos forma, o stakta, išlai
 
 Laisvo kontūro varčia gaminama kaip plokštė. Jei pasirinkta rėminė konstrukcija, ji automatiškai pakeičiama į „Laisvas dizainas“.
 
-Detalių sąraše kiekviena kontūro kraštinė pateikiama kaip atskira staktos, išlaidos ar apvado detalė. Nurodomas jos ilgis (lenktoms – išskleistas lanko ilgis, spindulys ir styga) ir galų pjūvio kampai. Vienodos detalės sujungiamos į vieną eilutę.
+Detalių sąraše kiekviena kontūro kraštinė pateikiama kaip atskira staktos ar apvado detalė. Nurodomas jos ilgis (lenktoms – išskleistas lanko ilgis, spindulys ir styga) ir galų pjūvio kampai. Vienodos detalės sujungiamos į vieną eilutę.
 
 Paprasta apvali arka tebėra parametras „Arkos pakilimas“ (grupė „Anga“). Ji braižymo lange atidaroma kaip kontūras, kurį galima toliau keisti.
 
@@ -226,7 +244,7 @@ Skirtuke **„Kainodara“** kaina skaičiuojama iš medžiagų ir darbo:
   4. − nuolaida;
   5. + PVM (21 %, keičiamas).
 
-**Komercinis pasiūlymas** klientui: pozicijos su aprašymu, kiekiu ir kaina, nuolaida, PVM, galutinė suma, galiojimas ir terminas. Pasirinkimas **„Durų eskizas“** (saugomas projekte) nurodo, kur rodyti kiekvienos pozicijos durų eskizą su matmenimis: *prie pozicijos* (šalia aprašymo) arba *po viso komercinio pasiūlymo* (atskiruose lapuose po parašo, po 3 duris eilutėje). Savikaina ir pelnas matomi tik skirtuko santraukoje.
+**Komercinis pasiūlymas** klientui (kiekvieno lapo viršuje – įmonės logotipas, failas `src/main/resources/lt/duru/braizytojas/logotipas.png`; jį pakeitus ir perkūrus programą rodomas kitas logotipas): pozicijos su aprašymu, kiekiu ir kaina, nuolaida, PVM, galutinė suma, galiojimas ir terminas. Pasirinkimas **„Durų eskizas“** (saugomas projekte) nurodo, kur rodyti kiekvienos pozicijos durų eskizą su matmenimis: *prie pozicijos* (šalia aprašymo) arba *po viso komercinio pasiūlymo* (atskiruose lapuose po parašo, po 3 duris eilutėje). Savikaina ir pelnas matomi tik skirtuko santraukoje.
 
 Eksportas: *Eksportuoti → PDF – komercinis pasiūlymas*. Iš komandinės eilutės: `--offer pasiulymas.pdf`.
 

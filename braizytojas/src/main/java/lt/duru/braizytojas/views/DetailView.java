@@ -23,8 +23,8 @@ public final class DetailView {
     static double[] region(DoorSpec s, DoorGeometry g) {
         double at = s.get(Param.ARCH_T);
         double aw = s.get(Param.ARCH_W);
-        double rv = Math.max(s.get(Param.ARCH_REVEAL), s.get(Param.ARCH_REVEAL_B));
-        double left = Math.min(-g.mountGap(), g.profile() - rv - aw) - 30;
+        double rv = Math.max(DoorGeometry.leafSideReveal(s), s.get(Param.ARCH_REVEAL_B));
+        double left = Math.min(0, g.profile() - rv - aw) - 30;
         double right = g.profile() + Math.max(g.stopW(), g.gapSide() + g.leafT()) + 45;
         double bottom = Math.min(0, -at) - 15;
         double top = Math.max(g.depth(), g.depth() + at) + 15;
@@ -53,15 +53,20 @@ public final class DetailView {
         // Viršuje: montavimo tarpas, staktos profilis, išlaida.
         double topY = r[3] + d.paper(2);
         double fy = backArch ? dep + s.get(Param.ARCH_T) : dep;
-        d.edit(Param.MOUNT_GAP).dimH(-mg, fy, 0, fy, topY + tier, null);
         d.edit(Param.PROFILE).dimH(0, fy, p, fy, topY + tier, null);
+        boolean falc = s.falc();
+        double fw = s.get(Param.FALC_W);
+        double body = g.leafT() - g.lipT();
+        double stopFace = face + sgn * (body + s.get(Param.SEAL_GAP));
         if (g.rebated()) d.edit(Param.LEAF_LAP).dimH(g.leafLeft(), face, p, face, topY + tier * 2, null);
+        else if (falc) d.edit(Param.FALC_W).dimH(p - fw, stopFace, p, stopFace, topY + tier * 2, null);
         else d.edit(Param.STOP_W).dimH(p, g.stopFrontY(), p + g.stopW(), g.stopFrontY(), topY + tier, null);
         // Matoma staktos juosta kitoje (viršutinėje) pusėje – virš apvado
         if (backArch && frontArch) { // tik viršutinis apvadas – jo juosta jau parodyta apačioje
             double rvBack = arch.stream().filter(a -> a[0] >= dep).mapToDouble(a -> a[2]).findFirst().orElse(0);
-            if (rvBack > 0) {
-                d.edit(revealParam(g, false)).dimH(p - rvBack, fy, p, fy, topY + tier * (g.rebated() ? 3 : 2), null);
+            double rvBackEnd = falc && revealParam(g, false) == Param.ARCH_REVEAL ? g.leafLeft() : p;
+            if (rvBackEnd - (p - rvBack) > 0.5) {
+                d.edit(revealParam(g, false)).dimH(p - rvBack, fy, rvBackEnd, fy, topY + tier * (falc ? 4 : g.rebated() ? 3 : 2), null);
             }
         }
 
@@ -70,28 +75,59 @@ public final class DetailView {
         double by = frontArch ? -s.get(Param.ARCH_T) : 0;
         if (!arch.isEmpty()) {
             d.edit(Param.ARCH_W).dimH(p - rv - aw, by, p - rv, by, botY - tier, null);
-            if (rv > 0) d.edit(revealParam(g, frontArch)).dimH(p - rv, by, p, by, botY - tier * 2, null);
+            boolean leafSide = revealParam(g, frontArch) == Param.ARCH_REVEAL;
+            double rvEnd = s.falc() && leafSide ? g.leafLeft() : p;
+            if (rvEnd - (p - rv) > 0.5) d.edit(revealParam(g, frontArch)).dimH(p - rv, by, rvEnd, by, botY - tier * 2, null);
         }
         int gapTier = arch.isEmpty() ? 1 : (rv > 0 ? 3 : 2);
         double gapEnd = g.rebated() ? p + g.gapSide() : g.leafLeft();
-        d.edit(Param.GAP_SIDE).dimH(p, g.leafFrontY(), gapEnd, g.leafFrontY(), botY - tier * gapTier, null);
+        if (falc) {
+            // Tarpas falce, užlaida nuo varčios krašto ir matoma staktos juosta iki užlaidos
+            double bodyEdge = p - fw + g.gapSide();
+            d.edit(Param.GAP_SIDE).dimH(p - fw, face, bodyEdge, face, botY - tier * gapTier, null);
+            d.edit(Param.LEAF_LAP).dimH(g.leafLeft(), face - sgn * g.lipT(), bodyEdge, face, botY - tier * (gapTier + 1), null);
+            d.edit(Param.PROFILE).dimH(0, by, g.leafLeft(), face - sgn * g.lipT(), botY - tier * (gapTier + 2), null);
+        } else {
+            d.edit(Param.GAP_SIDE).dimH(p, g.leafFrontY(), gapEnd, g.leafFrontY(), botY - tier * gapTier, null);
+            // Nuo staktos išorės (sienos pusės) iki varčios krašto – keičiant keičiamas staktos profilis
+            d.edit(Param.PROFILE).dimH(0, by, gapEnd, g.leafFrontY(), botY - tier * (gapTier + 1), null);
+        }
 
         // Dešinėje: varčios ir išlaidos storiai, staktos gylis, apvado storis.
         double rx = r[2] + d.paper(2);
         double fx = r[2];
         d.edit(Param.LEAF_T).dimV(fx, g.leafFrontY(), fx, g.leafFrontY() + g.leafT(), rx + tier, null);
         if (g.rebated()) d.edit(Param.LIP_T).dimV(g.leafLeft(), face, g.leafLeft(), face + sgn * g.lipT(), rx + tier * 3, null);
-        else d.edit(Param.STOP_T).dimV(p + g.stopW(), g.stopFrontY(), p + g.stopW(), g.stopFrontY() + g.stopT(), rx + tier, null);
+        if (falc) {
+            d.edit(Param.LIP_T).dimV(g.leafLeft(), face, g.leafLeft(), face - sgn * g.lipT(), rx + tier * 3, null);
+            d.edit(Param.SEAL_GAP).dimV(p - fw / 2, face + sgn * body, p - fw / 2, stopFace, rx + tier * 3, null);
+        }
+        // Lygiai varčiai falco gylis lygus varčios storiui – atskiras matmuo nereikalingas
         d.edit(Param.WALL).dimV(p, 0, p, dep, rx + tier * 2, null);
         for (double[] a : arch) d.edit(Param.ARCH_T).dimV(p - a[2], a[0], p - a[2], a[1], rx + tier, null);
 
         // Kairėje: nuorodos į detales, išdėstytos pagal aukštį, kad linijos nesikirstų.
         List<Object[]> labels = new ArrayList<>();
-        labels.add(new Object[] {(r[0] - mg) / 2, dep * 0.8, "Siena"});
-        labels.add(new Object[] {-mg / 2, dep * 0.5, "Montavimo putos"});
+        labels.add(new Object[] {r[0] / 2, dep * 0.8, "Siena"});
         labels.add(new Object[] {p / 2, dep * 0.3, "Stakta"});
         if (g.rebated()) labels.add(new Object[] {(g.leafLeft() + p) / 2, face + sgn * g.lipT() / 2, "Užlaida"});
-        else labels.add(new Object[] {p + g.stopW() / 2, g.stopFrontY() + g.stopT() / 2, "Išlaida"});
+        else if (falc) {
+            labels.add(new Object[] {g.leafLeft() + 4, face - sgn * g.lipT() / 2, "Užlaida"});
+            labels.add(new Object[] {p - fw / 2, stopFace + sgn * 12, "Išlaida (staktoje)"});
+            if (fw >= SectionView.SEAL_W + 4) labels.add(new Object[] {p - fw / 2, stopFace + sgn * SectionView.SEAL_D / 2, "Tarpinė"});
+        } else {
+            labels.add(new Object[] {p + g.stopW() / 2, (g.reverse() ? g.leafFrontY() - 3 : g.leafFrontY() + g.leafT() + 12),
+                "Išlaida (staktoje)"});
+            if (g.stopW() >= SectionView.SEAL_W + 4) {
+                double sy = g.reverse() ? g.leafFrontY() - SectionView.SEAL_D / 2 : g.leafFrontY() + g.leafT() + SectionView.SEAL_D / 2;
+                labels.add(new Object[] {p + g.stopW() / 2, sy, "Tarpinė"});
+            }
+        }
+        double[] rc = SectionView.mountRecess(g);
+        if (rc != null) labels.add(new Object[] {rc[0] / 2, (rc[1] + rc[2]) / 2, "Montavimo išėma"});
+        if (!s.hingeType().visible && g.hingeLeft()) {
+            labels.add(new Object[] {p + g.gapSide() / 2, g.leafFrontY() + g.leafT() / 2, "Paslėptas vyris"});
+        }
         labels.add(new Object[] {Math.min(g.leafLeft() + 30, r[2] - 5), g.leafFrontY() + g.leafT() / 2, "Varčia"});
         for (double[] a : arch) labels.add(new Object[] {p - a[2] - aw / 2, (a[0] + a[1]) / 2, "Apvadas"});
         labels.sort(Comparator.comparingDouble((Object[] o) -> (double) o[1]).reversed());

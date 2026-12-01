@@ -126,6 +126,20 @@ class PricingTest {
         assertTrue(old.warnings().isEmpty(), old.warnings().toString());
     }
 
+    @Test
+    void pasiūlymeLogotipasKiekvienameLape() throws Exception {
+        Order o = sample();
+        for (int i = 0; i < 6; i++) o.duplicate(0);
+        List<Sheet> offer = PriceSheets.offer(o);
+        for (Sheet s : offer) {
+            assertTrue(s.prims().stream().anyMatch(p -> p instanceof Prim.Image), s.title() + " be logotipo");
+        }
+        // PDF su paveikslėliu sukuriamas
+        Path f = dir.resolve("p.pdf");
+        lt.duru.braizytojas.export.PdfExporter.export(offer, "Pasiūlymas", f);
+        assertTrue(java.nio.file.Files.size(f) > 5000);
+    }
+
     private static void inside(Sheet s) {
         Bounds b = new Bounds();
         for (Prim p : s.prims()) p.extend(b);

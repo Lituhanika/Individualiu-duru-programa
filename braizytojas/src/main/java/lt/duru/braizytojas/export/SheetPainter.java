@@ -59,6 +59,19 @@ public final class SheetPainter {
                 drawText(g, t, pxPerMm, ox + t.x() * pxPerMm, oy + (h - t.y()) * pxPerMm);
                 continue;
             }
+            if (p instanceof Prim.Image im) {
+                java.awt.image.BufferedImage bi = image(im.png());
+                if (bi != null) {
+                    Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    java.awt.geom.AffineTransform at = new java.awt.geom.AffineTransform();
+                    at.translate(ox + im.x() * pxPerMm, oy + (h - im.y() - im.h()) * pxPerMm);
+                    at.scale(im.w() * pxPerMm / bi.getWidth(), im.h() * pxPerMm / bi.getHeight());
+                    g.drawImage(bi, at, null);
+                    if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+                }
+                continue;
+            }
             Shape shape = null;
             if (p instanceof Prim.Line l) {
                 shape = new Line2D.Double(ox + l.x1() * pxPerMm, oy + (h - l.y1()) * pxPerMm,
@@ -74,6 +87,20 @@ public final class SheetPainter {
             g.setStroke(strokes.get(p.style()));
             g.draw(shape);
         }
+    }
+
+    /** Iškoduoti paveikslėliai (tie patys baitai – tas pats paveikslėlis). */
+    private static final Map<byte[], java.awt.image.BufferedImage> IMAGES =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static java.awt.image.BufferedImage image(byte[] png) {
+        return IMAGES.computeIfAbsent(png, b -> {
+            try {
+                return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b));
+            } catch (java.io.IOException e) {
+                return null;
+            }
+        });
     }
 
     private static void drawText(Graphics2D g, Prim.Text t, double pxPerMm, double x, double y) {

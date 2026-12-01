@@ -12,13 +12,14 @@ public enum Param {
     ARCH_RISE(Group.ANGA, "Arkos pakilimas (0 – stačiakampės durys)", 0, 0, 1000, 1),
 
     PROFILE(Group.STAKTA, "Staktos profilio plotis", 30, 15, 80, 1),
-    STOP_W(Group.STAKTA, "Išlaidos plotis", 15, 5, 40, 1),
-    STOP_T(Group.STAKTA, "Išlaidos storis", 12, 5, 30, 1),
+    STOP_W(Group.STAKTA, "Išlaidos plotis (išfrezuota staktoje)", 15, 5, 40, 1),
+    FALC_W(Group.STAKTA, "Falco gylis staktoje (užlaida ant staktos)", 12, 3, 40, 0.5),
     MOUNT_GAP(Group.STAKTA, "Montavimo tarpas", 15, 0, 50, 1),
 
     GAP_SIDE(Group.TARPAI, "Tarpas šonuose", 3, 0, 10, 0.5),
     GAP_TOP(Group.TARPAI, "Tarpas viršuje", 3, 0, 10, 0.5),
     GAP_FLOOR(Group.TARPAI, "Tarpas iki grindų", 8, 0, 30, 0.5),
+    SEAL_GAP(Group.TARPAI, "Tarpas tarpinei už varčios (užlaida ant staktos)", 5, 0, 15, 0.5),
 
     LEAF_T(Group.VARCIA, "Varčios storis", 40, 25, 80, 1),
     LEAF_LAP(Group.VARCIA, "Užlaida (varčia užeina ant staktos)", 21, 0, 40, 0.5),
@@ -29,6 +30,7 @@ public enum Param {
     TOP_RAIL(Group.VARCIA, "Viršutinio skersinio plotis", 150, 60, 400, 1),
     MID_RAIL(Group.VARCIA, "Vidurinio skersinio plotis", 120, 60, 300, 1),
     BOTTOM_RAIL(Group.VARCIA, "Apatinio skersinio plotis", 200, 60, 600, 1),
+    MID_RAIL_Y(Group.VARCIA, "Vidurinio skersinio centras nuo grindų (0 – rankenos aukštyje)", 0, 0, 2500, 1),
 
     HINGE_COUNT(Group.FURNITURA, "Vyrių skaičius", 2, 2, 6, 1),
     HINGE_LEN(Group.FURNITURA, "Vyrio aukštis", 100, 60, 180, 1),

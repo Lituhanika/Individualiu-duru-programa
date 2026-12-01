@@ -130,9 +130,8 @@ final class HardwareSheet {
         double w = g.frameW();
         // Varčia, rėmo statramstis, staktos briaunos
         base.outline(g.leafOutline(), CONTOUR, false);
-        for (Rect r : g.panels()) base.rect(r.x(), r.y(), r.w(), r.h(), THIN);
+        LeafFrame.draw(base, s, g, THIN);
         if (s.freeDesign()) FrontView.design(base, s, g.leafLeft(), g.leafBottom());
-        if (g.glass() != null) base.rect(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h(), THIN);
         for (double x : new double[] {0, p, w - p, w}) base.line(x, 0, x, g.frameH(), x == 0 || x == w ? CONTOUR : THIN);
         HardwareSymbols.handleAndLock(base, s, g, true);
 

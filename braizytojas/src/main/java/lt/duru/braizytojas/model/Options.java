@@ -146,7 +146,8 @@ public final class Options {
     /** Varčios krašto tipas. */
     public enum LeafType {
         LYGI("Lygi (su išlaidos juosta)"),
-        UZLAIDINE("Užlaidinė (stakta su užlaida)");
+        UZLAIDINE("Užlaidinė (stakta su užlaida)"),
+        FALCINE("Užlaidinė, užlaida ant staktos (falcas staktoje)");
 
         public final String label;
 

@@ -4,7 +4,7 @@ package lt.duru.braizytojas.drawing;
  * Brėžinio primityvas. Koordinatės – milimetrais, y ašis nukreipta aukštyn (kaip CAD programose).
  * Tie patys primityvai atvaizduojami ekrane, spausdinami ir eksportuojami į PDF, PNG ir DXF.
  */
-public sealed interface Prim permits Prim.Line, Prim.Circle, Prim.Arc, Prim.Text, Prim.Fill {
+public sealed interface Prim permits Prim.Line, Prim.Circle, Prim.Arc, Prim.Text, Prim.Fill, Prim.Image {
 
     LineStyle style();
 
@@ -57,6 +57,20 @@ public sealed interface Prim permits Prim.Line, Prim.Circle, Prim.Arc, Prim.Text
         public void extend(Bounds b) {
             b.add(cx - r, cy - r);
             b.add(cx + r, cy + r);
+        }
+    }
+
+    /** Paveikslėlis (PNG baitai) stačiakampyje: (x, y) – apatinis kairysis kampas. DXF eksporte praleidžiamas. */
+    record Image(double x, double y, double w, double h, byte[] png, LineStyle style) implements Prim {
+        @Override
+        public Prim transform(Xf t) {
+            return new Image(t.x(x), t.y(y), t.len(w), t.len(h), png, style);
+        }
+
+        @Override
+        public void extend(Bounds b) {
+            b.add(x, y);
+            b.add(x + w, y + h);
         }
     }
 

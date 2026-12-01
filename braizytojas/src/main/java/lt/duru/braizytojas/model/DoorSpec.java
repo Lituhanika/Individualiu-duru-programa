@@ -178,6 +178,11 @@ public final class DoorSpec {
         return leafType == LeafType.UZLAIDINE;
     }
 
+    /** Užlaidinė varčia, kurios užlaida guli ant staktos priekio, o varčia įeina į staktos falcą. */
+    public boolean falc() {
+        return leafType == LeafType.FALCINE;
+    }
+
     /** Apvadų sujungimas varčios pusėje. */
     public ArchJoint jointA() {
         return jointA;

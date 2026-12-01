@@ -70,38 +70,38 @@ public final class CutList {
         // Stakta: viršus per visą plotį, šonai įleidžiami į jį.
         String hingeNote = "Vyrių išdrožos: " + s.hingeCount() + " vnt.";
         String lockNote = "Sklendės išdroža " + Fmt.mm(g.handleY()) + " mm nuo grindų";
+        // Lygiai varčiai išlaida išfrezuojama staktoje: ruošinys storesnis per išlaidos plotį
+        double ft = g.rebated() || s.falc() ? p : p + g.stopW();
+        String seal = ", tarpinės griovelis " + Fmt.mm(lt.duru.braizytojas.views.SectionView.SEAL_W) + "×"
+                + Fmt.mm(lt.duru.braizytojas.views.SectionView.SEAL_D) + " mm";
+        String stopNote = g.rebated() ? ""
+                : s.falc() ? "Falcas " + Fmt.mm(s.get(Param.FALC_W)) + "×" + Fmt.mm(g.leafT() - g.lipT() + s.get(Param.SEAL_GAP)) + " mm" + seal
+                : "Išlaida išfrezuota: falcas " + Fmt.mm(g.stopW()) + "×" + Fmt.mm(g.leafT()) + " mm" + seal;
+        if (!stopNote.isEmpty()) {
+            hingeNote += "; " + stopNote;
+            lockNote += "; " + stopNote;
+        }
         if (g.shaped()) {
             // Nestačiakampė stakta: kiekviena kontūro kraštinė – atskira detalė, galai pjaunami pagal kampą.
             Outline out = g.frameOutline();
             int n = out.size();
-            add(items, "Staktos šonas (vyrių pusė)", 1, out.seg(g.hingeLeft() ? n - 1 : 1).length(), d, p, frameMat,
+            add(items, "Staktos šonas (vyrių pusė)", 1, out.seg(g.hingeLeft() ? n - 1 : 1).length(), d, ft, frameMat,
                     hingeNote + "; " + cuts(out, g.hingeLeft() ? n - 1 : 1), Kind.FRAME);
-            add(items, "Staktos šonas (spynos pusė)", 1, out.seg(g.hingeLeft() ? 1 : n - 1).length(), d, p, frameMat,
+            add(items, "Staktos šonas (spynos pusė)", 1, out.seg(g.hingeLeft() ? 1 : n - 1).length(), d, ft, frameMat,
                     lockNote + "; " + cuts(out, g.hingeLeft() ? 1 : n - 1), Kind.FRAME);
-            tops(items, out, "Staktos viršus", "lenktas", d, p, frameMat, Kind.FRAME, 1, "išorinio");
-            if (!g.rebated()) {
-                Outline in = g.frameOffset(p);
-                sides(items, in, "Išlaidos juosta šoninė", g.stopW(), g.stopT(), frameMat, "Klijuojama prie staktos šonų", 1);
-                tops(items, in, "Išlaidos juosta viršutinė", "lenkta", g.stopW(), g.stopT(), frameMat, Kind.FRAME, 1, "");
-            }
+            tops(items, out, "Staktos viršus", "lenktas", d, ft, frameMat, Kind.FRAME, 1, "išorinio");
         } else {
             double side = g.frameH() - p + joint;
-            add(items, "Staktos šonas (vyrių pusė)", 1, side, d, p, frameMat, hingeNote, Kind.FRAME);
-            add(items, "Staktos šonas (spynos pusė)", 1, side, d, p, frameMat, lockNote, Kind.FRAME);
-            add(items, "Staktos viršus", 1, g.frameW(), d, p, frameMat,
-                    joint > 0 ? "Šonų įleidimas " + Fmt.mm(joint) + " mm" : "", Kind.FRAME);
-            if (!g.rebated()) {
-                // Lygiai varčiai klijuojama išlaida; užlaidinėje staktoje išlaida išfrezuojama profilyje.
-                add(items, "Išlaidos juosta šoninė", 2, g.frameH() - p, g.stopW(), g.stopT(), frameMat,
-                        "Klijuojama prie staktos šonų", Kind.FRAME);
-                add(items, "Išlaidos juosta viršutinė", 1, innerW - 2 * g.stopW(), g.stopW(), g.stopT(), frameMat,
-                        "Tarp šoninių juostų", Kind.FRAME);
-            }
+            add(items, "Staktos šonas (vyrių pusė)", 1, side, d, ft, frameMat, hingeNote, Kind.FRAME);
+            add(items, "Staktos šonas (spynos pusė)", 1, side, d, ft, frameMat, lockNote, Kind.FRAME);
+            String topNote = (joint > 0 ? "Šonų įleidimas " + Fmt.mm(joint) + " mm" : "")
+                    + (stopNote.isEmpty() ? "" : (joint > 0 ? "; " : "") + stopNote);
+            add(items, "Staktos viršus", 1, g.frameW(), d, ft, frameMat, topNote, Kind.FRAME);
         }
 
         // Varčia
         String leafNote = s.construction().label + ", " + s.hingeSide().label.toLowerCase() + " vyriai"
-                + (g.rebated() ? ", apifrezuotas matmuo" : "")
+                + (g.rebated() || s.falc() ? ", apifrezuotas matmuo (su užlaida)" : "")
                 + (g.custom() ? ", laisvo kontūro (šonuose " + Fmt.mm(g.leafH()) + " mm), pjaunama pagal DXF"
                         : g.arched() ? ", viršus lenktas (šonuose " + Fmt.mm(g.leafH()) + " mm)" : "");
         boolean framed = s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA;
@@ -162,7 +162,7 @@ public final class CutList {
         double aw = s.get(Param.ARCH_W);
         double at = s.get(Param.ARCH_T);
         double p = g.profile();
-        double[] rv = {s.get(Param.ARCH_REVEAL), s.get(Param.ARCH_REVEAL_B)};
+        double[] rv = {DoorGeometry.leafSideReveal(s), s.get(Param.ARCH_REVEAL_B)};
         ArchJoint[] joint = {s.jointA(), s.jointB()};
         int sides = s.architraves() == Architraves.BOTH ? 2 : 1;
         boolean same = sides == 2 && rv[0] == rv[1] && joint[0] == joint[1];

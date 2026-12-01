@@ -31,6 +31,26 @@ import lt.duru.braizytojas.util.Fmt;
 public final class PriceSheets {
     static final double X0 = 22, W = 181, TOP = 286, BOTTOM = 14;
     static final double TEXT = 2.6, SMALL = 2.3, LH = 3.5;
+    /** Įmonės logotipas (PNG iš programos išteklių) ir jo aukštis lape, mm; {@code null} – be logotipo. */
+    static final byte[] LOGO = logo();
+    static final double LOGO_H = 10, LOGO_RATIO = logoRatio();
+
+    private static byte[] logo() {
+        try (java.io.InputStream in = PriceSheets.class.getResourceAsStream("/lt/duru/braizytojas/logotipas.png")) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    private static double logoRatio() {
+        try {
+            java.awt.image.BufferedImage bi = LOGO == null ? null : javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(LOGO));
+            return bi == null ? 5 : (double) bi.getWidth() / bi.getHeight();
+        } catch (java.io.IOException e) {
+            return 5;
+        }
+    }
 
     private PriceSheets() {
     }
@@ -58,10 +78,19 @@ public final class PriceSheets {
             d = new Drawing(1);
             pages.add(d);
             d.rect(X0 - 4, 6, W + 8, Sheet.A4_H - 12, THIN);
-            d.text(X0, TOP - 4, 5.5, title, Align.LEFT, 0, true);
-            d.text(X0 + W, TOP - 4, TEXT, subtitle, Align.RIGHT);
-            d.line(X0, TOP - 7, X0 + W, TOP - 7, CONTOUR);
-            y = TOP - 12;
+            double top = TOP;
+            if (LOGO != null) {
+                // Įmonės logotipas viršuje kairėje, numeris ir data – dešinėje
+                d.image(X0, TOP - LOGO_H + 1, LOGO_H * LOGO_RATIO, LOGO_H, LOGO);
+                d.text(X0 + W, TOP - 5, TEXT, subtitle, Align.RIGHT);
+                top = TOP - 13;
+                d.text(X0, top - 4, 5.5, title, Align.LEFT, 0, true);
+            } else {
+                d.text(X0, TOP - 4, 5.5, title, Align.LEFT, 0, true);
+                d.text(X0 + W, TOP - 4, TEXT, subtitle, Align.RIGHT);
+            }
+            d.line(X0, top - 7, X0 + W, top - 7, CONTOUR);
+            y = top - 12;
             if (pages.size() > 1 && cols != null) tableHead();
         }
 

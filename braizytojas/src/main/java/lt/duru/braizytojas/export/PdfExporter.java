@@ -54,13 +54,26 @@ public final class PdfExporter {
             if (regular == null) regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
             if (bold == null) bold = unicode ? regular : new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
+            java.util.Map<byte[], org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject> images = new java.util.IdentityHashMap<>();
             for (Sheet sheet : sheets) {
                 PDPage page = new PDPage(new PDRectangle((float) sheet.width() * PT_PER_MM, (float) sheet.height() * PT_PER_MM));
                 doc.addPage(page);
                 try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
                     cs.setLineCapStyle(1);
                     cs.setLineJoinStyle(1);
-                    for (Prim p : sheet.prims()) draw(cs, p, regular, bold, unicode);
+                    for (Prim p : sheet.prims()) {
+                        if (p instanceof Prim.Image im) {
+                            // Tas pats paveikslėlis dokumente įrašomas vieną kartą
+                            org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject x = images.get(im.png());
+                            if (x == null) {
+                                x = org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject.createFromByteArray(doc, im.png(), "logotipas");
+                                images.put(im.png(), x);
+                            }
+                            cs.drawImage(x, pt(im.x()), pt(im.y()), pt(im.w()), pt(im.h()));
+                            continue;
+                        }
+                        draw(cs, p, regular, bold, unicode);
+                    }
                 }
             }
             var info = doc.getDocumentInformation();
