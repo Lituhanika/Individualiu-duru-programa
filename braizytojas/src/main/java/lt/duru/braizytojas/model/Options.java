@@ -41,23 +41,6 @@ public final class Options {
         }
     }
 
-    /** Varstymo kryptis priekinio vaizdo žiūrovo atžvilgiu. */
-    public enum Swing {
-        STANDARTINIS("Į žiūrovo pusę (standartinis)"),
-        ATVIRKSTINIS("Nuo žiūrovo (atvirkštinis)");
-
-        public final String label;
-
-        Swing(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
     /** Vyrių tipas. Apkrova – apytikslė vieno vyrio leistina apkrova, kg. */
     public enum HingeType {
         ISUKAMI("Įsukami (cilindriniai)", 20, 35, true),

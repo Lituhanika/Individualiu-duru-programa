@@ -136,6 +136,7 @@ public final class CutList {
                 add(items, "Varčios vidurys", 1, railLen, s.get(Param.MID_RAIL), g.leafT(), species, tenon, Kind.LEAF_PART);
             }
             add(items, "Varčios apačia", 1, railLen, s.get(Param.BOTTOM_RAIL), g.leafT(), species, tenon, Kind.LEAF_PART);
+            if (s.freeDesign()) innerBoards(items, s, g, species, tenon);
         }
         double groove = s.get(Param.PANEL_GROOVE);
         String grooveNote = "Su įleidimu į griovelį po " + Fmt.mm(groove) + " mm";
@@ -162,6 +163,36 @@ public final class CutList {
         architraves(items, s, g, frameMat);
         hardware(items, s, g);
         return items;
+    }
+
+    /**
+     * Laisvo dizaino karkaso vidinės lentos: horizontalios – per visą lauką tarp statramsčių, vertikalios – dalimis
+     * tarp horizontalių lentų ir skersinių; ilgis su spygliais abiejuose galuose.
+     */
+    private static void innerBoards(List<Item> items, DoorSpec s, DoorGeometry g, String species, String tenon) {
+        lt.duru.braizytojas.model.Outline in = lt.duru.braizytojas.views.LeafFrame.inner(s, g);
+        if (in == null) return;
+        List<lt.duru.braizytojas.model.InnerBoard> bs = s.innerBoards();
+        List<double[][]> es = lt.duru.braizytojas.views.LeafFrame.innerEdges(s, g);
+        List<double[]> bands = new ArrayList<>();
+        double t2 = 2 * s.get(Param.TENON);
+        for (int i = 0; i < bs.size(); i++) {
+            if (bs.get(i).vertical() || es.get(i) == null) continue;
+            double[][] e = es.get(i);
+            double len = Math.min(e[0][2] - e[0][0], e[1][2] - e[1][0]);
+            add(items, "Varčios vidinis skersinis", 1, Math.round(len + t2), bs.get(i).width(), g.leafT(), species, tenon,
+                    Kind.LEAF_PART);
+            bands.add(new double[] {e[0][1], e[1][1]});
+        }
+        for (int i = 0; i < bs.size(); i++) {
+            if (!bs.get(i).vertical() || es.get(i) == null) continue;
+            double[][] e = es.get(i);
+            double lo = Math.max(e[0][1], e[1][1]), hi = Math.min(e[0][3], e[1][3]);
+            for (double[] part : lt.duru.braizytojas.views.LeafFrame.minus(lo, hi, bands)) {
+                add(items, "Varčios vidinė statinė lenta", 1, Math.round(part[1] - part[0] + t2), bs.get(i).width(), g.leafT(),
+                        species, tenon, Kind.LEAF_PART);
+            }
+        }
     }
 
     /** Apvadai abiejose pusėse; vienodos pusės sujungiamos į vieną eilutę. */

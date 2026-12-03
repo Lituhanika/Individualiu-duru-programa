@@ -30,6 +30,7 @@ public enum Param {
     STILE_W(Group.VARCIA, "Rėmo statramsčio plotis", 120, 60, 250, 1),
     TOP_RAIL(Group.VARCIA, "Viršutinio skersinio plotis", 150, 60, 400, 1),
     MID_RAIL(Group.VARCIA, "Vidurinio skersinio plotis", 120, 60, 300, 1),
+    BOARD_BEVEL(Group.VARCIA, "Lentų nuožulnumo plotis prie užpildo (0 – be)", 30, 0, 80, 1),
     BOTTOM_RAIL(Group.VARCIA, "Apatinio skersinio plotis", 200, 60, 600, 1),
     MID_RAIL_Y(Group.VARCIA, "Vidurinio skersinio centras nuo grindų (0 – rankenos aukštyje)", 0, 0, 2500, 1),
 

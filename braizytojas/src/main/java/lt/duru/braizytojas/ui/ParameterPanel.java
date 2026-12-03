@@ -36,7 +36,6 @@ import lt.duru.braizytojas.model.Options.HandleType;
 import lt.duru.braizytojas.model.Options.HingeSide;
 import lt.duru.braizytojas.model.Options.HingeType;
 import lt.duru.braizytojas.model.Options.LockType;
-import lt.duru.braizytojas.model.Options.Swing;
 import lt.duru.braizytojas.model.Param;
 import lt.duru.braizytojas.model.Param.Group;
 import lt.duru.braizytojas.util.Fmt;
@@ -58,7 +57,6 @@ final class ParameterPanel extends JPanel {
     private final Map<Info, javax.swing.JTextArea> texts = new EnumMap<>(Info.class);
     private final JComboBox<Construction> construction = new JComboBox<>(Construction.values());
     private final JComboBox<HingeSide> hinge = new JComboBox<>(HingeSide.values());
-    private final JComboBox<Swing> swing = new JComboBox<>(Swing.values());
     private final JComboBox<Architraves> architraves = new JComboBox<>(Architraves.values());
     private final JComboBox<HingeType> hingeType = new JComboBox<>(HingeType.values());
     private final JComboBox<HandleType> handleType = new JComboBox<>(HandleType.values());
@@ -88,7 +86,6 @@ final class ParameterPanel extends JPanel {
                 row = combo(sec, row, "Konstrukcija", construction, v -> spec().setConstruction(v));
                 row = combo(sec, row, "Varčios kraštas", leafType, v -> spec().setLeafType(v));
                 row = combo(sec, row, "Vyrių pusė", hinge, v -> spec().setHingeSide(v));
-                row = combo(sec, row, "Varstymas", swing, v -> spec().setSwing(v));
             }
             if (g == Group.APVADAI) {
                 row = combo(sec, row, "Apvadai", architraves, v -> spec().setArchitraves(v));
@@ -127,7 +124,6 @@ final class ParameterPanel extends JPanel {
             texts.forEach((i, t) -> t.setText(s.info(i)));
             construction.setSelectedItem(s.construction());
             hinge.setSelectedItem(s.hingeSide());
-            swing.setSelectedItem(s.swing());
             architraves.setSelectedItem(s.architraves());
             hingeType.setSelectedItem(s.hingeType());
             handleType.setSelectedItem(s.handleType());

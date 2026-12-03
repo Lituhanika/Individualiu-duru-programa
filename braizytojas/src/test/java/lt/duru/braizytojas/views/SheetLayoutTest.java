@@ -18,7 +18,6 @@ import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Options.Architraves;
 import lt.duru.braizytojas.model.Options.Construction;
 import lt.duru.braizytojas.model.Options.HingeSide;
-import lt.duru.braizytojas.model.Options.Swing;
 import lt.duru.braizytojas.model.Param;
 
 class SheetLayoutTest {
@@ -36,10 +35,7 @@ class SheetLayoutTest {
     static Stream<Arguments> variantai() {
         return Stream.of(
                 Arguments.of("numatytasis", (Consumer<DoorSpec>) s -> { }),
-                Arguments.of("dešininės, atvirkštinis", (Consumer<DoorSpec>) s -> {
-                    s.setHingeSide(HingeSide.DESININES);
-                    s.setSwing(Swing.ATVIRKSTINIS);
-                }),
+                Arguments.of("dešininės", (Consumer<DoorSpec>) s -> s.setHingeSide(HingeSide.DESININES)),
                 Arguments.of("įstiklintos, be apvadų", (Consumer<DoorSpec>) s -> {
                     s.setConstruction(Construction.ISTIKLINTA);
                     s.setArchitraves(Architraves.NONE);
@@ -52,7 +48,6 @@ class SheetLayoutTest {
                 Arguments.of("stora siena, apvadai vienoje pusėje", (Consumer<DoorSpec>) s -> {
                     s.set(Param.WALL, 300);
                     s.setArchitraves(Architraves.ONE);
-                    s.setSwing(Swing.ATVIRKSTINIS);
                 }),
                 Arguments.of("mažiausios durys", (Consumer<DoorSpec>) s -> {
                     s.set(Param.OPENING_W, 500);

@@ -14,7 +14,6 @@ import lt.duru.braizytojas.model.Options.HandleType;
 import lt.duru.braizytojas.model.Options.HingeSide;
 import lt.duru.braizytojas.model.Options.HingeType;
 import lt.duru.braizytojas.model.Options.LockType;
-import lt.duru.braizytojas.model.Options.Swing;
 
 /** Vieno durų projekto duomenys: techniniai parametrai, pasirinkimai ir spaudo informacija. */
 public final class DoorSpec {
@@ -22,7 +21,6 @@ public final class DoorSpec {
     private final EnumMap<Info, String> info = new EnumMap<>(Info.class);
     private Construction construction = Construction.REMINE;
     private HingeSide hingeSide = HingeSide.KAIRINES;
-    private Swing swing = Swing.STANDARTINIS;
     private Architraves architraves = Architraves.BOTH;
     private HingeType hingeType = HingeType.ISUKAMI;
     private HandleType handleType = HandleType.ROZETE;
@@ -39,8 +37,10 @@ public final class DoorSpec {
     private Outline contour;
     /** Laisvo dizaino varčia su karkaso lentomis (statramsčiai, viršutinis ir apatinis skersiniai). */
     private boolean designFrame;
-    /** Laisvo dizaino karkase – vidurinis skersinis (išimama lenta). */
-    private boolean designMidRail;
+    /** Laisvo dizaino karkaso vidinės lentos (horizontalios ir vertikalios, išimamos). */
+    private final List<InnerBoard> innerBoards = new ArrayList<>();
+    /** Kraštinės lentos be nuožulnumo prie užpildo. */
+    private final java.util.EnumSet<FrameBoard> flatBoards = java.util.EnumSet.noneOf(FrameBoard.class);
 
     /** Naujas projektas su numatytosiomis reikšmėmis. */
     public DoorSpec() {
@@ -130,14 +130,6 @@ public final class DoorSpec {
 
     public void setHingeSide(HingeSide h) {
         hingeSide = h;
-    }
-
-    public Swing swing() {
-        return swing;
-    }
-
-    public void setSwing(Swing s) {
-        swing = s;
     }
 
     public Architraves architraves() {
@@ -243,7 +235,6 @@ public final class DoorSpec {
         return switch (construction) {
             case ISTIKLINTA -> true;
             case REMINE -> panelCount() > 1;
-            case DIZAINAS -> designFrame && designMidRail;
             default -> false;
         };
     }
@@ -257,13 +248,34 @@ public final class DoorSpec {
         designFrame = b;
     }
 
-    /** Ar laisvo dizaino karkase yra vidurinis skersinis. */
-    public boolean designMidRail() {
-        return designMidRail;
+    /** Laisvo dizaino karkaso vidinės lentos. */
+    public List<InnerBoard> innerBoards() {
+        return Collections.unmodifiableList(innerBoards);
     }
 
-    public void setDesignMidRail(boolean b) {
-        designMidRail = b;
+    public void setInnerBoards(List<InnerBoard> b) {
+        innerBoards.clear();
+        innerBoards.addAll(b);
+    }
+
+    /** Ar kraštinė lenta su nuožulnumu prie užpildo. */
+    public boolean boardBevel(FrameBoard b) {
+        return !flatBoards.contains(b);
+    }
+
+    public void setBoardBevel(FrameBoard b, boolean bevel) {
+        if (bevel) flatBoards.remove(b);
+        else flatBoards.add(b);
+    }
+
+    /** Kraštinės lentos be nuožulnumo. */
+    public java.util.Set<FrameBoard> flatBoards() {
+        return java.util.Collections.unmodifiableSet(flatBoards);
+    }
+
+    public void setFlatBoards(java.util.Collection<FrameBoard> b) {
+        flatBoards.clear();
+        flatBoards.addAll(b);
     }
 
     public int panelCount() {
@@ -280,7 +292,6 @@ public final class DoorSpec {
         c.info.putAll(info);
         c.construction = construction;
         c.hingeSide = hingeSide;
-        c.swing = swing;
         c.architraves = architraves;
         c.hingeType = hingeType;
         c.handleType = handleType;
@@ -292,7 +303,8 @@ public final class DoorSpec {
         c.variants.addAll(variants);
         c.contour = contour;
         c.designFrame = designFrame;
-        c.designMidRail = designMidRail;
+        c.innerBoards.addAll(innerBoards);
+        c.flatBoards.addAll(flatBoards);
         c.hingeHeights.addAll(hingeHeights);
         return c;
     }
@@ -301,11 +313,11 @@ public final class DoorSpec {
     public boolean equals(Object o) {
         if (!(o instanceof DoorSpec d)) return false;
         return values.equals(d.values) && info.equals(d.info) && construction == d.construction
-                && hingeSide == d.hingeSide && swing == d.swing && architraves == d.architraves
+                && hingeSide == d.hingeSide && architraves == d.architraves
                 && hingeType == d.hingeType && handleType == d.handleType && lockType == d.lockType
                 && leafType == d.leafType && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
                 && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
-                && variants.equals(d.variants) && designFrame == d.designFrame && designMidRail == d.designMidRail;
+                && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards);
     }
 
     @Override

@@ -21,6 +21,7 @@ import lt.duru.braizytojas.model.DesignElement.Kind;
 import lt.duru.braizytojas.model.DesignElement.Shape;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.InnerBoard;
 import lt.duru.braizytojas.model.Options.Construction;
 import lt.duru.braizytojas.model.Outline;
 import lt.duru.braizytojas.model.Param;
@@ -50,11 +51,12 @@ class FrameBoardsTest {
         List<double[]> lines = LeafFrame.boards(s, g);
         assertEquals(6, lines.size());
         double[][] e = LeafFrame.edges(s, g);
-        for (int i = 0; i < 6; i++) assertNotNull(e[i], "kraštas " + i);
+        for (int i = 0; i < 4; i++) assertNotNull(e[i], "kraštas " + i);
+        assertEquals(1, LeafFrame.innerEdges(s, g).size());
         // Vienas filingas – be vidurinės lentos
         s.set(Param.PANEL_COUNT, 1);
         assertEquals(4, LeafFrame.boards(s, g).size());
-        assertNull(LeafFrame.edges(s, DoorGeometry.of(s))[4]);
+        assertTrue(LeafFrame.innerEdges(s, DoorGeometry.of(s)).isEmpty());
     }
 
     @Test
@@ -95,20 +97,78 @@ class FrameBoardsTest {
         assertFalse(has(items, "Varčia (plokštė)"));
         // Elementas prie pat varčios krašto – ne klaida
         assertFalse(Validator.hasErrors(Validator.validate(s)), Validator.validate(s).toString());
-        // Vidurinė lenta
-        s.setDesignMidRail(true);
-        assertTrue(has(CutList.build(s), "Varčios vidurys"));
+        // Vidinė horizontali lenta
+        s.setInnerBoards(List.of(new InnerBoard(false, 1000, 100)));
+        assertTrue(has(CutList.build(s), "Varčios vidinis skersinis"));
         assertEquals(2, LeafFrame.boards(s, g).stream().filter(l -> Math.abs(l[1] - l[3]) < 1e-9).count());
         // Įrašoma projekte
         Path f = dir.resolve("k.durys");
         ProjectFile.save(s, f);
         DoorSpec back = ProjectFile.load(f).spec();
-        assertTrue(back.designFrame() && back.designMidRail());
+        assertTrue(back.designFrame());
+        assertEquals(s.innerBoards(), back.innerBoards());
         assertEquals(s, back);
         // Be karkaso – plokštė
         s.setDesignFrame(false);
         assertTrue(has(CutList.build(s), "Varčia (plokštė)"));
         assertNull(LeafFrame.inner(s, g));
+    }
+
+    @Test
+    void keliosVidinesLentosIrNusileidimas() {
+        DoorSpec s = new DoorSpec();
+        s.setConstruction(Construction.DIZAINAS);
+        s.setDesignFrame(true);
+        // Dvi horizontalios ir viena vertikali lenta per visą aukštį
+        s.setInnerBoards(List.of(new InnerBoard(false, 800, 100), new InnerBoard(false, 1500, 100),
+                new InnerBoard(true, 417, 80)));
+        DoorGeometry g = DoorGeometry.of(s);
+        // Laukai: 3 aukštai × 2 pusės
+        assertEquals(6, LeafFrame.cells(s, g).size());
+        List<Item> items = CutList.build(s);
+        assertEquals(2, items.stream().filter(i -> i.name().equals("Varčios vidinis skersinis")).count());
+        // Vertikali lenta padalinta horizontaliųjų į 3 dalis
+        List<Item> parts = items.stream().filter(i -> i.name().equals("Varčios vidinė statinė lenta")).toList();
+        assertEquals(3, parts.size());
+        double tenon = 2 * s.get(Param.TENON);
+        double inside = g.leafTop() - s.get(Param.TOP_RAIL) - (g.leafBottom() + s.get(Param.BOTTOM_RAIL)) - 200;
+        assertEquals(inside + 3 * tenon, parts.stream().mapToDouble(Item::length).sum(), 1.5);
+        // Nusileidimas: kiekviename stačiakampiame lauke 4 juostos kraštinės + 4 kampų linijos
+        assertEquals(6 * 8, LeafFrame.bevel(s, g).size());
+        s.set(Param.BOARD_BEVEL, 0);
+        assertTrue(LeafFrame.bevel(s, g).isEmpty());
+        // Rėminė varčia: du filingai – du laukai su nusileidimu
+        DoorSpec r = new DoorSpec();
+        assertEquals(2, LeafFrame.cells(r, DoorGeometry.of(r)).size());
+        assertEquals(16, LeafFrame.bevel(r, DoorGeometry.of(r)).size());
+    }
+
+    @Test
+    void nuozulnumasAtskiromsLentoms() throws Exception {
+        DoorSpec s = new DoorSpec();
+        s.setConstruction(Construction.DIZAINAS);
+        s.setDesignFrame(true);
+        DoorGeometry g = DoorGeometry.of(s);
+        // Vienas stačiakampis laukas: 4 juostos + 4 kampai
+        assertEquals(8, LeafFrame.bevel(s, g).size());
+        // Statramsčiai be nuožulnumo – lieka viršaus ir apačios juostos, be kampų linijų
+        s.setBoardBevel(lt.duru.braizytojas.model.FrameBoard.STILES, false);
+        List<double[]> l = LeafFrame.bevel(s, g);
+        assertEquals(2, l.size());
+        for (double[] q : l) assertEquals(q[1], q[3], 1e-6); // tik horizontalios
+        // Vidinė lenta be nuožulnumo: prie jos juostos nėra
+        s.setBoardBevel(lt.duru.braizytojas.model.FrameBoard.STILES, true);
+        s.setInnerBoards(List.of(new InnerBoard(false, 1000, 100, false)));
+        // 2 laukai: kiekviename 3 juostos (be lentos pusės) + 2 kampai
+        assertEquals(10, LeafFrame.bevel(s, g).size());
+        // Įrašoma projekte
+        s.setBoardBevel(lt.duru.braizytojas.model.FrameBoard.TOP, false);
+        Path f = dir.resolve("n.durys");
+        ProjectFile.save(s, f);
+        DoorSpec back = ProjectFile.load(f).spec();
+        assertEquals(s.flatBoards(), back.flatBoards());
+        assertFalse(back.innerBoards().get(0).bevel());
+        assertEquals(s, back);
     }
 
     @Test

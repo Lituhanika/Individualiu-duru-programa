@@ -21,7 +21,6 @@ import lt.duru.braizytojas.model.Options.HingeSide;
 import lt.duru.braizytojas.model.Options.HingeType;
 import lt.duru.braizytojas.model.Options.LeafType;
 import lt.duru.braizytojas.model.Options.LockType;
-import lt.duru.braizytojas.model.Options.Swing;
 import lt.duru.braizytojas.model.Order;
 import lt.duru.braizytojas.model.Order.Position;
 import lt.duru.braizytojas.model.Order.Rate;
@@ -177,7 +176,6 @@ public final class ProjectFile {
         for (Info i : Info.values()) p.setProperty(prefix + i.key(), s.info(i));
         p.setProperty(prefix + "construction", s.construction().name());
         p.setProperty(prefix + "hinge_side", s.hingeSide().name());
-        p.setProperty(prefix + "swing", s.swing().name());
         p.setProperty(prefix + "architraves", s.architraves().name());
         p.setProperty(prefix + "hinge_type", s.hingeType().name());
         p.setProperty(prefix + "handle_type", s.handleType().name());
@@ -190,7 +188,14 @@ public final class ProjectFile {
             p.setProperty(prefix + "design." + (i + 1), s.design().get(i).encode());
         }
         if (s.contour() != null) p.setProperty(prefix + "contour", s.contour().encode());
-        if (s.designFrame()) p.setProperty(prefix + "design_frame", s.designMidRail() ? "su_viduriniu" : "taip");
+        if (s.designFrame()) p.setProperty(prefix + "design_frame", "taip");
+        if (!s.flatBoards().isEmpty()) {
+            p.setProperty(prefix + "flat_boards", String.join(",", s.flatBoards().stream().map(Enum::name).toList()));
+        }
+        if (!s.innerBoards().isEmpty()) {
+            p.setProperty(prefix + "inner_boards", String.join(";", s.innerBoards().stream()
+                    .map(lt.duru.braizytojas.model.InnerBoard::encode).toList()));
+        }
         if (!s.variants().isEmpty()) {
             p.setProperty(prefix + "variant.count", String.valueOf(s.variants().size()));
             for (int i = 0; i < s.variants().size(); i++) {
@@ -230,7 +235,6 @@ public final class ProjectFile {
         }
         s.setConstruction(parse(Construction.class, p.getProperty(prefix + "construction"), s.construction(), warnings));
         s.setHingeSide(parse(HingeSide.class, p.getProperty(prefix + "hinge_side"), s.hingeSide(), warnings));
-        s.setSwing(parse(Swing.class, p.getProperty(prefix + "swing"), s.swing(), warnings));
         s.setArchitraves(parse(Architraves.class, p.getProperty(prefix + "architraves"), s.architraves(), warnings));
         s.setHingeType(parse(HingeType.class, p.getProperty(prefix + "hinge_type"), s.hingeType(), warnings));
         s.setHandleType(parse(HandleType.class, p.getProperty(prefix + "handle_type"), s.handleType(), warnings));
@@ -247,7 +251,31 @@ public final class ProjectFile {
         }
         String df = p.getProperty(prefix + "design_frame");
         s.setDesignFrame(df != null && !df.isBlank());
-        s.setDesignMidRail("su_viduriniu".equals(df == null ? null : df.trim()));
+        List<lt.duru.braizytojas.model.InnerBoard> inner = new ArrayList<>();
+        String ib = p.getProperty(prefix + "inner_boards");
+        if (ib != null && !ib.isBlank()) {
+            for (String part : ib.split(";")) {
+                try {
+                    inner.add(lt.duru.braizytojas.model.InnerBoard.decode(part));
+                } catch (RuntimeException e) {
+                    warnings.add("Vidinė lenta: neteisingas įrašas „" + part + "“.");
+                }
+            }
+        }
+        boolean oldMid = "su_viduriniu".equals(df == null ? null : df.trim()); // ankstesnė versija – vienas vidurinis
+        s.setInnerBoards(inner);
+        String fb = p.getProperty(prefix + "flat_boards");
+        if (fb != null && !fb.isBlank()) {
+            List<lt.duru.braizytojas.model.FrameBoard> flat = new ArrayList<>();
+            for (String part : fb.split(",")) {
+                try {
+                    flat.add(lt.duru.braizytojas.model.FrameBoard.valueOf(part.trim()));
+                } catch (IllegalArgumentException e) {
+                    warnings.add("Lenta be nuožulnumo: nežinomas įrašas „" + part + "“.");
+                }
+            }
+            s.setFlatBoards(flat);
+        }
         s.setJointA(parse(ArchJoint.class, p.getProperty(prefix + "joint_a"), s.jointA(), warnings));
         s.setJointB(parse(ArchJoint.class, p.getProperty(prefix + "joint_b"), s.jointB(), warnings));
         int n = (int) number(p.getProperty(prefix + "design.count", "0"), 0, "Dizaino elementų skaičius", warnings);
@@ -303,6 +331,11 @@ public final class ProjectFile {
             } catch (RuntimeException e) {
                 warnings.add("Durų kontūras: neteisingas įrašas, naudojama stačiakampė forma.");
             }
+        }
+        if (oldMid && s.innerBoards().isEmpty()) {
+            s.setInnerBoards(List.of(new lt.duru.braizytojas.model.InnerBoard(false,
+                    lt.duru.braizytojas.model.DoorGeometry.midRailY(s, lt.duru.braizytojas.model.DoorGeometry.of(s).handleY()),
+                    s.get(Param.MID_RAIL))));
         }
         return s;
     }

@@ -140,9 +140,7 @@ public final class SheetLayout {
         n.add("Matmenys nurodyti milimetrais.");
         n.add("Tarpai tarp varčios ir staktos: šonuose " + Fmt.mm(g.gapSide()) + ", viršuje " + Fmt.mm(g.gapTop())
                 + ", iki grindų " + Fmt.mm(g.gapFloor()) + " mm.");
-        n.add("Varstymo trikampio viršūnė rodo rankenos pusę, pagrindas – vyrių pusę; " + (g.reverse()
-                ? "brūkšninės linijos – durys atsidaro nuo žiūrovo."
-                : "ištisinės linijos – durys atsidaro į žiūrovo pusę."));
+        n.add("Varstymo trikampio viršūnė rodo rankenos pusę, pagrindas – vyrių pusę.");
         n.add("Laisvas praėjimo plotis atidarius varčią 90°: " + Fmt.mm(g.clearWidth()) + " mm.");
         n.add("Varčia: " + s.construction().label.toLowerCase() + (s.freeDesign() && s.designFrame() ? " su karkaso lentomis" : "")
                 + ", apdaila – " + s.info(Info.FINISH) + ".");

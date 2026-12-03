@@ -5,7 +5,6 @@ import java.util.List;
 
 import lt.duru.braizytojas.model.Options.Construction;
 import lt.duru.braizytojas.model.Options.HingeSide;
-import lt.duru.braizytojas.model.Options.Swing;
 
 /**
  * Iš specifikacijos apskaičiuoti durų matmenys (mm).
@@ -128,7 +127,7 @@ public record DoorGeometry(
         double leafApex = leafOut.bounds()[3];
 
         boolean hingeLeft = s.hingeSide() == HingeSide.KAIRINES;
-        boolean reverse = s.swing() == Swing.ATVIRKSTINIS;
+        boolean reverse = false; // varstymas visada standartinis
 
         // Vyrių centrai: viršutinis ir apatinis pagal atstumus nuo varčios kraštų, kiti – tolygiai tarp jų.
         int n = s.hingeCount();

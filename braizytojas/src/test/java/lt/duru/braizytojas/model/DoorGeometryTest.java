@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import lt.duru.braizytojas.model.Options.Construction;
 import lt.duru.braizytojas.model.Options.HingeSide;
-import lt.duru.braizytojas.model.Options.Swing;
 
 class DoorGeometryTest {
 
@@ -99,13 +98,10 @@ class DoorGeometryTest {
         assertEquals(40, std.stopFrontY());
         assertEquals(33, std.pivotX());
 
-        s.setSwing(Swing.ATVIRKSTINIS);
         s.setHingeSide(HingeSide.DESININES);
-        DoorGeometry rev = DoorGeometry.of(s);
-        assertEquals(80, rev.leafFrontY());
-        assertEquals(0, rev.stopFrontY()); // išlaida staktoje – nuo priekio iki varčios
-        assertEquals(120, rev.pivotY());
-        assertEquals(837, rev.pivotX());
-        assertEquals(33 + 60, rev.handleX());
+        DoorGeometry right = DoorGeometry.of(s);
+        assertEquals(0, right.leafFrontY());
+        assertEquals(837, right.pivotX());
+        assertEquals(33 + 60, right.handleX());
     }
 }

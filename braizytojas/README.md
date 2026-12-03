@@ -189,7 +189,13 @@ Paprasta apvali arka tebėra parametras „Arkos pakilimas“ (grupė „Anga“
 
 Elementai braižomi pasirinkus jį viršutinėje juostoje ir tempiant pele ant varčios arba dešiniu spustelėjimu ant varčios („Pridėti čia“). Nubraižius elementą konstrukcija automatiškai tampa „Laisvas dizainas“.
 
-**Karkaso lentos.** Rėminės ar įstiklintos varčios lentos (statramsčiai, viršutinis ir apatinis skersiniai) lieka ir įdėjus stiklą, filingą ar kitą elementą, ir pakeitus kontūrą – jos visada seka varčios kraštą (lenktas ar nuožulnus viršus – lenktas viršutinis skersinis). Vidurinę lentą galima išimti dešiniu spustelėjimu ant jos („Išimti vidurinę lentą“) ir vėl įdėti dešiniu spustelėjimu ant varčios („Įdėti vidurinę lentą“). Aklinai ar plokštinei varčiai lentas galima pridėti meniu „Pridėti karkaso lentas“. Varčia su lentomis detalių sąraše išskaidoma į statramsčius ir skersinius.
+**Karkaso lentos.** Rėminės ar įstiklintos varčios lentos (statramsčiai, viršutinis ir apatinis skersiniai) lieka ir įdėjus stiklą, filingą ar kitą elementą, ir pakeitus kontūrą – jos visada seka varčios kraštą (lenktas ar nuožulnus viršus – lenktas viršutinis skersinis). Aklinai ar plokštinei varčiai lentas galima pridėti meniu „Pridėti karkaso lentas“.
+
+- **Vidinės lentos.** Dešiniu spustelėjimu ant varčios – „Įdėti horizontalią lentą čia“ arba „Įdėti vertikalią lentą čia“; lentų galima dėti kiek reikia. Lentą galima tempti visą (perkeliama) arba už krašto (keičiamas plotis, kitas kraštas lieka vietoje), o jos plotį ir padėtį – įvesti spustelėjus skaičių. Dešiniu spustelėjimu ant lentos – „Išimti šią lentą“. Horizontalios lentos ištisinės tarp statramsčių, vertikalios – dalijamos ties horizontaliomis. Rėminės ar įstiklintos varčios vidurinis skersinis tampa pirmąja vidine lenta.
+- **Lentų išdėstymas** (dešiniu spustelėjimu ant lentos ar varčios): „Centruoti šią lentą“ – tarp kaimyninių lentų ar kraštinių; „Centruoti vertikalias / horizontalias lentas kartu“ – visa grupė į lauko vidurį, tarpai tarp lentų nekinta; „… vienodais tarpais“ – visi laukai tarp tos krypties lentų vienodo pločio.
+- **Nuožulnumas (nusileidimas).** Prie lentų, kurios su nuožulnumu, aplink laukus braižoma profilio juosta su įstrižomis kampų linijomis. Kiekvienai lentai atskirai – dešiniu spustelėjimu ant jos varnelė „Su nuožulnumu prie užpildo“ (statramsčiams, viršutiniam ir apatiniam skersiniui ir kiekvienai vidinei lentai). Plotis bendras: „Nuožulnumo plotis…“, „Durų dalys → Varčia“ arba parametrų formoje (0 – be nuožulnumo, numatyta 30 mm).
+- **Lauko užpildymas.** Dešiniu spustelėjimu lauke tarp lentų – „Užpildyti šį lauką (tikslus dydis)“: stiklo paketas, stiklas arba filingas tiksliai lauko dydžio (stačiakampis, po arka – forma „su arka“, kitur – laisva forma). Detalių sąraše jo matmenys – su įleidimu į griovelį iš abiejų pusių. Perkėlus lentą ar pakeitus jos plotį, užpildai persitvarko pagal naujus laukus (išėmus lentą tarp dviejų užpildų – lieka vienas per visą lauką).
+- Varčia su lentomis detalių sąraše išskaidoma į statramsčius, skersinius, vidinius skersinius ir vidinių statinių lentų dalis (su spygliais).
 
 | Elementas | Formos |
 | --- | --- |
@@ -239,7 +245,7 @@ Skydelyje „Išdėstymas“ ir dešinio spustelėjimo meniu „Lygiuoti“ keli
 
 - anga ir siena;
 - stakta;
-- varčia – tipas, vyrių pusė, atsidarymas, storis, tarpai;
+- varčia – tipas, vyrių pusė, storis, tarpai;
 - apvadai;
 - furnitūra – vyriai, rankena, spyna.
 
@@ -349,7 +355,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-127 JUnit testai tikrina:
+129 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -360,7 +366,7 @@ mvnw.cmd test
 - projekto failo įrašymą ir įkėlimą;
 - laisvo dizaino elementus (taip pat juostas, profilius, įdėklus, rankenas ir laisvą formą), jų taisykles, detalių sąrašą, kainą ir DXF frezavimui;
 - dizaino variantų įrašymą projekte ir SVG eksportą;
-- karkaso lentas pagal varčios kontūrą, vidurinės lentos išėmimą ir senų failų angą be montavimo tarpo;
+- karkaso lentas pagal varčios kontūrą, vidines horizontalias ir vertikalias lentas, nusileidimą ir senų failų angą be montavimo tarpo;
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
 - kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.
