@@ -16,6 +16,14 @@ import lt.duru.braizytojas.model.Param;
 
 class CutListTest {
 
+    /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
+    static DoorSpec std() {
+        DoorSpec s = new DoorSpec();
+        s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
+        s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
+        return s;
+    }
+
     private static Item find(List<Item> items, String name) {
         return items.stream().filter(i -> i.name().equals(name)).findFirst()
                 .orElseThrow(() -> new AssertionError("Nėra pozicijos: " + name));
@@ -23,7 +31,7 @@ class CutListTest {
 
     @Test
     void staktosDaliuIlgiai() {
-        List<Item> items = CutList.build(new DoorSpec());
+        List<Item> items = CutList.build(std());
         assertEquals(18, items.size());
         // Viršus per visą staktos plotį, šonai įleidžiami į jį 12 mm: 2065 − 30 + 12
         Item side = find(items, "Staktos šonas (vyrių pusė)");
@@ -38,7 +46,7 @@ class CutListTest {
 
     @Test
     void varciaIrFilingai() {
-        List<Item> items = CutList.build(new DoorSpec());
+        List<Item> items = CutList.build(std());
         Item leaf = find(items, "Varčia");
         assertEquals(2024, leaf.length());
         assertEquals(804, leaf.width());
@@ -49,7 +57,7 @@ class CutListTest {
 
     @Test
     void apvadaiPjaunami45Kampu() {
-        List<Item> items = CutList.build(new DoorSpec());
+        List<Item> items = CutList.build(std());
         Item v = find(items, "Apvadas vertikalus");
         assertEquals(4, v.qty());
         assertEquals(2065 - 30 + 5 + 70, v.length());
@@ -60,7 +68,7 @@ class CutListTest {
 
     @Test
     void furnituraPagalSpynosTipa() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         List<Item> pz = CutList.build(s);
         assertEquals(1, find(pz, "Cilindras (įdėklas) 30/30").qty());
         find(pz, "Sklendės plokštelė (staktoje)");
@@ -76,7 +84,7 @@ class CutListTest {
 
     @Test
     void remineVarciaIsskaidomaIRuosinius() {
-        List<Item> items = CutList.build(new DoorSpec());
+        List<Item> items = CutList.build(std());
         Item stile = find(items, "Varčios šonas");
         assertEquals(2, stile.qty());
         assertEquals(2024 + 5, stile.length());
@@ -89,7 +97,7 @@ class CutListTest {
 
     @Test
     void apvadai90LaipsniuIrSkirtingosJuostos() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.setJointA(lt.duru.braizytojas.model.Options.ArchJoint.BUTT_90);
         s.set(Param.ARCH_REVEAL_B, 15);
         List<Item> items = CutList.build(s);
@@ -109,7 +117,7 @@ class CutListTest {
 
     @Test
     void beApvaduIrSuStiklu() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.setArchitraves(Architraves.NONE);
         s.setConstruction(Construction.ISTIKLINTA);
         s.set(Param.HINGE_COUNT, 3);

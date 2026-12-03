@@ -25,7 +25,7 @@ final class Icons {
         UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
         PANEL, PANEL_ARCH, GLASS, GLASS_ARCH, GLASS_CIRCLE, GROOVE_LINE, GROOVE_RECT, GROOVE_CIRCLE,
         COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP,
-        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE
+        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE, VARIANTS
     }
 
     private static final Color INK = new Color(0x37474F);
@@ -354,6 +354,12 @@ final class Icons {
                         fillDraw(g, new Rectangle2D.Double(16.5, 14.7, 2, 1.8), new Color(0x9E9E9E), ink);
                     }
                 }
+            }
+            case VARIANTS -> {
+                fillDraw(g, new Rectangle2D.Double(3, 3, 11, 16), LEAF, ink);
+                fillDraw(g, new Rectangle2D.Double(5, 6, 7, 5), GLASS_C, ink);
+                fillDraw(g, new Rectangle2D.Double(10, 6, 11, 16), LEAF, ink);
+                fillDraw(g, new RoundRectangle2D.Double(12.5, 9, 6, 10, 2, 2), PANEL_C, ink);
             }
             case MORE -> {
                 fillDraw(g, new Rectangle2D.Double(3, 3, 8, 8), PANEL_C, ink);

@@ -101,9 +101,9 @@ Atitiktį tikrina testas `SampleOrderTest`. Failo formatas leidžia bendrus viso
 
 **1 lapas (A3, gulsčias) – gamybos brėžinys**
 
-- **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Rėminės varčios karkaso lentos matomos: statramsčiai per visą varčios aukštį, skersiniai tarp jų, filingai su profiliu (vidinis laukas ir įstrižos kampų linijos). Tos pačios lentos rodomos užsakymo lapo ir pasiūlymo eskizuose, furnitūros lape ir braižymo lange. Nematomos briaunos braižomos brūkšnine linija.
+- **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Rėminės varčios karkaso lentos matomos: statramsčiai per visą varčios aukštį, skersiniai tarp jų (arkinės ar laisvo kontūro varčios viršutinis skersinis seka kontūrą), filingai su profiliu (vidinis laukas ir įstrižos kampų linijos). Tos pačios lentos rodomos užsakymo lapo ir pasiūlymo eskizuose, furnitūros lape ir braižymo lange. Nematomos briaunos braižomos brūkšnine linija.
 - **Furnitūra ir žymės.** Pažymėti vyriai, rankena, cilindras ir spynos korpusas, varstymo trikampis ir pjūvio A–A žymė.
-- **Priekinio vaizdo matmenys:** varčia, stakta, anga ir vyrių padėtys.
+- **Priekinio vaizdo matmenys:** varčia, stakta (statoma tiesiai į angą, be montavimo tarpo) ir vyrių padėtys.
 - **Pjūvis A–A.** Projekcijoje sulygiuotas su priekiniu vaizdu. Perpjautos detalės užbrūkšniuotos: siena 45°, mediena 135°. Taip pat rodomas varstymo lankas ir laisvo praėjimo plotis.
 - **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su visais smulkiais matmenimis ir nuorodomis į detales. Lygiai varčiai stakta yra L formos: išlaida išfrezuota pačioje staktoje (nuo varčios iki staktos galo), jos paviršiuje prie varčios – tarpinės griovelis (4×5 mm). Staktos sienos pusėje parodyta montavimo išėma, varčios kampai užapvalinti, o paslėpti vyriai nubraižomi kaip plokštelės staktoje ir varčios krašte. Apačioje – matmuo nuo staktos krašto iki varčios krašto.
 - **Specifikacija, pastabos ir spaudas.** Spaude yra projektas, užsakovas, brėžinio Nr., apdaila, mastelis, lapas, „Braižė“ ir „Tikrino“.
@@ -189,6 +189,8 @@ Paprasta apvali arka tebėra parametras „Arkos pakilimas“ (grupė „Anga“
 
 Elementai braižomi pasirinkus jį viršutinėje juostoje ir tempiant pele ant varčios arba dešiniu spustelėjimu ant varčios („Pridėti čia“). Nubraižius elementą konstrukcija automatiškai tampa „Laisvas dizainas“.
 
+**Karkaso lentos.** Rėminės ar įstiklintos varčios lentos (statramsčiai, viršutinis ir apatinis skersiniai) lieka ir įdėjus stiklą, filingą ar kitą elementą, ir pakeitus kontūrą – jos visada seka varčios kraštą (lenktas ar nuožulnus viršus – lenktas viršutinis skersinis). Vidurinę lentą galima išimti dešiniu spustelėjimu ant jos („Išimti vidurinę lentą“) ir vėl įdėti dešiniu spustelėjimu ant varčios („Įdėti vidurinę lentą“). Aklinai ar plokštinei varčiai lentas galima pridėti meniu „Pridėti karkaso lentas“. Varčia su lentomis detalių sąraše išskaidoma į statramsčius ir skersinius.
+
 | Elementas | Formos |
 | --- | --- |
 | **Filingas** | stačiakampis (su kampų spinduliu), su arka |
@@ -207,7 +209,49 @@ Mygtuke **Daugiau ▾** (ir meniu „Pridėti čia“) yra papildomi elementai:
 
 Laisva forma braižoma spaudžiant taškus ant varčios: dvigubas spustelėjimas arba Enter užbaigia, Backspace atšaukia paskutinį tašką, Esc nutraukia. Pasirinktos laisvos formos kiekvieną tašką galima tempti. Savybių skydelyje bet kurį elementą galima paversti „Laisva forma“, o rūšį pakeisti, pvz., į stiklą. Juostos, profiliai ir rankenos CNC nefrezuojami, todėl į DXF nepatenka.
 
-Elementą galima tempti, keisti jo dydį už kampų ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Pilka zona rodo spynos korpusą; elementai turi likti bent 40 mm nuo varčios krašto (tai tikrina patikra).
+Elementą galima tempti ir tiksliai nustatyti savybių skydelyje (X, Y nuo varčios apatinio kairiojo kampo). Pilka zona rodo spynos korpusą. Elementus galima dėti iki pat varčios krašto – patikra tik tikrina, kad jie neišeitų už varčios.
+
+Pasirinkto elemento rankenėlės:
+
+- **kampų kvadratėliai** keičia dydį;
+- **kraštinių vidurio kvadratėliai** keičia tik plotį arba aukštį, o priešinga pusė lieka vietoje;
+- **apskritimas virš elemento** suka elementą: kampas keičiasi kas 1°, su Shift – kas 15°, prie 0°, 45° ir 90° prisitraukia.
+
+Pasuktą elementą taip pat galima tempti už kampų ir kraštinių – matmenys keičiami jo paties ašyse.
+
+Pasirinkus elementą rodomi atstumai iki varčios kraštų arba iki artimiausių gretimų elementų. Spustelėjus skaičių galima įvesti tikslų atstumą.
+
+**Keli elementai ir grupės**
+
+| Veiksmas | Kaip |
+| --- | --- |
+| Pridėti ar išimti iš pasirinkimo | Shift arba Ctrl + spustelėjimas |
+| Pasirinkti rėmeliu | Tempti pele tuščioje vietoje (pasirenkami visiškai patekę elementai) |
+| Pasirinkti visus | Ctrl+A |
+| Perkelti, pastumti, šalinti kartu | Tempti, rodyklės, Delete |
+| Grupuoti / išgrupuoti | Ctrl+G / Ctrl+Shift+G (spustelėjus vieną grupės narį pasirenkama visa grupė) |
+| Užrakinti / atrakinti | Ctrl+L |
+| Kopijuoti, įklijuoti, dubliuoti | Ctrl+C, Ctrl+V, Ctrl+D (kopijos pastumiamos, grupės gauna naujus numerius) |
+
+Skydelyje „Išdėstymas“ ir dešinio spustelėjimo meniu „Lygiuoti“ keli elementai lygiuojami tarpusavyje (kairė, vidurys, dešinė, apačia, viršus), o vienas – pagal varčią. „Tarpai“ sudaro vienodus tarpus tarp 3 ir daugiau elementų.
+
+**Durų dalys.** Spustelėjus staktą, apvadą ar rankeną (dvigubai – tuščią varčios vietą), arba mygtukais „Durų dalys“ dešinėje, rodomi jų matmenys ir parinktys:
+
+- anga ir siena;
+- stakta;
+- varčia – tipas, vyrių pusė, atsidarymas, storis, tarpai;
+- apvadai;
+- furnitūra – vyriai, rankena, spyna.
+
+Jie susieti su projekto parametrais, todėl pakeitimas iš karto matomas brėžiniuose, detalių sąraše ir kainoje (Ctrl+Z atšaukia).
+
+**Variantai.** Mygtukas „Variantai“:
+
+- išsaugo dabartinį dizainą (kontūrą, konstrukciją ir elementus) kaip variantą;
+- „Palyginti variantus“ parodo juos šalia vienas kito su miniatiūromis;
+- bet kurį variantą galima įkelti (Ctrl+Z grąžina ankstesnį), perrašyti, pervadinti ar pašalinti.
+
+Variantai įrašomi projekto faile.
 
 Kiekvienas elementas savybių skydelyje turi ir papildomas savybes:
 
@@ -287,6 +331,7 @@ Eksportas: *Eksportuoti → PDF – komercinis pasiūlymas*. Iš komandinės eil
 | **PDF** | Visi trys lapai tikru dydžiu (A3 ir A4), vektorinis. Lietuviškoms raidėms įterpiamas sistemos šriftas (Arial arba DejaVu Sans). |
 | **DXF** | Priekinis vaizdas ir pjūvis A–A tikru dydžiu (1:1, mm), AutoCAD R12 formatu. Kiekvienas linijų tipas yra atskirame sluoksnyje: KONTURAS, PLONOS, NEMATOMOS, ASYS, MATMENYS, BRUKSNIUOTE, REMELIS, TEKSTAS. Koduotė – ANSI_1257. |
 | **PNG** | Rodomas lapas (1, 2 arba 3), 200 dpi. |
+| **SVG** | Rodomas lapas kaip vektorinis paveikslas: matmenys milimetrais, linijų storiai ir brūkšniai kaip spausdinant. Atidaromas naršyklėje, tinka maketavimo programoms. |
 | **CSV** | Detalių sąrašas skaičiuoklei: skirtukas „;“, dešimtainis kablelis, UTF-8. |
 | **Spausdinimas** | Visi lapai, kiekvienas savo orientacija. Lapas pritaikomas popieriaus dydžiui; tiksliam masteliui spausdinkite PDF failą 100 % masteliu. |
 
@@ -304,7 +349,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-121 JUnit testas tikrina:
+127 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -314,6 +359,8 @@ mvnw.cmd test
 - ar sutampa visi užsakymo 3536 lapo matmenys ir medžiagų kiekiai;
 - projekto failo įrašymą ir įkėlimą;
 - laisvo dizaino elementus (taip pat juostas, profilius, įdėklus, rankenas ir laisvą formą), jų taisykles, detalių sąrašą, kainą ir DXF frezavimui;
+- dizaino variantų įrašymą projekte ir SVG eksportą;
+- karkaso lentas pagal varčios kontūrą, vidurinės lentos išėmimą ir senų failų angą be montavimo tarpo;
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
 - kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.

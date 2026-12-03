@@ -39,7 +39,6 @@ public final class DetailView {
 
         double p = g.profile();
         double dep = g.depth();
-        double mg = g.mountGap();
         double tier = d.paper(7);
         double aw = s.get(Param.ARCH_W);
         List<double[]> arch = SectionView.architraveRows(s, g);
@@ -50,7 +49,7 @@ public final class DetailView {
         double face = g.reverse() ? dep : 0, sgn = g.reverse() ? -1 : 1;
         boolean backArch = arch.stream().anyMatch(a -> a[0] >= dep);
 
-        // Viršuje: montavimo tarpas, staktos profilis, išlaida.
+        // Viršuje: staktos profilis, išlaida.
         double topY = r[3] + d.paper(2);
         double fy = backArch ? dep + s.get(Param.ARCH_T) : dep;
         d.edit(Param.PROFILE).dimH(0, fy, p, fy, topY + tier, null);

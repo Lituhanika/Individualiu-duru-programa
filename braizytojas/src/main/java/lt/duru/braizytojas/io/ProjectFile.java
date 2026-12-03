@@ -190,6 +190,19 @@ public final class ProjectFile {
             p.setProperty(prefix + "design." + (i + 1), s.design().get(i).encode());
         }
         if (s.contour() != null) p.setProperty(prefix + "contour", s.contour().encode());
+        if (s.designFrame()) p.setProperty(prefix + "design_frame", s.designMidRail() ? "su_viduriniu" : "taip");
+        if (!s.variants().isEmpty()) {
+            p.setProperty(prefix + "variant.count", String.valueOf(s.variants().size()));
+            for (int i = 0; i < s.variants().size(); i++) {
+                lt.duru.braizytojas.model.DesignVariant v = s.variants().get(i);
+                String vp = prefix + "variant." + (i + 1) + ".";
+                p.setProperty(vp + "name", v.name());
+                p.setProperty(vp + "construction", v.construction().name());
+                if (v.contour() != null) p.setProperty(vp + "contour", v.contour().encode());
+                p.setProperty(vp + "design.count", String.valueOf(v.design().size()));
+                for (int k = 0; k < v.design().size(); k++) p.setProperty(vp + "design." + (k + 1), v.design().get(k).encode());
+            }
+        }
         if (!s.hingeHeights().isEmpty()) {
             p.setProperty(prefix + "hinge_heights", String.join(";", s.hingeHeights().stream()
                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f", h).replace(".0", "")).toList()));
@@ -198,6 +211,8 @@ public final class ProjectFile {
 
     private static DoorSpec read(Properties p, String prefix, List<String> warnings) {
         DoorSpec s = new DoorSpec();
+        // Programos įrašytuose senuose failuose anga buvo su montavimo tarpu – stakta lieka tokio pat dydžio, anga sumažinama
+        double mountGap = Math.max(0, number(p.getProperty(prefix + "mount_gap", "0"), 0, "Montavimo tarpas", warnings));
         for (Param param : Param.values()) {
             String v = p.getProperty(prefix + param.key());
             if (v == null) continue;
@@ -226,6 +241,13 @@ public final class ProjectFile {
         } else {
             s.setLeafType(parse(LeafType.class, leafType, s.leafType(), warnings));
         }
+        if (mountGap > 0) {
+            s.set(Param.OPENING_W, s.get(Param.OPENING_W) - 2 * mountGap);
+            s.set(Param.OPENING_H, s.get(Param.OPENING_H) - mountGap);
+        }
+        String df = p.getProperty(prefix + "design_frame");
+        s.setDesignFrame(df != null && !df.isBlank());
+        s.setDesignMidRail("su_viduriniu".equals(df == null ? null : df.trim()));
         s.setJointA(parse(ArchJoint.class, p.getProperty(prefix + "joint_a"), s.jointA(), warnings));
         s.setJointB(parse(ArchJoint.class, p.getProperty(prefix + "joint_b"), s.jointB(), warnings));
         int n = (int) number(p.getProperty(prefix + "design.count", "0"), 0, "Dizaino elementų skaičius", warnings);
@@ -252,10 +274,32 @@ public final class ProjectFile {
             }
             s.setHingeHeights(heights);
         }
+        int nv = (int) number(p.getProperty(prefix + "variant.count", "0"), 0, "Variantų skaičius", warnings);
+        List<lt.duru.braizytojas.model.DesignVariant> variants = new ArrayList<>();
+        for (int i = 1; i <= nv; i++) {
+            String vp = prefix + "variant." + i + ".";
+            try {
+                Construction c = parse(Construction.class, p.getProperty(vp + "construction"), Construction.DIZAINAS, warnings);
+                String vc = p.getProperty(vp + "contour");
+                lt.duru.braizytojas.model.Outline o = vc == null || vc.isBlank() ? null : lt.duru.braizytojas.model.Outline.decode(vc);
+                if (o != null && mountGap > 0) o = o.offset(mountGap, 0);
+                int k = (int) number(p.getProperty(vp + "design.count", "0"), 0, "Varianto elementų skaičius", warnings);
+                List<DesignElement> d = new ArrayList<>();
+                for (int j = 1; j <= k; j++) {
+                    String v = p.getProperty(vp + "design." + j);
+                    if (v != null) d.add(DesignElement.decode(v));
+                }
+                variants.add(new lt.duru.braizytojas.model.DesignVariant(p.getProperty(vp + "name"), c, o, d));
+            } catch (RuntimeException e) {
+                warnings.add("Dizaino variantas " + i + ": neteisingas įrašas, praleistas.");
+            }
+        }
+        s.setVariants(variants);
         String contour = p.getProperty(prefix + "contour");
         if (contour != null && !contour.isBlank()) {
             try {
-                s.setContour(lt.duru.braizytojas.model.Outline.decode(contour));
+                lt.duru.braizytojas.model.Outline o = lt.duru.braizytojas.model.Outline.decode(contour);
+                s.setContour(mountGap > 0 ? o.offset(mountGap, 0) : o);
             } catch (RuntimeException e) {
                 warnings.add("Durų kontūras: neteisingas įrašas, naudojama stačiakampė forma.");
             }

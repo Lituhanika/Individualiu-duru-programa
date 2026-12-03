@@ -110,12 +110,13 @@ public final class CutList {
                 + (s.jambLip() ? ", krašte išpjova staktos falcui " + Fmt.mm(lipW) + "×" + Fmt.mm(lipD + g.gapSide()) + " mm" : "")
                 + (g.custom() ? ", laisvo kontūro (šonuose " + Fmt.mm(g.leafH()) + " mm), pjaunama pagal DXF"
                         : g.arched() ? ", viršus lenktas (šonuose " + Fmt.mm(g.leafH()) + " mm)" : "");
-        boolean framed = s.construction() == Construction.REMINE || s.construction() == Construction.ISTIKLINTA;
-        if (s.freeDesign()) {
+        boolean framed = s.framedLeaf();
+        if (s.freeDesign() && !framed) {
             add(items, "Varčia (plokštė)", 1, g.leafFullH(), g.leafW(), g.leafT(), s.info(Info.SPECIES),
                     leafNote + "; išpjovos ir frezavimas pagal dizainą", Kind.LEAF_PART);
         } else {
-            add(items, "Varčia", 1, g.leafFullH(), g.leafW(), g.leafT(), s.info(Info.FINISH), leafNote,
+            add(items, "Varčia", 1, g.leafFullH(), g.leafW(), g.leafT(), s.info(Info.FINISH),
+                    s.freeDesign() ? leafNote + "; karkasas, užpildai pagal dizainą" : leafNote,
                     framed ? Kind.LEAF : Kind.LEAF_PART);
         }
         if (framed) {
@@ -126,11 +127,12 @@ public final class CutList {
             String tenon = "Su spygliais po " + Fmt.mm(s.get(Param.TENON)) + " mm";
             add(items, "Varčios šonas", 2, stileLen, stile, g.leafT(), species,
                     "Su " + Fmt.mm(s.get(Param.STILE_ALLOW)) + " mm priedu", Kind.LEAF_PART);
-            add(items, g.arched() ? "Varčios viršus (lenktas)" : "Varčios viršus", 1, railLen, s.get(Param.TOP_RAIL)
-                    + (g.arched() ? g.leafApex() - g.leafTop() : 0), g.leafT(), species,
-                    g.arched() ? tenon + "; ruošinio plotis su lanko pakilimu, išpjaunama pagal šabloną" : tenon,
+            boolean shapedTop = g.leafApex() - g.leafTop() > 0.5;
+            add(items, shapedTop ? "Varčios viršus (lenktas)" : "Varčios viršus", 1, railLen, s.get(Param.TOP_RAIL)
+                    + (shapedTop ? g.leafApex() - g.leafTop() : 0), g.leafT(), species,
+                    shapedTop ? tenon + "; ruošinio plotis su viršaus pakilimu, išpjaunama pagal šabloną" : tenon,
                     Kind.LEAF_PART);
-            if (s.construction() == Construction.ISTIKLINTA || s.panelCount() > 1) {
+            if (s.hasMidRail()) {
                 add(items, "Varčios vidurys", 1, railLen, s.get(Param.MID_RAIL), g.leafT(), species, tenon, Kind.LEAF_PART);
             }
             add(items, "Varčios apačia", 1, railLen, s.get(Param.BOTTOM_RAIL), g.leafT(), species, tenon, Kind.LEAF_PART);

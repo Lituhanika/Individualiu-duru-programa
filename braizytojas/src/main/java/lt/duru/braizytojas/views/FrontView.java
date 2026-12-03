@@ -44,7 +44,6 @@ public final class FrontView {
         double w = g.frameW();
         double h = g.frameH();
         double p = g.profile();
-        double mg = g.mountGap();
         boolean arch = frontArchitrave(s, g);
 
         // Sienos anga ir stakta: už apvado esančios briaunos nematomos.
@@ -53,7 +52,6 @@ public final class FrontView {
         double topY = openTop;
         if (g.shaped()) {
             // Nestačiakampės durys: visi kontūrai lygiagretūs staktos išoriniam.
-            d.outline(g.openingOutline(), hidden, true);
             d.outline(g.frameOutline(), arch ? HIDDEN : CONTOUR, true);
             d.outline(g.frameOffset(p), s.falc() ? HIDDEN : THIN, true);
             if (arch) {
@@ -74,7 +72,6 @@ public final class FrontView {
                     : "Arka: pakilimas " + Fmt.mm(g.archRise()) + ", R " + Fmt.mm(g.archR());
             d.text(w / 2, topY + d.paper(3), 2.5, label, Align.CENTER);
         } else {
-            d.polyline(hidden, -mg, 0, -mg, h + mg, w + mg, h + mg, w + mg, 0);
             d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
             d.polyline(s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
             if (arch) {
@@ -116,14 +113,14 @@ public final class FrontView {
         d.line(g.hingeEdgeX(), g.leafTop(), g.handleEdgeX(), mid, tri);
 
         // Grindys
-        double fl = -mg - 250, fr = w + mg + 250;
+        double fl = -250, fr = w + 250;
         d.line(fl, 0, fr, 0, CONTOUR);
         d.hatch(fl, -d.paper(1.5), fr - fl, d.paper(1.5), 1, 45);
 
         // Išoriniai vaizdo kraštai (anga arba apvadai)
         double rv = frontReveal(s, g), aw = s.get(Param.ARCH_W);
-        double edgeR = Math.max(w + mg, arch ? w - p + rv + aw : 0);
-        double edgeL = Math.min(-mg, arch ? p - rv - aw : 0);
+        double edgeR = Math.max(w, arch ? w - p + rv + aw : 0);
+        double edgeL = Math.min(0, arch ? p - rv - aw : 0);
 
         // Pjūvio A–A žymė iškart už vaizdo kraštų, matmenų eilės – toliau.
         double sy = s.get(Param.SECTION_Y);
@@ -140,7 +137,6 @@ public final class FrontView {
         // Spustelėjus matmenį keičiama anga tiek pat (tarpai išlieka)
         d.edit(Param.OPENING_W).dimH(g.leafLeft(), g.leafRight(), g.leafBottom(), -t * 1.3);
         d.edit(Param.OPENING_W).dimH(0, w, 0, -t * 2.3);
-        d.edit(Param.OPENING_W).dimH(-mg, w + mg, 0, -t * 3.3);
 
         // Dešinėje: varčios, staktos ir angos aukščiai
         double right = edgeR + d.paper(5);
@@ -151,7 +147,6 @@ public final class FrontView {
         }
         d.edit(Param.OPENING_H).dimV(g.leafBottom(), g.leafApex(), g.leafRight(), right + t * tier++);
         d.edit(Param.OPENING_H).dimV(0, h, w, right + t * tier++);
-        d.edit(Param.OPENING_H).dimV(0, openTop, w + mg, right + t * tier);
 
         // Kairėje: vyrių padėtys arba rankenos aukštis
         double leftEdge = edgeL - d.paper(5);

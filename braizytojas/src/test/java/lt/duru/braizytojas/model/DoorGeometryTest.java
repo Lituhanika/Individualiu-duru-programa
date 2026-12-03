@@ -15,9 +15,17 @@ import lt.duru.braizytojas.model.Options.Swing;
 
 class DoorGeometryTest {
 
+    /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
+    static DoorSpec std() {
+        DoorSpec s = new DoorSpec();
+        s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
+        s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
+        return s;
+    }
+
     @Test
     void staktaIrVarciaSkaiciuojamosPagalAnga() {
-        DoorGeometry g = DoorGeometry.of(new DoorSpec());
+        DoorGeometry g = DoorGeometry.of(std());
         // Anga 900 × 2080, montavimo tarpas 15 → stakta 870 × 2065
         assertEquals(870, g.frameW());
         assertEquals(2065, g.frameH());
@@ -31,7 +39,7 @@ class DoorGeometryTest {
 
     @Test
     void vyriaiIsdestomiNuoKraštuIrTolygiai() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         assertEquals(List.of(308.0, 1782.0), DoorGeometry.of(s).hingeCenters());
         s.set(Param.HINGE_COUNT, 3);
         assertEquals(List.of(308.0, 1045.0, 1782.0), DoorGeometry.of(s).hingeCenters());
@@ -39,7 +47,7 @@ class DoorGeometryTest {
 
     @Test
     void laisvasPraejimasIrUzleidimasAntIslaidos() {
-        DoorGeometry g = DoorGeometry.of(new DoorSpec());
+        DoorGeometry g = DoorGeometry.of(std());
         // 870 − 60 − 15 − max(3 + 40, 15) = 752
         assertEquals(752, g.clearWidth());
         assertEquals(12, g.stopOverlap());
@@ -47,7 +55,7 @@ class DoorGeometryTest {
 
     @Test
     void konstrukcijaNustatoFilingusArbaStikla() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         DoorGeometry remine = DoorGeometry.of(s);
         assertEquals(2, remine.panels().size());
         assertNull(remine.glass());
@@ -68,7 +76,7 @@ class DoorGeometryTest {
 
     @Test
     void spynosKorpusasIrVarciosMase() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         DoorGeometry g = DoorGeometry.of(s);
         // Korpusas: 60 + 25 mm pločio, nuo cilindro (928) −60 iki rankenos (1000) +60
         assertEquals(85, g.lockBody().w());
@@ -85,7 +93,7 @@ class DoorGeometryTest {
 
     @Test
     void varstymasIrVyriuPusePjuvyje() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         DoorGeometry std = DoorGeometry.of(s);
         assertEquals(0, std.leafFrontY());
         assertEquals(40, std.stopFrontY());

@@ -108,7 +108,7 @@ class DesignTest {
         DoorSpec s = design();
         // Išeina už varčios, persidengia su filingu, griovelis kerta stiklą
         s.setDesign(List.of(
-                new DesignElement(Kind.GLASS, Shape.RECT, 10, 1100, 500, 600, 0, 0, 8, 4),
+                new DesignElement(Kind.GLASS, Shape.RECT, -20, 1100, 500, 600, 0, 0, 8, 4),
                 new DesignElement(Kind.PANEL, Shape.RECT, 120, 150, 500, 1000, 0, 0, 8, 4),
                 new DesignElement(Kind.GROOVE, Shape.LINE, 100, 1300, 600, 0, 0, 0, 10, 5)));
         List<Issue> issues = Validator.validate(s);
@@ -117,7 +117,7 @@ class DesignTest {
         assertTrue(issues.stream().anyMatch(i -> !i.isError() && i.message().contains("Griovelis kerta")), issues.toString());
         // Išpjova spynos zonoje
         s.setDesign(List.of(new DesignElement(Kind.GLASS, Shape.RECT, 600, 900, 160, 200, 0, 0, 8, 4)));
-        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.message().contains("spynos korpusą")));
+        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.message().contains("spynos korpusą")));
     }
 
     @Test
@@ -141,6 +141,8 @@ class DesignTest {
     @Test
     void arkinėsDurysGeometrija() {
         DoorSpec s = new DoorSpec();
+        s.set(Param.OPENING_W, 870);
+        s.set(Param.OPENING_H, 2065);
         s.set(Param.ARCH_RISE, 300);
         DoorGeometry g = DoorGeometry.of(s);
         // Stakta 870 pločio: spindulys (435² + 300²) / 600 = 465,375

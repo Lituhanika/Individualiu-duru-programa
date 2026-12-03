@@ -16,6 +16,14 @@ import lt.duru.braizytojas.model.Param;
 
 class ValidatorTest {
 
+    /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
+    static DoorSpec std() {
+        DoorSpec s = new DoorSpec();
+        s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
+        s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
+        return s;
+    }
+
     private static boolean hasError(List<Issue> issues, Param p) {
         return issues.stream().anyMatch(i -> i.isError() && i.param() == p);
     }
@@ -26,33 +34,33 @@ class ValidatorTest {
 
     @Test
     void numatytasisProjektasBeKlaiduIrIspejimu() {
-        assertTrue(Validator.validate(new DoorSpec()).isEmpty());
+        assertTrue(Validator.validate(std()).isEmpty());
     }
 
     @Test
     void perSiauraVarcia() {
-        DoorSpec s = new DoorSpec();
-        s.set(Param.OPENING_W, 590); // varčia 494 mm
+        DoorSpec s = std();
+        s.set(Param.OPENING_W, 560); // varčia 494 mm
         assertTrue(hasError(Validator.validate(s), Param.OPENING_W));
     }
 
     @Test
     void perPlonaSienaVarciaiIrIslaidai() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.WALL, 55); // reikia 40 + 12 + 10 = 62
         assertTrue(hasError(Validator.validate(s), Param.WALL));
     }
 
     @Test
     void varciaTuriUzeitiAntIslaidos() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.STOP_W, 6); // užeina tik 3 mm
         assertTrue(hasError(Validator.validate(s), Param.STOP_W));
     }
 
     @Test
     void apvadasTuriUzdengtiMontavimoTarpa() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.ARCH_W, 30);
         assertTrue(hasError(Validator.validate(s), Param.ARCH_W));
         s.setArchitraves(Architraves.NONE);
@@ -61,8 +69,8 @@ class ValidatorTest {
 
     @Test
     void vyriaiPerArtiVienasKito() {
-        DoorSpec s = new DoorSpec();
-        s.set(Param.OPENING_H, 1850);
+        DoorSpec s = std();
+        s.set(Param.OPENING_H, 1835);
         s.set(Param.HINGE_COUNT, 4);
         s.set(Param.HINGE_TOP, 500);
         s.set(Param.HINGE_BOTTOM, 600);
@@ -71,7 +79,7 @@ class ValidatorTest {
 
     @Test
     void neiprastasRankenosAukstisTikIspejimas() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.HANDLE_H, 800);
         List<Issue> issues = Validator.validate(s);
         assertTrue(hasWarning(issues, Param.HANDLE_H));
@@ -80,14 +88,14 @@ class ValidatorTest {
 
     @Test
     void siaurasPraejimasIspejimas() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.OPENING_W, 750); // praėjimas 602 mm
         assertTrue(hasWarning(Validator.validate(s), Param.OPENING_W));
     }
 
     @Test
     void perMazasStiklas() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.setConstruction(Construction.ISTIKLINTA);
         s.set(Param.OPENING_W, 600);
         s.set(Param.STILE_W, 250);
@@ -96,7 +104,7 @@ class ValidatorTest {
 
     @Test
     void vyriaiTuriIslaikytiVarciosMase() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.OPENING_W, 1150);
         s.set(Param.OPENING_H, 2600);
         s.set(Param.LEAF_T, 50); // apie 64 kg, 2 įsukami vyriai – 40 kg
@@ -108,7 +116,7 @@ class ValidatorTest {
 
     @Test
     void pasleptiemsVyriamsReikiaStorosVarcios() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.setHingeType(HingeType.PASLEPTI);
         s.set(Param.LEAF_T, 38);
         assertTrue(hasError(Validator.validate(s), Param.LEAF_T));
@@ -116,7 +124,7 @@ class ValidatorTest {
 
     @Test
     void spynaTuriTilptiIStatramsti() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.STILE_W, 80); // korpusas 60 + 25 = 85 mm
         assertTrue(hasError(Validator.validate(s), Param.LOCK_BACKSET));
         s.setConstruction(Construction.AKLINA);
@@ -125,7 +133,7 @@ class ValidatorTest {
 
     @Test
     void nestandartinisAtstumasTarpAsiu() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.LOCK_OFFSET, 80);
         assertTrue(hasWarning(Validator.validate(s), Param.LOCK_OFFSET));
         s.setLockType(LockType.WC);
@@ -138,7 +146,7 @@ class ValidatorTest {
 
     @Test
     void pjuvisTuriKirstiVarcia() {
-        DoorSpec s = new DoorSpec();
+        DoorSpec s = std();
         s.set(Param.SECTION_Y, 2000);
         s.set(Param.OPENING_H, 2000);
         assertTrue(hasWarning(Validator.validate(s), Param.SECTION_Y));

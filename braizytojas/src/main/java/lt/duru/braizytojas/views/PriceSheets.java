@@ -32,23 +32,41 @@ public final class PriceSheets {
     static final double X0 = 22, W = 181, TOP = 286, BOTTOM = 14;
     static final double TEXT = 2.6, SMALL = 2.3, LH = 3.5;
     /** Įmonės logotipas (PNG iš programos išteklių) ir jo aukštis lape, mm; {@code null} – be logotipo. */
-    static final byte[] LOGO = logo();
-    static final double LOGO_H = 10, LOGO_RATIO = logoRatio();
+    static final byte[] LOGO = resource("logotipas.png");
+    static final double LOGO_H = 10, LOGO_RATIO = ratio(LOGO, 5);
+    /** Sertifikatų ženklai (NDVK, CE, „Stipriausi Lietuvoje“) po logotipu. */
+    static final byte[] CERTS = resource("sertifikatai.png");
+    static final double CERTS_H = 9, CERTS_RATIO = ratio(CERTS, 3.9);
+    /** QR kodas dešinėje viršuje (jei programos ištekliuose yra {@code qr.png}). */
+    static final byte[] QR = resource("qr.png");
+    static final double QR_H = 22;
+    /** Šūkis šalia logotipo pasiūlymo pirmame lape. */
+    static final String[] SLOGAN = {"Jau 30 metų pildome", "klientų norus ir svajones.",
+        "Tikimės, kad ir Jums, darbus ir svajones", "padėsime paversti realybe.", "Ačiū, kad renkatės mūsų įmonę!"};
+    /** Įmonės pristatymas po pasiūlymo antrašte. */
+    static final String INTRO = "Dėkojame, kad domitės mūsų įmonės UAB „P. Varkojis ir Ko“ gaminamais medienos gaminiais. "
+            + "Esame viena didžiausių ir pažangiausių medinių langų ir durų gamintojų Lietuvoje. Savo produkciją eksportuojame "
+            + "į kitas ES šalis ir ženkliname CE atitikties ženklu. Mūsų gaminių kokybę patvirtina KTU ASI Statybinės fizikos "
+            + "laboratorijos bandymai, Statybos produkcijos sertifikavimo centro ir Norvegijos NDVK sertifikatai. Savo gaminius "
+            + "gaminame iš medienos, turinčios FSC sertifikatą, užtikrinantį atsakingą miškų tvarkymą. Esame finansiškai patikima "
+            + "ir aukštais kredito reitingais vertinama įmonė, kuriai yra suteiktas „Stipriausi Lietuvoje“ sertifikatas.";
+    /** Svetainės kiekvieno pasiūlymo lapo apačioje kairėje. */
+    static final String[] FOOTER = {"www.varkojis.com", "evarkojis.lt"};
 
-    private static byte[] logo() {
-        try (java.io.InputStream in = PriceSheets.class.getResourceAsStream("/lt/duru/braizytojas/logotipas.png")) {
+    private static byte[] resource(String name) {
+        try (java.io.InputStream in = PriceSheets.class.getResourceAsStream("/lt/duru/braizytojas/" + name)) {
             return in == null ? null : in.readAllBytes();
         } catch (java.io.IOException e) {
             return null;
         }
     }
 
-    private static double logoRatio() {
+    private static double ratio(byte[] png, double def) {
         try {
-            java.awt.image.BufferedImage bi = LOGO == null ? null : javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(LOGO));
-            return bi == null ? 5 : (double) bi.getWidth() / bi.getHeight();
+            java.awt.image.BufferedImage bi = png == null ? null : javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+            return bi == null ? def : (double) bi.getWidth() / bi.getHeight();
         } catch (java.io.IOException e) {
-            return 5;
+            return def;
         }
     }
 
@@ -61,6 +79,8 @@ public final class PriceSheets {
     private static final class Pager {
         final String title;
         final String subtitle;
+        /** Pirmo lapo eilutės po logotipu (data, braižė, pasiūlymo nr.); {@code null} – paprasta antraštė. */
+        final List<String> firstLines;
         final List<Drawing> pages = new ArrayList<>();
         Drawing d;
         double y;
@@ -68,16 +88,44 @@ public final class PriceSheets {
         String[] head;
         boolean[] right;
 
-        Pager(String title, String subtitle) {
+        Pager(String title, String subtitle, List<String> firstLines) {
             this.title = title;
             this.subtitle = subtitle;
+            this.firstLines = firstLines;
             newPage();
+        }
+
+        /** Pasiūlymo pirmo lapo viršus: logotipas su sertifikatais, šūkis, QR, data ir numeris, antraštė per vidurį. */
+        private void firstHead() {
+            d.image(X0, TOP - LOGO_H + 1, LOGO_H * LOGO_RATIO, LOGO_H, LOGO);
+            double below = TOP - LOGO_H + 1;
+            if (CERTS != null) {
+                below -= 2 + CERTS_H;
+                d.image(X0 + 0.8, below, CERTS_H * CERTS_RATIO, CERTS_H, CERTS);
+            }
+            double sx = X0 + LOGO_H * LOGO_RATIO + 6, sh = 2.8;
+            for (int i = 0; i < SLOGAN.length; i++) d.text(sx, TOP - 2.5 - i * 4.3, sh, SLOGAN[i], Align.LEFT, 0, i == 0);
+            if (QR != null) d.image(X0 + W - QR_H, TOP - QR_H + 1, QR_H, QR_H, QR);
+            double ty = Math.min(below, TOP - 22) - 6;
+            for (String l : firstLines) {
+                d.text(X0, ty, TEXT, l, Align.LEFT);
+                ty -= 4.5;
+            }
+            ty -= 3;
+            d.text(X0 + W / 2, ty, 4.5, title, Align.CENTER, 0, true);
+            y = ty - 4;
         }
 
         void newPage() {
             d = new Drawing(1);
             pages.add(d);
             d.rect(X0 - 4, 6, W + 8, Sheet.A4_H - 12, THIN);
+            d.text(X0, 11.5, SMALL, FOOTER[0], Align.LEFT);
+            d.text(X0, 8.2, SMALL, FOOTER[1], Align.LEFT);
+            if (firstLines != null && pages.size() == 1 && LOGO != null) {
+                firstHead();
+                return;
+            }
             double top = TOP;
             if (LOGO != null) {
                 // Įmonės logotipas viršuje kairėje, numeris ir data – dešinėje
@@ -201,7 +249,12 @@ public final class PriceSheets {
         }
 
         void text(String t, double h, boolean bold) {
-            for (String line : SheetLayout.wrap(t, W * 1.12, h)) {
+            text(t, h, bold, W * 1.12);
+        }
+
+        /** Tekstas, laužomas pagal {@code wrapW} (ilgi tekstai su daug plačių raidžių – siauriau). */
+        void text(String t, double h, boolean bold, double wrapW) {
+            for (String line : SheetLayout.wrap(t, wrapW, h)) {
                 need(h + 2);
                 y -= h + 1.8;
                 d.text(X0, y, h, line, Align.LEFT, 0, bold);
@@ -228,7 +281,14 @@ public final class PriceSheets {
     /** Komercinis pasiūlymas klientui: pozicijos su kainomis, nuolaida, PVM ir galutinė suma (be savikainos). */
     public static List<Sheet> offer(Order o) {
         Result r = Pricing.build(o);
-        Pager p = new Pager("KOMERCINIS PASIŪLYMAS", "Nr. " + o.number() + "   " + date(o));
+        List<String> head = new ArrayList<>();
+        head.add(date(o).replace('-', ' '));
+        String drafter = info(o, Info.DRAFTER);
+        if (!drafter.isBlank()) head.add(drafter);
+        head.add("Pasiūlymo nr. " + o.number());
+        Pager p = new Pager("KOMERCINIS PASIŪLYMAS", "Nr. " + o.number() + "   " + date(o), head);
+        p.text(INTRO, TEXT, false, W * 0.98);
+        p.gap(3);
         String client = info(o, Info.CLIENT), project = info(o, Info.PROJECT);
         if (!client.isBlank()) p.text("Užsakovas: " + client, TEXT, false);
         if (!project.isBlank()) p.text("Objektas: " + project, TEXT, false);

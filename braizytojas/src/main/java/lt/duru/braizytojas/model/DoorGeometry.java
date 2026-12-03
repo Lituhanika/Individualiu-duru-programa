@@ -13,11 +13,11 @@ import lt.duru.braizytojas.model.Options.Swing;
  * <p>Priekinio vaizdo koordinatės: x – nuo kairiojo staktos išorinio krašto, y – nuo grindų aukštyn.
  * Pjūvio koordinatės: x – tas pats, y – per sienos storį nuo priekinės (žiūrovo) plokštumos.
  *
- * <p>Individualios durys gaminamos pagal išmatuotą angą: stakta = anga minus montavimo tarpai,
+ * <p>Individualios durys gaminamos pagal išmatuotą angą: stakta statoma tiesiai į angą (be montavimo tarpo),
  * varčia = staktos anga minus tarpai tarp varčios ir staktos.
  */
 public record DoorGeometry(
-        double openingW, double openingH, double mountGap,
+        double openingW, double openingH,
         double frameW, double frameH, double profile, double depth,
         double stopW, double stopT,
         double leafW, double leafH, double leafT,
@@ -75,7 +75,6 @@ public record DoorGeometry(
     }
 
     public static DoorGeometry of(DoorSpec s) {
-        double g = s.get(Param.MOUNT_GAP);
         double p = s.get(Param.PROFILE);
         double gs = s.get(Param.GAP_SIDE);
         double gt = s.get(Param.GAP_TOP);
@@ -93,21 +92,21 @@ public record DoorGeometry(
         double lipW = s.get(Param.JAMB_LIP_W), lipD = s.get(Param.JAMB_LIP_T);
         double stopT = jambLip ? lipD : falc ? d - (t - lipTf + seal) : d - t;
 
-        double frameW = s.get(Param.OPENING_W) - 2 * g;
-        double frameH = s.get(Param.OPENING_H) - g;
+        double frameW = s.get(Param.OPENING_W);
+        double frameH = s.get(Param.OPENING_H);
         // Lygi varčia telpa staktos angoje su tarpais; užlaidinė – užeina ant staktos per užlaidą
         // (tarpai tada lieka užlaidos viduje ir varčios matmenų nekeičia).
         double lap = falc ? s.get(Param.LEAF_LAP) : 0;
         double lipT = falc ? s.get(Param.LIP_T) : 0;
 
-        // Staktos išorinis kontūras: laisvas (pagal angą be montavimo tarpų), arkinis arba stačiakampis.
+        // Staktos išorinis kontūras (= anga): laisvas, arkinis arba stačiakampis.
         // Arkinės durys: visi lankai koncentriški, centras po staktos išorinio lanko viršūne.
         boolean custom = s.contour() != null;
         double rise = custom ? 0 : Math.min(s.get(Param.ARCH_RISE), frameW / 2);
         double archR = 0, archCx = frameW / 2, archCy = frameH;
         Outline frameOut;
         if (custom) {
-            frameOut = s.contour().offset(g, 0).translated(-g, 0);
+            frameOut = s.contour();
             frameW = frameOut.vertex(1).x() - frameOut.vertex(0).x();
             frameH = frameOut.bounds()[3];
         } else if (rise > 0) {
@@ -206,7 +205,7 @@ public record DoorGeometry(
         double capacity = n * s.hingeType().capacityKg;
 
         return new DoorGeometry(
-                s.get(Param.OPENING_W), s.get(Param.OPENING_H), g,
+                s.get(Param.OPENING_W), s.get(Param.OPENING_H),
                 frameW, frameH, p, d, stopW, stopT,
                 leafW, leafH, t, leafLeft, leafRight, leafBottom, leafTop,
                 gs, gt, gf, hingeLeft, reverse,
@@ -215,7 +214,7 @@ public record DoorGeometry(
                 clearWidth, falc ? fw - gs : jambLip ? lipW - gs : stopW - gs, List.copyOf(panels), glass,
                 hingeLen, backset, lockBody, mass, capacity, lap, lipT,
                 rise, archCx, archCy, archR, leafApex, frameOut, leafOut, custom,
-                custom ? s.contour().translated(-g, 0) : frameOut.offset(-g, 0));
+                frameOut);
     }
 
     /** Ar durys nestačiakampės (arkinės arba laisvo kontūro). */

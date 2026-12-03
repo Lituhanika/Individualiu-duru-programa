@@ -73,7 +73,7 @@ public final class SectionView {
         double w = g.frameW();
         double p = g.profile();
         double dep = g.depth();
-        // Sienos su nutraukimo linijomis – stakta piešiama tiesiai prie sienos (montavimo tarpas nerodomas)
+        // Sienos su nutraukimo linijomis – stakta statoma tiesiai prie sienos
         for (double x0 : new double[] {-WALL_EXT, w}) {
             boolean left = x0 < 0;
             double inner = left ? 0 : w;
@@ -415,7 +415,6 @@ public final class SectionView {
         double w = g.frameW();
         double p = g.profile();
         double dep = g.depth();
-        double mg = g.mountGap();
         double t = d.paper(FrontView.TIER);
         double at = s.get(Param.ARCH_T);
 

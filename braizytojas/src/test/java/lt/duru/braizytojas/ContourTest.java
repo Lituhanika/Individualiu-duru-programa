@@ -123,8 +123,8 @@ class ContourTest {
         assertEquals(2450, s.get(Param.OPENING_H));
         DoorGeometry g = DoorGeometry.of(s);
         assertTrue(g.custom() && g.shaped());
-        assertEquals(970, g.frameW(), 1e-6);
-        assertEquals(1000 - 2 * 15 - 2 * g.profile() - 2 * 3, g.leafW(), 1e-6);
+        assertEquals(1000, g.frameW(), 1e-6); // stakta – tiesiai angoje
+        assertEquals(1000 - 2 * g.profile() - 2 * 3, g.leafW(), 1e-6);
         assertEquals(2450, g.openingOutline().bounds()[3], 1e-9);
         assertTrue(g.leafApex() > g.leafTop() + 400);
         assertTrue(g.leafOutline().doorProblem() == null);
@@ -138,7 +138,7 @@ class ContourTest {
         // Kairysis šonas aukštesnis už dešinįjį – vyrių pusė kairėje
         Item hinge = find(items, "Staktos šonas (vyrių pusė)");
         Item lock = find(items, "Staktos šonas (spynos pusė)");
-        assertTrue(hinge.length() > 2250 && hinge.length() < 2300, "vyrių pusė " + hinge.length());
+        assertTrue(hinge.length() > 2265 && hinge.length() < 2315, "vyrių pusė " + hinge.length());
         assertTrue(hinge.length() > lock.length());
         Item top = find(items, "Staktos viršus");
         assertEquals(1, top.qty());

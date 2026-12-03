@@ -35,11 +35,9 @@ public final class Validator {
     /** Mažiausias staktoje išfrezuotos išlaidos (atramos) gylis už varčios, mm. */
     public static final double MIN_STOP_DEPTH = 15;
     public static final double MIN_CLEAR_WIDTH = 700;
-    /** Mažiausias medienos plotis nuo išpjovos iki varčios krašto ir tarp išpjovų, mm. */
+    /** Rekomenduojamas medienos plotis tarp išpjovų, mm (elementai iki varčios krašto neribojami). */
     public static final double DESIGN_EDGE = 40;
     public static final double MIN_CUTOUT = 80;
-    /** Mažiausias atstumas nuo griovelio krašto iki varčios krašto, mm. */
-    public static final double GROOVE_EDGE = 10;
 
     private Validator() {
     }
@@ -108,11 +106,6 @@ public final class Validator {
         } else if (s.get(Param.GAP_FLOOR) > 15) {
             out.add(warning(Param.GAP_FLOOR, "Didelis tarpas iki grindų – prastesnė garso izoliacija."));
         }
-        if (s.get(Param.MOUNT_GAP) < 8) {
-            out.add(warning(Param.MOUNT_GAP, "Montavimo tarpas mažesnis nei 8 mm – sunku užpildyti putomis."));
-        } else if (s.get(Param.MOUNT_GAP) > 30) {
-            out.add(warning(Param.MOUNT_GAP, "Montavimo tarpas didesnis nei 30 mm – angą verta susiaurinti."));
-        }
 
         // Vyriai
         List<Double> h = g.hingeCenters();
@@ -152,14 +145,14 @@ public final class Validator {
             checkPanel(out, g.glass(), "Stiklas");
         }
 
-        // Apvadai turi uždengti montavimo tarpą ir užeiti ant sienos bent 10 mm.
+        // Apvadai turi užeiti ant sienos bent 10 mm.
         if (s.architraves() != Architraves.NONE) {
             Param[] reveals = s.architraves() == Architraves.BOTH
                     ? new Param[] {Param.ARCH_REVEAL, Param.ARCH_REVEAL_B} : new Param[] {Param.ARCH_REVEAL};
             for (Param rv : reveals) {
-                double wallOverlap = s.get(Param.ARCH_W) - (g.profile() - DoorGeometry.reveal(s, rv)) - g.mountGap();
+                double wallOverlap = s.get(Param.ARCH_W) - (g.profile() - DoorGeometry.reveal(s, rv));
                 if (wallOverlap < 10) {
-                    out.add(error(Param.ARCH_W, "Apvadas neuždengia montavimo tarpo: ant sienos užeina tik "
+                    out.add(error(Param.ARCH_W, "Apvadas per siauras: ant sienos užeina tik "
                             + Fmt.mm(wallOverlap) + " mm (reikia bent 10 mm)."));
                     break;
                 }
@@ -272,27 +265,24 @@ public final class Validator {
         }
     }
 
-    /** Laisvo dizaino taisyklės: elementai varčios ribose, nepersidengia, palieka medienos tarp išpjovų. */
+    /** Laisvo dizaino taisyklės: elementai varčios ribose (galima iki pat krašto), nepersidengia, palieka medienos tarp išpjovų. */
     private static void design(List<Issue> out, DoorSpec s, DoorGeometry g) {
         List<DesignElement> els = s.design();
         Outline leaf = g.leafLocal();
-        Area cutZone = new Area(leaf.offset(i -> DESIGN_EDGE).path());
-        Area grooveZone = new Area(leaf.offset(i -> GROOVE_EDGE).path());
+        Area zone = new Area(leaf.path());
         for (int i = 0; i < els.size(); i++) {
             DesignElement e = els.get(i);
             String name = (i + 1) + " (" + e.title() + ")";
             double[] b = e.footprint();
             boolean cut = e.kind().removesMaterial();   // išpjova arba įdėklo kišenė
-            double m = cut ? DESIGN_EDGE : GROOVE_EDGE;
             if (cut && (e.width() < MIN_CUTOUT || e.height() < MIN_CUTOUT)) {
                 out.add(error(null, "Dizaino elementas " + name + " per mažas (mažiausiai " + Fmt.mm(MIN_CUTOUT) + " mm).")
                         .on(Issue.Target.ELEMENT, i));
             }
             Area outside = e.region();
-            outside.subtract(cut ? cutZone : grooveZone);
+            outside.subtract(zone);
             if (!outside.isEmpty() && area(outside) > 1) {
-                out.add(error(null, "Dizaino elementas " + name + " išeina už varčios ribų (iki krašto turi likti bent "
-                        + Fmt.mm(m) + " mm).").on(Issue.Target.ELEMENT, i));
+                out.add(error(null, "Dizaino elementas " + name + " išeina už varčios ribų.").on(Issue.Target.ELEMENT, i));
             }
             if (cut && overlaps(b, g.lockBody(), g.leafLeft(), g.leafBottom())) {
                 out.add(error(Param.LOCK_BACKSET, "Dizaino elementas " + name + " kerta spynos korpusą.").on(Issue.Target.ELEMENT, i));

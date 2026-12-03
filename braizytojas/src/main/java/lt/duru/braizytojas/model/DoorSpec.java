@@ -31,10 +31,16 @@ public final class DoorSpec {
     private ArchJoint jointA = ArchJoint.MITER_45;
     private ArchJoint jointB = ArchJoint.MITER_45;
     private final List<DesignElement> design = new ArrayList<>();
+    /** Išsaugoti dizaino variantai. */
+    private final List<DesignVariant> variants = new ArrayList<>();
     /** Kiekvieno vyrio apačia nuo varčios apačios, mm (didėjimo tvarka); tuščias – išdėstoma tolygiai. */
     private final List<Double> hingeHeights = new ArrayList<>();
     /** Laisvas angos kontūras (x nuo angos kairiojo krašto, y nuo grindų); {@code null} – stačiakampė arba arkinė. */
     private Outline contour;
+    /** Laisvo dizaino varčia su karkaso lentomis (statramsčiai, viršutinis ir apatinis skersiniai). */
+    private boolean designFrame;
+    /** Laisvo dizaino karkase – vidurinis skersinis (išimama lenta). */
+    private boolean designMidRail;
 
     /** Naujas projektas su numatytosiomis reikšmėmis. */
     public DoorSpec() {
@@ -202,6 +208,16 @@ public final class DoorSpec {
         jointB = j;
     }
 
+    /** Išsaugoti dizaino variantai (braižymo lange). */
+    public List<DesignVariant> variants() {
+        return Collections.unmodifiableList(variants);
+    }
+
+    public void setVariants(List<DesignVariant> v) {
+        variants.clear();
+        variants.addAll(v);
+    }
+
     /** Laisvo dizaino elementai (naudojami, kai konstrukcija – {@link Construction#DIZAINAS}). */
     public List<DesignElement> design() {
         return Collections.unmodifiableList(design);
@@ -214,6 +230,40 @@ public final class DoorSpec {
 
     public boolean freeDesign() {
         return construction == Construction.DIZAINAS;
+    }
+
+    /** Ar varčia turi karkaso lentas (rėminė, įstiklinta arba laisvas dizainas su karkasu). */
+    public boolean framedLeaf() {
+        return construction == Construction.REMINE || construction == Construction.ISTIKLINTA
+                || construction == Construction.DIZAINAS && designFrame;
+    }
+
+    /** Ar karkase yra vidurinis skersinis. */
+    public boolean hasMidRail() {
+        return switch (construction) {
+            case ISTIKLINTA -> true;
+            case REMINE -> panelCount() > 1;
+            case DIZAINAS -> designFrame && designMidRail;
+            default -> false;
+        };
+    }
+
+    /** Ar laisvo dizaino varčia turi karkaso lentas. */
+    public boolean designFrame() {
+        return designFrame;
+    }
+
+    public void setDesignFrame(boolean b) {
+        designFrame = b;
+    }
+
+    /** Ar laisvo dizaino karkase yra vidurinis skersinis. */
+    public boolean designMidRail() {
+        return designMidRail;
+    }
+
+    public void setDesignMidRail(boolean b) {
+        designMidRail = b;
     }
 
     public int panelCount() {
@@ -239,7 +289,10 @@ public final class DoorSpec {
         c.jointA = jointA;
         c.jointB = jointB;
         c.design.addAll(design);
+        c.variants.addAll(variants);
         c.contour = contour;
+        c.designFrame = designFrame;
+        c.designMidRail = designMidRail;
         c.hingeHeights.addAll(hingeHeights);
         return c;
     }
@@ -251,7 +304,8 @@ public final class DoorSpec {
                 && hingeSide == d.hingeSide && swing == d.swing && architraves == d.architraves
                 && hingeType == d.hingeType && handleType == d.handleType && lockType == d.lockType
                 && leafType == d.leafType && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
-                && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights);
+                && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
+                && variants.equals(d.variants) && designFrame == d.designFrame && designMidRail == d.designMidRail;
     }
 
     @Override

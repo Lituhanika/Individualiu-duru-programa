@@ -200,6 +200,7 @@ public final class MainFrame extends JFrame {
     private final Action offerAction = action("Komercinis pasiūlymas (PDF)…", 0,
             "Pasiūlymas klientui: pozicijos su kainomis, nuolaida, PVM ir galutinė suma", this::exportOffer);
     private final Action pngAction = action("PNG…", 0, "Eksportuoti rodomą lapą į PNG paveikslą", this::exportPng);
+    private final Action svgAction = action("SVG…", 0, "Eksportuoti rodomą lapą į SVG vektorinį paveikslą (mm)", this::exportSvg);
     private final Action csvAction = action("Detalių sąrašas (CSV)…", 0, "Eksportuoti viso užsakymo detalių sąrašą skaičiuoklei", this::exportCsv);
     private final Action printAction = action("Spausdinti…", KeyEvent.VK_P, "Spausdinti visą užsakymą", this::print);
     private final Action zoomInAction = action("Priartinti", KeyEvent.VK_ADD, "Priartinti lapą", () -> canvas().zoomBy(1.25));
@@ -292,7 +293,7 @@ public final class MainFrame extends JFrame {
         javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
         Object[][] items = {{pdfAction, "PDF – visas užsakymas (lapai ir brėžiniai)"},
             {dxfAction, "DXF – pozicijos brėžinys (CAD)"}, {cncAction, "DXF – varčia frezavimui (CNC)"},
-            {pngAction, "PNG – rodomas lapas"}, {csvAction, "CSV – detalių sąrašas skaičiuoklei"}, null,
+            {pngAction, "PNG – rodomas lapas"}, {svgAction, "SVG – rodomas lapas (vektorinis)"}, {csvAction, "CSV – detalių sąrašas skaičiuoklei"}, null,
             {offerAction, "PDF – komercinis pasiūlymas klientui"}};
         for (Object[] it : items) {
             if (it == null) {
@@ -618,6 +619,31 @@ public final class MainFrame extends JFrame {
             status.setText("PNG eksportuotas (" + PNG_DPI + " dpi): " + p);
         } catch (IOException e) {
             error("Nepavyko eksportuoti PNG", e);
+        }
+    }
+
+    /** Rodomas lapas (ar kainodaros lapas) – SVG vektorinis paveikslas. */
+    private void exportSvg() {
+        Sheet sheet;
+        String suffix;
+        if (tabs.getSelectedIndex() == 5) {
+            sheet = priceTab.currentSheet();
+            suffix = "_kaina";
+        } else {
+            int tab = Math.min(tabs.getSelectedIndex(), 3);
+            String mark = "_" + order.position(current).mark();
+            String[] sfx = {mark, mark + "_detales", mark + "_furnitura", "_lapas" + (orderPage.getSelectedIndex() + 1)};
+            sheet = tab == 3 ? orderSheets.get(Math.max(0, orderPage.getSelectedIndex())) : layout.sheets().get(tab);
+            suffix = sfx[tab];
+        }
+        if (sheet == null) return;
+        Path p = choose(true, "svg", "SVG paveikslas (*.svg)", suggestedName() + suffix);
+        if (p == null) return;
+        try {
+            lt.duru.braizytojas.export.SvgExporter.svg(sheet, p);
+            status.setText("SVG eksportuotas: " + p);
+        } catch (IOException e) {
+            error("Nepavyko eksportuoti SVG", e);
         }
     }
 

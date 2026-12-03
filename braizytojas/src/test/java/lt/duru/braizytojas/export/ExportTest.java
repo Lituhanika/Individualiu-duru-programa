@@ -21,6 +21,14 @@ import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.views.SheetLayout;
 
 class ExportTest {
+
+    /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
+    static DoorSpec std() {
+        DoorSpec s = new DoorSpec();
+        s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
+        s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
+        return s;
+    }
     private static final float PT = 72f / 25.4f;
 
     @TempDir
@@ -28,7 +36,7 @@ class ExportTest {
 
     @Test
     void pdfDuPuslapiaiTikruDydziu(@TempDir Path tmp) throws Exception {
-        SheetLayout.Layout l = SheetLayout.build(new DoorSpec());
+        SheetLayout.Layout l = SheetLayout.build(std());
         Path f = tmp.resolve("brezinys.pdf");
         boolean unicode = PdfExporter.export(l.sheets(), "Bandymas", f);
         try (PDDocument doc = Loader.loadPDF(f.toFile())) {
@@ -45,7 +53,7 @@ class ExportTest {
 
     @Test
     void pngLapoDydisPagalRaiska() {
-        SheetLayout.Layout l = SheetLayout.build(new DoorSpec());
+        SheetLayout.Layout l = SheetLayout.build(std());
         BufferedImage img = SimpleExporters.render(l.drawing(), 100);
         assertEquals(Math.round(420 / 25.4 * 100), img.getWidth());
         assertEquals(Math.round(297 / 25.4 * 100), img.getHeight());
@@ -59,7 +67,7 @@ class ExportTest {
 
     @Test
     void dxfStrukturaSluoksniaiIrKoduote() throws Exception {
-        String dxf = DxfExporter.build(new DoorSpec(), 20);
+        String dxf = DxfExporter.build(std(), 20);
         String[] lines = dxf.split("\r\n");
         assertEquals(0, lines.length % 2);
         for (int i = 0; i < lines.length; i += 2) assertTrue(lines[i].trim().matches("-?\\d+"), "kodas: " + lines[i]);
@@ -76,7 +84,7 @@ class ExportTest {
         assertTrue(found);
 
         Path f = dir.resolve("b.dxf");
-        DxfExporter.export(new DoorSpec(), 20, f);
+        DxfExporter.export(std(), 20, f);
         assertTrue(Arrays.equals(bytes, Files.readAllBytes(f)));
     }
 
@@ -88,7 +96,7 @@ class ExportTest {
 
     @Test
     void csvSkaiciuoklei() {
-        String csv = SimpleExporters.csv(CutList.build(new DoorSpec()));
+        String csv = SimpleExporters.csv(CutList.build(std()));
         assertTrue(csv.startsWith("﻿Poz.;Pavadinimas;Kiekis;"));
         List<String> rows = csv.lines().toList();
         assertEquals(19, rows.size());

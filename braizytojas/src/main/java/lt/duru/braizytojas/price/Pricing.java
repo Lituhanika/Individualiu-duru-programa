@@ -101,7 +101,7 @@ public final class Pricing {
         DoorGeometry g = DoorGeometry.of(s);
         List<Item> items = CutList.build(s);
         OrderSummary.DoorFigures f = OrderSummary.figures(s);
-        boolean plateLeaf = s.construction() == Construction.AKLINA || s.construction() == Construction.DIZAINAS;
+        boolean plateLeaf = !s.framedLeaf();
 
         // Medžiagos
         List<Line> mat = new ArrayList<>();
