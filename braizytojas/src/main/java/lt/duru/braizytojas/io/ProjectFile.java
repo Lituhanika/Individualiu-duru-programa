@@ -182,6 +182,7 @@ public final class ProjectFile {
         p.setProperty(prefix + "lock_type", s.lockType().name());
         p.setProperty(prefix + "leaf_type", s.leafType().name());
         p.setProperty(prefix + "threshold", s.threshold().name());
+        if (s.background() != null) p.setProperty(prefix + "background", s.background().encode());
         p.setProperty(prefix + "joint_a", s.jointA().name());
         p.setProperty(prefix + "joint_b", s.jointB().name());
         p.setProperty(prefix + "design.count", String.valueOf(s.design().size()));
@@ -256,6 +257,14 @@ public final class ProjectFile {
         s.setLockType(parse(LockType.class, p.getProperty(prefix + "lock_type"), s.lockType(), warnings));
         s.setThreshold(parse(lt.duru.braizytojas.model.Options.Threshold.class, p.getProperty(prefix + "threshold"),
                 s.threshold(), warnings));
+        String bg = p.getProperty(prefix + "background");
+        if (bg != null && !bg.isBlank()) {
+            try {
+                s.setBackground(lt.duru.braizytojas.model.Background.decode(bg));
+            } catch (RuntimeException e) {
+                warnings.add("Fono paveikslėlis: neteisingas įrašas, praleistas.");
+            }
+        }
         String leafType = p.getProperty(prefix + "leaf_type");
         if ("UZLAIDINE".equals(leafType == null ? null : leafType.trim())) {
             migrateRebated(s);

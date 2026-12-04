@@ -14,15 +14,31 @@ import java.util.Locale;
  *   <li>{@link Shape#ARCH} – stačiakampis su lanku viršuje, {@code rise} – lanko pakilimas (įeina į aukštį {@code h});</li>
  *   <li>{@link Shape#CIRCLE} – apskritimas, įbrėžtas į kvadratą x, y, w (skersmuo; h = w);</li>
  *   <li>{@link Shape#LINE} – tiesi linija nuo (x, y) iki (x + w, y + h); tik grioveliams.</li>
+ *   <li>{@link Shape#PATH} – ornamentas (importuotas raštas iš DXF ar SVG): kelios atviros ar uždaros laužtės,
+ *   ištemptos per x, y, w, h; frezuojamas kaip griovelis.</li>
  * </ul>
  *
  * @param tool  griovelio plotis (frezos skersmuo), mm
  * @param depth griovelio gylis, mm
  * @param attrs pavadinimas, kampas, storis, medžiaga, spalva, kontūro storis, užrakinimas ir grupė
  * @param poly  laisvos formos ({@link Shape#POLY}) kontūras elemento koordinatėmis (nuo x, y); kitoms formoms – null
+ * @param orn   ornamento ({@link Shape#PATH}) linijos elemento koordinatėmis (nuo x, y); kitoms formoms – null
  */
 public record DesignElement(Kind kind, Shape shape, double x, double y, double w, double h,
-                            double r, double rise, double tool, double depth, Attrs attrs, Outline poly) {
+                            double r, double rise, double tool, double depth, Attrs attrs, Outline poly, Ornament orn) {
+
+    /** Elementas be ornamento. */
+    public DesignElement(Kind kind, Shape shape, double x, double y, double w, double h, double r, double rise, double tool,
+                         double depth, Attrs attrs, Outline poly) {
+        this(kind, shape, x, y, w, h, r, rise, tool, depth, attrs, poly, null);
+    }
+
+    /** Ornamentas (frezuojamas raštas) iš linijų varčios koordinatėmis. */
+    public static DesignElement ornament(Ornament o, double tool, double depth, Attrs attrs) {
+        double[] b = o.bounds();
+        return new DesignElement(Kind.GROOVE, Shape.PATH, b[0], b[1], b[2] - b[0], b[3] - b[1], 0, 0, tool, depth, attrs,
+                null, o.transformed(1, 1, -b[0], -b[1]));
+    }
 
     /**
      * Papildomos elemento savybės (matmenys – mm, kampas – laipsniais prieš laikrodžio rodyklę apie elemento centrą).
@@ -181,7 +197,8 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         ARCH("Su arka"),
         CIRCLE("Apskritimas"),
         LINE("Linija"),
-        POLY("Laisva forma");
+        POLY("Laisva forma"),
+        PATH("Ornamentas");
 
         public final String label;
 
@@ -216,8 +233,35 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         } else {
             poly = null;
         }
+        if (shape == Shape.PATH) {
+            if (orn == null || orn.isEmpty()) {
+                double ww = Math.max(1, Math.abs(w)), hh = Math.max(1, Math.abs(h));
+                orn = new Ornament(List.of(new Ornament.Stroke(new double[] {0, 0, ww, 0, ww, hh, 0, hh}, true)));
+            }
+            double[] ob = orn.bounds();
+            double ow = ob[2] - ob[0], oh = ob[3] - ob[1];
+            if (w < 0) {
+                // Tempiant per kraštą – atspindima
+                orn = orn.transformed(-1, 1, 0, 0);
+                x += w;
+                w = -w;
+            }
+            if (h < 0) {
+                orn = orn.transformed(1, -1, 0, 0);
+                y += h;
+                h = -h;
+            }
+            ob = orn.bounds();
+            double sx = w > 0 && ow > 0 && Math.abs(w - ow) > 0.02 ? w / ow : 1;
+            double sy = h > 0 && oh > 0 && Math.abs(h - oh) > 0.02 ? h / oh : 1;
+            if (ob[0] != 0 || ob[1] != 0 || sx != 1 || sy != 1) orn = orn.transformed(sx, sy, -ob[0] * sx, -ob[1] * sy);
+            w = w > 0 ? w : Math.max(ow, 1);
+            h = h > 0 ? h : Math.max(oh, 1);
+        } else {
+            orn = null;
+        }
         if (shape == Shape.CIRCLE) h = w;
-        if (shape != Shape.LINE && shape != Shape.POLY) {
+        if (shape != Shape.LINE && shape != Shape.POLY && shape != Shape.PATH) {
             // Neigiami matmenys (tempiant pele į kairę ar žemyn) paverčiami teigiamais.
             if (w < 0) {
                 x += w;
@@ -242,7 +286,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
     }
 
     public DesignElement moved(double dx, double dy) {
-        return new DesignElement(kind, shape, x + dx, y + dy, w, h, r, rise, tool, depth, attrs, poly);
+        return new DesignElement(kind, shape, x + dx, y + dy, w, h, r, rise, tool, depth, attrs, poly, orn);
     }
 
     public DesignElement withBox(double nx, double ny, double nw, double nh) {
@@ -254,7 +298,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             return new DesignElement(kind, shape, Math.min(nx, nx + nw), Math.min(ny, ny + nh), Math.abs(nw), Math.abs(nh),
                     r, rise, tool, depth, attrs, e.poly);
         }
-        return new DesignElement(kind, shape, nx, ny, nw, nh, r, rise, tool, depth, attrs, poly);
+        return new DesignElement(kind, shape, nx, ny, nw, nh, r, rise, tool, depth, attrs, poly, orn);
     }
 
     public DesignElement with(Kind k, Shape s, double nx, double ny, double nw, double nh, double nr, double nrise,
@@ -265,12 +309,12 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             p = new Outline(List.of(new Outline.Vertex(0, 0, 0), new Outline.Vertex(Math.abs(nw), 0, 0),
                     new Outline.Vertex(Math.abs(nw), Math.abs(nh), 0), new Outline.Vertex(0, Math.abs(nh), 0)));
         }
-        return new DesignElement(k, s, nx, ny, nw, nh, nr, nrise, ntool, ndepth, attrs, p);
+        return new DesignElement(k, s, nx, ny, nw, nh, nr, nrise, ntool, ndepth, attrs, p, s == Shape.PATH ? orn : null);
     }
 
     /** Tas pats elementas su kitomis papildomomis savybėmis. */
     public DesignElement withAttrs(Attrs a) {
-        return new DesignElement(kind, shape, x, y, w, h, r, rise, tool, depth, a, poly);
+        return new DesignElement(kind, shape, x, y, w, h, r, rise, tool, depth, a, poly, orn);
     }
 
     /** Laisva forma, atspindėta horizontaliai savo ribose. */
@@ -307,7 +351,8 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         Attrs a = attrs.withAngle(-attrs.angle());
         if (shape == Shape.LINE) return new DesignElement(kind, shape, leafW - x, y, -w, h, r, rise, tool, depth, a, null);
         Outline p = shape == Shape.POLY ? flippedX().poly : null;
-        return new DesignElement(kind, shape, leafW - x - w, y, w, h, r, rise, tool, depth, a, p);
+        Ornament o = shape == Shape.PATH ? orn.transformed(-1, 1, w, 0) : null;
+        return new DesignElement(kind, shape, leafW - x - w, y, w, h, r, rise, tool, depth, a, p, o);
     }
 
     /** Pasukimo centras – nepasukto elemento ribų vidurys. */
@@ -348,7 +393,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             case CIRCLE -> Math.PI * w * w / 4;
             case ARCH -> (h - rise) * w + segmentArea(w, rise);
             case RECT -> w * h - (4 - Math.PI) * r * r;
-            case LINE -> 0;
+            case LINE, PATH -> 0;
             case POLY -> poly.area();
         };
         return a / 1e6;
@@ -362,6 +407,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             case RECT -> 2 * (w + h) - 8 * r + 2 * Math.PI * r;
             case ARCH -> w + 2 * (h - rise) + arcLength(w, rise);
             case POLY -> poly.perimeter();
+            case PATH -> orn.length();
         };
     }
 
@@ -400,6 +446,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         double[] b = bounds();
         double ww = width() - 2 * inset, hh = height() - 2 * inset;
         if (shape != Shape.LINE && inset > 0 && (ww <= 0 || hh <= 0)) return null;
+        if (shape == Shape.PATH && inset != 0) return null;
         return switch (shape) {
             case LINE -> new java.awt.geom.Line2D.Double(x, y, x + w, y + h);
             case CIRCLE -> new java.awt.geom.Ellipse2D.Double(b[0] + inset, b[1] + inset, ww, ww);
@@ -408,6 +455,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             case ARCH -> inset == 0 ? Outline.arch(width(), height(), Math.min(rise, width() / 2)).translated(b[0], b[1]).path()
                     : Outline.arch(width(), height(), Math.min(rise, width() / 2)).offset(i -> inset).translated(b[0], b[1]).path();
             case POLY -> (inset == 0 ? poly : poly.offset(i -> inset)).translated(x, y).path();
+            case PATH -> orn.path(x, y);
         };
     }
 
@@ -436,12 +484,13 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
     public String encode() {
         String base = String.join(";", kind.name(), shape.name(), num(x), num(y), num(w), num(h), num(r), num(rise),
                 num(tool), num(depth));
-        if (attrs.equals(Attrs.DEFAULT) && poly == null) return base;
+        if (attrs.equals(Attrs.DEFAULT) && poly == null && orn == null) return base;
         return base + ";" + String.join(";", num(attrs.angle()), num(attrs.thickness()),
                 attrs.color() < 0 ? "" : String.format("#%06X", attrs.color() & 0xFFFFFF), num(attrs.stroke()),
                 attrs.locked() ? "1" : "0", String.valueOf(attrs.group()), clean(attrs.name()), clean(attrs.material()))
-                + (poly == null && !attrs.beads() ? "" : ";" + (poly == null ? "" : poly.encode()))
-                + (attrs.beads() ? ";" + num(attrs.beadW()) + ";" + num(attrs.beadH()) : "");
+                + (poly == null && !attrs.beads() && orn == null ? "" : ";" + (poly == null ? "" : poly.encode()))
+                + (attrs.beads() || orn != null ? ";" + num(attrs.beadW()) + ";" + num(attrs.beadH()) : "")
+                + (orn != null ? ";" + orn.encode() : "");
     }
 
     /** Tekstas įrašui: be kabliataškių ir eilučių lūžių. */
@@ -467,8 +516,9 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
                     number(p, 19), number(p, 20));
         }
         Outline poly = p.length > 18 && !p[18].isBlank() ? Outline.decode(p[18].trim()) : null;
+        Ornament orn = p.length > 21 && !p[21].isBlank() ? Ornament.decode(p[21]) : null;
         return new DesignElement(Kind.valueOf(p[0].trim()), Shape.valueOf(p[1].trim()), v[0], v[1], v[2], v[3], v[4], v[5],
-                v[6] > 0 ? v[6] : DEFAULT_TOOL, v[7] > 0 ? v[7] : DEFAULT_DEPTH, a, poly);
+                v[6] > 0 ? v[6] : DEFAULT_TOOL, v[7] > 0 ? v[7] : DEFAULT_DEPTH, a, poly, orn);
     }
 
     private static double number(String[] p, int i) {

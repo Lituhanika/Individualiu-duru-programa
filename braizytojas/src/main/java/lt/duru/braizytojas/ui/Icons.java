@@ -25,7 +25,7 @@ final class Icons {
         UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
         PANEL, PANEL_ARCH, GLASS, GLASS_ARCH, GLASS_CIRCLE, GROOVE_LINE, GROOVE_RECT, GROOVE_CIRCLE,
         COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP,
-        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE, VARIANTS, CATALOG
+        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE, VARIANTS, CATALOG, BACKGROUND, ORNAMENT
     }
 
     private static final Color INK = new Color(0x37474F);
@@ -354,6 +354,31 @@ final class Icons {
                         fillDraw(g, new Rectangle2D.Double(16.5, 14.7, 2, 1.8), new Color(0x9E9E9E), ink);
                     }
                 }
+            }
+            case BACKGROUND -> {
+                // Paveikslėlis: rėmelis, kalnai ir saulė
+                fillDraw(g, new Rectangle2D.Double(2.5, 4, 19, 16), new Color(0xE8, 0xF1, 0xF8), ink);
+                java.awt.geom.Path2D.Double hill = new java.awt.geom.Path2D.Double();
+                hill.moveTo(3, 19.5);
+                hill.lineTo(9, 11);
+                hill.lineTo(13, 16);
+                hill.lineTo(16, 13);
+                hill.lineTo(21, 19.5);
+                hill.closePath();
+                fillDraw(g, hill, new Color(0x9C, 0xC5, 0x8A), ink);
+                fillDraw(g, new java.awt.geom.Ellipse2D.Double(14.5, 6, 4, 4), new Color(0xF4, 0xC4, 0x30), ink);
+            }
+            case ORNAMENT -> {
+                // Garbana – frezuojamas raštas
+                g.setColor(new Color(0xA0, 0x28, 0x7A));
+                g.setStroke(new java.awt.BasicStroke(1.8f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                java.awt.geom.Path2D.Double c = new java.awt.geom.Path2D.Double();
+                c.moveTo(4, 18);
+                c.curveTo(4, 8, 14, 4, 17, 9);
+                c.curveTo(20, 14, 12, 17, 11, 12);
+                c.curveTo(10.5, 9.5, 14, 9, 14.5, 11);
+                g.draw(c);
+                g.draw(new java.awt.geom.Line2D.Double(4, 18, 20, 18));
             }
             case CATALOG -> {
                 // Knyga su durų miniatiūromis

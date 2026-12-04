@@ -43,6 +43,15 @@ public final class DesignShapes {
                 }
                 d.outline(o.translated(x, y), st, false);
             }
+            case PATH -> {
+                // Ornamentas – linijos (frezos centro linija); atitraukimas neprasmingas
+                if (inset != 0) return;
+                for (lt.duru.braizytojas.model.Ornament.Stroke s : e.orn().strokes()) {
+                    double[] p = s.xy();
+                    for (int i = 2; i < p.length; i += 2) d.line(x + p[i - 2], y + p[i - 1], x + p[i], y + p[i + 1], st);
+                    if (s.closed()) d.line(x + p[p.length - 2], y + p[p.length - 1], x + p[0], y + p[1], st);
+                }
+            }
         }
     }
 
@@ -57,6 +66,8 @@ public final class DesignShapes {
         }
         if (e.shape() == Shape.LINE) {
             line(d, ox + e.x(), oy + e.y(), e.w(), e.h(), e.tool() / 2, st);
+        } else if (e.shape() == Shape.PATH) {
+            outline(d, e, ox, oy, 0, st); // ornamentas – centro linija
         } else {
             outline(d, e, ox, oy, e.tool() / 2, st);
             outline(d, e, ox, oy, -e.tool() / 2, st);

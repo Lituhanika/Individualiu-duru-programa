@@ -359,6 +359,7 @@ public final class CutList {
                 case CIRCLE -> "apvalus, skersmuo " + Fmt.mm(e.width());
                 case LINE -> "linija";
                 case POLY -> "laisva forma (" + e.poly().size() + " kampų)";
+                case PATH -> "ornamentas (" + e.orn().strokes().size() + " linijų)";
             };
             DesignElement.Attrs at = e.attrs();
             String extra = (e.angle() != 0 ? "; pasuktas " + Fmt.mm(e.angle()) + "°" : "");

@@ -27,6 +27,8 @@ public final class DoorSpec {
     private LockType lockType = LockType.CILINDRINE;
     private LeafType leafType = LeafType.LYGI;
     private Options.Threshold threshold = Options.Threshold.NONE;
+    /** Fono paveikslėlis braižymo lange (tik pagalba braižant) arba {@code null}. */
+    private Background background;
     private ArchJoint jointA = ArchJoint.MITER_45;
     private ArchJoint jointB = ArchJoint.MITER_45;
     private final List<DesignElement> design = new ArrayList<>();
@@ -169,6 +171,15 @@ public final class DoorSpec {
         return leafType;
     }
 
+    /** Fono paveikslėlis braižymo lange arba {@code null}. */
+    public Background background() {
+        return background;
+    }
+
+    public void setBackground(Background b) {
+        background = b;
+    }
+
     /** Slenkstis po varčia. */
     public Options.Threshold threshold() {
         return threshold;
@@ -308,6 +319,7 @@ public final class DoorSpec {
         c.lockType = lockType;
         c.leafType = leafType;
         c.threshold = threshold;
+        c.background = background;
         c.jointA = jointA;
         c.jointB = jointB;
         c.design.addAll(design);
@@ -326,7 +338,7 @@ public final class DoorSpec {
         return values.equals(d.values) && info.equals(d.info) && construction == d.construction
                 && hingeSide == d.hingeSide && architraves == d.architraves
                 && hingeType == d.hingeType && handleType == d.handleType && lockType == d.lockType
-                && leafType == d.leafType && threshold == d.threshold && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
+                && leafType == d.leafType && threshold == d.threshold && java.util.Objects.equals(background, d.background) && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
                 && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
                 && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards);
     }

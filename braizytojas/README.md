@@ -253,6 +253,23 @@ Skydelyje „Išdėstymas“ ir dešinio spustelėjimo meniu „Lygiuoti“ keli
 
 Jie susieti su projekto parametrais, todėl pakeitimas iš karto matomas brėžiniuose, detalių sąraše ir kainoje (Ctrl+Z atšaukia).
 
+**Ornamentai iš DXF ir SVG.** Mygtukas „Ornamentas“ – raštas (garbanos, gėlės, monograma, logotipas) iš failo įdedamas kaip frezuojamas griovelis:
+
+- DXF: linijos, polilinijos (su lankais), lankai, apskritimai, elipsės, splainai; koordinatės – mm, raštas paliekamas tikro dydžio, jei telpa į varčią;
+- SVG: keliai (tiesės, Bezier kreivės, lankai), linijos, polilinijos, stačiakampiai, apskritimai, elipsės, grupių transformacijos; sutalpinamas į varčią;
+- susiliečiančios linijos sujungiamos į ištisas (frezavimui), raštas centruojamas varčioje;
+- toliau – kaip kitas elementas: tempiamas, keičiamas dydis, pasukamas, atspindimas; frezos plotis ir gylis – savybėse;
+- CNC DXF – frezos centro linijos, detalių sąraše ir kainoje – frezavimo ilgis; įrašomas projekte, variantuose ir kataloge.
+
+**Kliento eskizas fone.** Mygtukas „Fonas“ braižymo lango juostoje:
+
+- „Įkelti paveikslėlį…“ – kliento eskizas, nuotrauka ar paveikslėlis (PNG, JPG, BMP, GIF) uždedamas ant varčios pusiau permatomas ir pritaikomas prie jos;
+- „Tempti ir keisti dydį“ – fonas tempiamas pele, dydis keičiamas ratuku (Shift – smulkiau);
+- „Kalibruoti pagal du taškus…“ – spustelėkite du paveikslėlio taškus ir įveskite tikrą atstumą tarp jų (pvz. durų plotį) – fonas tampa tikro mastelio;
+- „Pritaikyti prie varčios“, permatomumas (25 / 50 / 75 %), „Rodyti“, „Pašalinti foną“.
+
+Ant fono braižomi elementai įprastai. Fonas – tik pagalba braižant: brėžiniuose ir pasiūlyme jo nėra. Projekte įrašomas kelias iki paveikslėlio ir jo vieta (perkėlus failą – fonas nerodomas).
+
 **Dizainų katalogas.** Mygtukas „Katalogas“ braižymo lango juostoje:
 
 - „Įrašyti dabartinį dizainą…“ – dizainas (konstrukcija, karkaso ir vidinės lentos, nuožulnumas, elementai) įrašomas į katalogą su pavadinimu;
@@ -367,7 +384,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-138 JUnit testų tikrina:
+141 JUnit testas tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -380,6 +397,7 @@ mvnw.cmd test
 - dizaino variantų įrašymą projekte ir SVG eksportą;
 - karkaso lentas pagal varčios kontūrą, vidines horizontalias ir vertikalias lentas, nusileidimą ir senų failų angą be montavimo tarpo;
 - dizainų katalogą (įrašymas, pritaikymas kito dydžio durims), stiklajuostes, slenkstį ir Word pasiūlymą;
+- ornamentų importą iš DXF (linijos, lankai, polilinijos su lankais, apskritimai) ir SVG (kreivės, lankai, transformacijos);
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
 - kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.

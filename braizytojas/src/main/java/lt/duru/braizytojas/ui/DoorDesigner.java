@@ -320,6 +320,14 @@ final class DoorDesigner extends JFrame {
     /** Pasirinktų elementų skaičius skydelyje. */
     private final JLabel selInfo = new JLabel(" ");
     private JButton variantsButton;
+    private JButton bgButton;
+    /** Fono keitimas pele: tempimas ir dydis ratuku. */
+    private boolean bgEdit;
+    /** Fono kalibravimas: 0 – ne, 1 – laukiama pirmo taško, 2 – antro. */
+    private int bgCalib;
+    private Point2D.Double bgP1;
+    private java.awt.image.BufferedImage bgImage;
+    private String bgImagePath;
     /** Mygtukas „Daugiau ▾“ – papildomi elementai. */
     private JToggleButton moreButton;
     /** Rodoma savybių ir veiksmų kortelė: „CONTOUR“ arba „DESIGN“ (pasirinktas elementas). */
@@ -334,7 +342,8 @@ final class DoorDesigner extends JFrame {
 
     // Dizaino elemento savybės
     private final JComboBox<Kind> pKind = new JComboBox<>(Kind.values());
-    private final JComboBox<Shape> pShape = new JComboBox<>(Shape.values());
+    private final JComboBox<Shape> pShape = new JComboBox<>(java.util.Arrays.stream(Shape.values())
+            .filter(sh -> sh != Shape.PATH).toArray(Shape[]::new));
     private final JSpinner pX = num(), pY = num(), pW = num(), pH = num(), pR = num(), pRise = num(), pTool = num(),
             pDepth = num();
     private final JPanel elemBox = box("Pasirinktas elementas");
@@ -402,6 +411,11 @@ final class DoorDesigner extends JFrame {
         main.add(ToolbarKit.button("Priartinti", Icons.Kind.ZOOM_IN, "Priartinti (pelės ratukas)",
                 () -> canvas.zoomAt(1.25, canvas.getWidth() / 2.0, canvas.getHeight() / 2.0)));
         main.add(ToolbarKit.gap());
+        bgButton = ToolbarKit.button("Fonas", Icons.Kind.BACKGROUND,
+                "Kliento eskizas ar nuotrauka po brėžiniu: įkelti, pritaikyti, kalibruoti mastelį", () -> showBackgroundMenu(bgButton));
+        main.add(bgButton);
+        main.add(ToolbarKit.button("Ornamentas", Icons.Kind.ORNAMENT,
+                "Įkelti ornamentą (raštą) iš DXF ar SVG failo – frezuojamas griovelis", this::importOrnament));
         main.add(ToolbarKit.button("Katalogas", Icons.Kind.CATALOG,
                 "Dizainų katalogas: įrašyti dabartinį dizainą, pritaikyti katalogo dizainą šioms durims", this::showCatalog));
         main.add(ToolbarKit.gap());
@@ -535,6 +549,10 @@ final class DoorDesigner extends JFrame {
                 {"Elemento dydis ir sukimas", "Pasirinkto elemento kampų kvadratėliai keičia dydį, kraštinių vidurio – tik "
                     + "plotį ar aukštį (priešinga pusė lieka vietoje). Apskritimas virš elemento – sukti: kampas kas 1°, su Shift "
                     + "– kas 15°, prie 0°, 45°, 90° prisitraukia. Pasuktą elementą irgi galima tempti už kampų ir kraštinių"},
+                {"Fonas", "Mygtukas „Fonas“: kliento eskizas ar nuotrauka po brėžiniu – įkelti, tempti ir keisti dydį ratuku, "
+                    + "kalibruoti pagal du taškus (tikras atstumas), permatomumas; brėžiniuose nerodomas"},
+                {"Ornamentas", "Mygtukas „Ornamentas“: raštas iš DXF ar SVG failo įdedamas kaip frezuojamas griovelis "
+                    + "(DXF – tikro dydžio, jei telpa; SVG – sutalpinamas); toliau tempiamas, keičiamas dydis, pasukamas"},
                 {"Katalogas", "Mygtukas „Katalogas“: įrašyti dabartinį dizainą į katalogą ir pritaikyti katalogo dizainą "
                     + "šioms durims – elementai prisitaiko prie durų dydžio, laukų užpildai užpildo naujus laukus (Ctrl+Z – atšaukti)"},
                 {"Variantai", "Mygtukas „Variantai“: išsaugoti dabartinį dizainą (kontūrą, konstrukciją ir elementus), "
@@ -2024,6 +2042,197 @@ final class DoorDesigner extends JFrame {
         m.show(anchor, 0, anchor.getHeight());
     }
 
+    // ---------- Fono paveikslėlis ----------
+
+    /** Fono paveikslėlis (įkeliamas vieną kartą pagal kelią) arba {@code null}. */
+    private java.awt.image.BufferedImage bgImage() {
+        lt.duru.braizytojas.model.Background b = spec == null ? null : spec.background();
+        if (b == null) return null;
+        if (!b.path().equals(bgImagePath)) {
+            bgImagePath = b.path();
+            try {
+                bgImage = javax.imageio.ImageIO.read(new java.io.File(b.path()));
+            } catch (java.io.IOException | RuntimeException e) {
+                bgImage = null;
+            }
+            if (bgImage == null) hint("Fono paveikslėlis nerastas: " + b.path());
+        }
+        return bgImage;
+    }
+
+    private void applyBackground(lt.duru.braizytojas.model.Background b) {
+        spec.setBackground(b);
+        onChange.run();
+        canvas.repaint();
+    }
+
+    private void showBackgroundMenu(java.awt.Component anchor) {
+        if (spec == null) return;
+        lt.duru.braizytojas.model.Background b = spec.background();
+        javax.swing.JPopupMenu m = new javax.swing.JPopupMenu();
+        javax.swing.JMenuItem load = new javax.swing.JMenuItem("Įkelti paveikslėlį…");
+        load.addActionListener(e -> loadBackground());
+        m.add(load);
+        javax.swing.JMenuItem fit = new javax.swing.JMenuItem("Pritaikyti prie varčios");
+        fit.addActionListener(e -> fitBackground());
+        javax.swing.JCheckBoxMenuItem edit = new javax.swing.JCheckBoxMenuItem("Tempti ir keisti dydį (pele, ratuku)", bgEdit);
+        edit.addActionListener(e -> {
+            bgEdit = edit.isSelected();
+            bgCalib = 0;
+            hint(bgEdit ? "Fonas: tempkite pele, dydis – ratuku (Shift – smulkiau). Išjungti – meniu „Fonas“."
+                    : "Fono keitimas išjungtas.");
+            canvas.repaint();
+        });
+        javax.swing.JMenuItem cal = new javax.swing.JMenuItem("Kalibruoti pagal du taškus…");
+        cal.addActionListener(e -> {
+            bgEdit = false;
+            bgCalib = 1;
+            bgP1 = null;
+            hint("Kalibravimas: spustelėkite pirmą paveikslėlio tašką (pvz. durų kairįjį kraštą).");
+            canvas.repaint();
+        });
+        javax.swing.JMenu op = new javax.swing.JMenu("Permatomumas");
+        javax.swing.ButtonGroup grp = new javax.swing.ButtonGroup();
+        for (int pct : new int[] {25, 50, 75}) {
+            javax.swing.JRadioButtonMenuItem it = new javax.swing.JRadioButtonMenuItem("Matomumas " + pct + " %",
+                    b != null && Math.abs(b.opacity() * 100 - pct) < 1);
+            it.addActionListener(e -> applyBackground(spec.background().withOpacity(pct / 100.0)));
+            grp.add(it);
+            op.add(it);
+        }
+        javax.swing.JCheckBoxMenuItem vis = new javax.swing.JCheckBoxMenuItem("Rodyti", b == null || b.visible());
+        vis.addActionListener(e -> applyBackground(spec.background().withVisible(vis.isSelected())));
+        javax.swing.JMenuItem del = new javax.swing.JMenuItem("Pašalinti foną", Icons.of(Icons.Kind.DELETE, 16));
+        del.addActionListener(e -> {
+            bgEdit = false;
+            bgCalib = 0;
+            applyBackground(null);
+            hint("Fonas pašalintas.");
+        });
+        for (javax.swing.JMenuItem it : new javax.swing.JMenuItem[] {fit, edit, cal, op, vis, del}) it.setEnabled(b != null);
+        m.addSeparator();
+        m.add(fit);
+        m.add(edit);
+        m.add(cal);
+        m.add(op);
+        m.add(vis);
+        m.addSeparator();
+        m.add(del);
+        m.show(anchor, 0, anchor.getHeight());
+    }
+
+    private void loadBackground() {
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        fc.setDialogTitle("Kliento eskizas ar nuotrauka");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Paveikslėliai (PNG, JPG, BMP, GIF)",
+                "png", "jpg", "jpeg", "bmp", "gif"));
+        if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+        String path = fc.getSelectedFile().getAbsolutePath();
+        java.awt.image.BufferedImage im;
+        try {
+            im = javax.imageio.ImageIO.read(fc.getSelectedFile());
+        } catch (java.io.IOException e) {
+            im = null;
+        }
+        if (im == null) {
+            JOptionPane.showMessageDialog(this, "Nepavyko perskaityti paveikslėlio.", "Fonas", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        bgImage = im;
+        bgImagePath = path;
+        spec.setBackground(new lt.duru.braizytojas.model.Background(path, 0, 0, 100, 0.5, true));
+        fitBackground();
+        bgEdit = true;
+        hint("Fonas įkeltas ir pritaikytas prie varčios. Tempkite pele, dydis – ratuku; tikslus mastelis – „Kalibruoti“.");
+    }
+
+    /** Paveikslėlis sutalpinamas į varčią (išlaikant proporcijas, per vidurį). */
+    private void fitBackground() {
+        java.awt.image.BufferedImage im = bgImage();
+        if (im == null) return;
+        DoorGeometry g = geometry();
+        double W = g.leafW(), H = g.leafFullH(), ar = (double) im.getHeight() / im.getWidth();
+        double w = Math.min(W, H / ar), h = w * ar;
+        applyBackground(spec.background().placed((W - w) / 2, (H - h) / 2, w));
+    }
+
+    /** Kalibravimas: antras taškas ir tikras atstumas – fonas ištempiamas, pirmas taškas lieka vietoje. */
+    private void calibrate(Point2D.Double p2) {
+        double d = bgP1.distance(p2);
+        bgCalib = 0;
+        canvas.repaint();
+        if (d < 1) {
+            hint("Taškai per arti – kalibravimas atšauktas.");
+            return;
+        }
+        String v = JOptionPane.showInputDialog(this, "Tikras atstumas tarp taškų, mm:", Fmt.mm(Math.round(d)));
+        if (v == null) return;
+        double real;
+        try {
+            real = Double.parseDouble(v.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            hint("Neteisingas skaičius: " + v);
+            return;
+        }
+        if (real <= 0) return;
+        applyCalibration(p2, real);
+    }
+
+    /** Fonas ištempiamas, kad atstumas nuo {@code bgP1} iki {@code p2} būtų {@code real} mm; pirmas taškas lieka vietoje. */
+    private void applyCalibration(Point2D.Double p2, double real) {
+        double d = bgP1.distance(p2), k = real / d;
+        lt.duru.braizytojas.model.Background b = spec.background();
+        applyBackground(b.placed(bgP1.x - (bgP1.x - b.x()) * k, bgP1.y - (bgP1.y - b.y()) * k, b.w() * k));
+        hint("Fonas sukalibruotas: " + Fmt.mm(Math.round(d)) + " → " + Fmt.mm(real) + " mm.");
+    }
+
+    // ---------- Ornamentas ----------
+
+    /** Ornamentas iš DXF ar SVG: įdedamas varčios viduryje kaip frezuojamas griovelis. */
+    private void importOrnament() {
+        if (spec == null) return;
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        fc.setDialogTitle("Ornamentas (raštas)");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Brėžiniai (DXF, SVG)", "dxf", "svg"));
+        if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+        java.nio.file.Path f = fc.getSelectedFile().toPath();
+        lt.duru.braizytojas.model.Ornament o;
+        try {
+            o = lt.duru.braizytojas.io.OrnamentImport.read(f);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Nepavyko perskaityti: " + e.getMessage(), "Ornamentas", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        String name = f.getFileName().toString().replaceAll("\\.[^.]*$", "");
+        addOrnament(o, name, f.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".dxf"));
+    }
+
+    /**
+     * Įdeda ornamentą: DXF (mm) – tikro dydžio, jei telpa į varčią (palikus po 50 mm), kitaip – ir SVG – sutalpinamas
+     * į 60 % varčios, išlaikant proporcijas; centruojamas varčioje.
+     */
+    private void addOrnament(lt.duru.braizytojas.model.Ornament o, String name, boolean realSize) {
+        DoorGeometry g = geometry();
+        double[] b = o.bounds();
+        double ow = Math.max(1, b[2] - b[0]), oh = Math.max(1, b[3] - b[1]);
+        double W = g.leafW(), H = g.leafFullH();
+        double k = realSize && ow <= W - 100 && oh <= H - 100 ? 1 : Math.min(W * 0.6 / ow, H * 0.6 / oh);
+        double nw = ow * k, nh = oh * k;
+        lt.duru.braizytojas.model.Ornament placed = o.transformed(k, k, (W - nw) / 2 - b[0] * k, (H - nh) / 2 - b[1] * k);
+        DesignElement e = DesignElement.ornament(placed, DesignElement.DEFAULT_TOOL, DesignElement.DEFAULT_DEPTH,
+                new DesignElement.Attrs(name, 0, 0, "", -1, 0, false, 0));
+        elements.add(e);
+        selected = elements.size() - 1;
+        multi.clear();
+        commitDesign();
+        loadProps();
+        showCard();
+        hint("Ornamentas „" + name + "“: " + o.strokes().size() + " linijų, frezavimo ilgis "
+                + String.format(java.util.Locale.forLanguageTag("lt"), "%.2f", e.pathLength() / 1000) + " m, dydis "
+                + Fmt.mm(Math.round(nw)) + " × " + Fmt.mm(Math.round(nh)) + " mm" + (k == 1 ? " (tikras)" : "")
+                + ". Tempkite, keiskite dydį ar pasukite kaip kitus elementus.");
+    }
+
     // ---------- Dizainų katalogas ----------
 
     /** Katalogo langas: dizainai su miniatiūromis (kaip atrodys ant šių durų), įrašymas, pritaikymas, tvarkymas. */
@@ -2617,6 +2826,7 @@ final class DoorDesigner extends JFrame {
                 DesignElement e = elements.get(selected);
                 pKind.setSelectedItem(e.kind());
                 pShape.setSelectedItem(e.shape());
+                pShape.setEnabled(e.shape() != Shape.PATH);
                 pX.setValue(e.x());
                 pY.setValue(e.y());
                 pW.setValue(e.w());
@@ -2679,7 +2889,7 @@ final class DoorDesigner extends JFrame {
     private void applyElement() {
         if (updating || selected < 0) return;
         Kind k = (Kind) pKind.getSelectedItem();
-        Shape sh = (Shape) pShape.getSelectedItem();
+        Shape sh = elements.get(selected).shape() == Shape.PATH ? Shape.PATH : (Shape) pShape.getSelectedItem();
         if (sh == Shape.LINE && k != Kind.GROOVE && k != Kind.PROFILE) sh = Shape.RECT; // linija – grioveliui ir profiliui
         DesignElement old = elements.get(selected);
         DesignElement.Attrs a = new DesignElement.Attrs(pName.getText().replace('\n', ' '), d(pAngle), d(pThick),
@@ -2793,6 +3003,12 @@ final class DoorDesigner extends JFrame {
                     }
                     if (rightPress) return;
                     track(e);
+                    if (bgGrab != null) {
+                        Point2D.Double p = toLeaf(e.getX(), e.getY());
+                        spec.setBackground(bgStart.moved(bgStart.x() + p.x - bgGrab.x, bgStart.y() + p.y - bgGrab.y));
+                        repaint();
+                        return;
+                    }
                     if (dragHinge >= 0) hingeDrag(e);
                     else if (dragBoard >= 0) boardDrag(e);
                     else if (dragStart != null) contourDrag(e);
@@ -2816,6 +3032,11 @@ final class DoorDesigner extends JFrame {
                         updateHover(e.getX(), e.getY());
                         return;
                     }
+                    if (bgGrab != null) {
+                        bgGrab = null;
+                        onChange.run();
+                        return;
+                    }
                     if (dragHinge >= 0) hingeRelease();
                     else if (dragBoard >= 0) boardRelease();
                     else if (dragStart != null || draft != null) contourRelease();
@@ -2837,6 +3058,16 @@ final class DoorDesigner extends JFrame {
 
                 @Override
                 public void mouseWheelMoved(MouseWheelEvent e) {
+                    if (bgEdit && spec != null && spec.background() != null) {
+                        // Fono dydis ratuku apie žymeklį (Shift – smulkiau)
+                        double k = Math.pow(e.isShiftDown() ? 1.01 : 1.05, -e.getPreciseWheelRotation());
+                        Point2D.Double p = toLeaf(e.getX(), e.getY());
+                        lt.duru.braizytojas.model.Background b = spec.background();
+                        spec.setBackground(b.placed(p.x - (p.x - b.x()) * k, p.y - (p.y - b.y()) * k, b.w() * k));
+                        onChange.run();
+                        repaint();
+                        return;
+                    }
                     zoomAt(Math.pow(1.15, -e.getPreciseWheelRotation()), e.getX(), e.getY());
                 }
             };
@@ -3189,6 +3420,23 @@ final class DoorDesigner extends JFrame {
 
         /** Kairysis paspaudimas: braižymas, dvigubas spustelėjimas arba objekto po pele tempimas. */
         private void leftPress(MouseEvent e) {
+            if (bgCalib > 0 && spec.background() != null) {
+                Point2D.Double p = toLeaf(e.getX(), e.getY());
+                if (bgCalib == 1) {
+                    bgP1 = p;
+                    bgCalib = 2;
+                    hint("Kalibravimas: spustelėkite antrą tašką (pvz. durų dešinįjį kraštą).");
+                    repaint();
+                } else {
+                    calibrate(p);
+                }
+                return;
+            }
+            if (bgEdit && spec.background() != null) {
+                bgGrab = toLeaf(e.getX(), e.getY());
+                bgStart = spec.background();
+                return;
+            }
             if (tool == Tool.POLY) {
                 Point2D.Double p = toLeaf(e.getX(), e.getY());
                 if (e.getClickCount() >= 2) {
@@ -3784,6 +4032,40 @@ final class DoorDesigner extends JFrame {
             return screen(x + geo.leafLeft(), y + geo.leafBottom());
         }
 
+        /** Fono paveikslėlis virš varčios ir elementų, pusiau permatomas (braižoma jį sekant). */
+        private void background(Graphics2D g) {
+            lt.duru.braizytojas.model.Background b = spec.background();
+            if (b == null || !b.visible()) return;
+            java.awt.image.BufferedImage im = bgImage();
+            if (im == null) return;
+            double h = b.w() * im.getHeight() / im.getWidth();
+            AffineTransform t = leafAt();
+            t.translate(b.x(), b.y() + h);
+            t.scale(b.w() / im.getWidth(), -h / im.getHeight());
+            java.awt.Composite old = g.getComposite();
+            g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) b.opacity()));
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(im, t, null);
+            g.setComposite(old);
+            if (bgEdit || bgCalib > 0) {
+                Point2D.Double a = leafScreen(b.x(), b.y() + h), c = leafScreen(b.x() + b.w(), b.y());
+                g.setColor(new Color(0xFF, 0x8F, 0x00));
+                g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[] {6, 4}, 0));
+                g.draw(new Rectangle2D.Double(a.x, a.y, c.x - a.x, c.y - a.y));
+            }
+            if (bgCalib == 2 && bgP1 != null) {
+                Point2D.Double p = leafScreen(bgP1.x, bgP1.y);
+                g.setColor(new Color(0xD3, 0x2F, 0x2F));
+                g.setStroke(new BasicStroke(2f));
+                g.draw(new Line2D.Double(p.x - 8, p.y, p.x + 8, p.y));
+                g.draw(new Line2D.Double(p.x, p.y - 8, p.x, p.y + 8));
+            }
+        }
+
+        /** Fono tempimo pradžia (varčios mm) ir fono vieta tuo metu. */
+        private Point2D.Double bgGrab;
+        private lt.duru.braizytojas.model.Background bgStart;
+
         private AffineTransform leafAt() {
             AffineTransform t = at();
             t.translate(geo.leafLeft(), geo.leafBottom());
@@ -4368,6 +4650,7 @@ final class DoorDesigner extends JFrame {
             frameBoards(g);
             elements(g, true);
             hardware(g); // virš elementų, kad vyrių aukščių užrašų neuždengtų stiklai ar filingai
+            background(g);
             markIssues(g, Validator.validate(vs));
             designOverlay(g);
             partOverlay(g);
