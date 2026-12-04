@@ -58,6 +58,40 @@ class VariantsSvgTest {
     }
 
     @Test
+    void variantasSuLentomisIrNuozulnumu() throws Exception {
+        DoorSpec s = new DoorSpec();
+        s.setConstruction(Construction.DIZAINAS);
+        s.setDesignFrame(true);
+        s.setInnerBoards(List.of(new lt.duru.braizytojas.model.InnerBoard(false, 1000, 100),
+                new lt.duru.braizytojas.model.InnerBoard(true, 400, 80, false)));
+        s.setBoardBevel(lt.duru.braizytojas.model.FrameBoard.STILES, false);
+        s.set(lt.duru.braizytojas.model.Param.BOARD_BEVEL, 20);
+        s.set(lt.duru.braizytojas.model.Param.STILE_W, 140);
+        s.setDesign(List.of(DesignElement.of(Kind.GLASS, Shape.RECT, 200, 1200, 400, 500)));
+        DesignVariant v = DesignVariant.of("Su lentomis", s);
+        // Projektas pakeičiamas: be lentų, kitas nuožulnumas
+        s.setInnerBoards(List.of());
+        s.setBoardBevel(lt.duru.braizytojas.model.FrameBoard.STILES, true);
+        s.set(lt.duru.braizytojas.model.Param.BOARD_BEVEL, 30);
+        s.set(lt.duru.braizytojas.model.Param.STILE_W, 120);
+        s.setVariants(List.of(v));
+        Path file = dir.resolve("l.durys");
+        ProjectFile.save(s, file);
+        DoorSpec back = ProjectFile.load(file).spec();
+        assertEquals(s.variants(), back.variants());
+        back.variants().get(0).applyTo(back);
+        assertEquals(2, back.innerBoards().size());
+        assertEquals(false, back.innerBoards().get(1).bevel());
+        assertEquals(false, back.boardBevel(lt.duru.braizytojas.model.FrameBoard.STILES));
+        assertEquals(20, back.get(lt.duru.braizytojas.model.Param.BOARD_BEVEL), 1e-9);
+        assertEquals(140, back.get(lt.duru.braizytojas.model.Param.STILE_W), 1e-9);
+        // Senas variantas (be lentų) dabartinių lentų nekeičia
+        DesignVariant old = new DesignVariant("Senas", Construction.DIZAINAS, null, List.of());
+        old.applyTo(back);
+        assertEquals(2, back.innerBoards().size());
+    }
+
+    @Test
     void svgLapas() throws Exception {
         DoorSpec s = new DoorSpec();
         s.set(lt.duru.braizytojas.model.Param.ARCH_RISE, 300);

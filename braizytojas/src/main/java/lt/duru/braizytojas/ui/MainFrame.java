@@ -199,6 +199,8 @@ public final class MainFrame extends JFrame {
             "Atidaryti didelį braižymo langą: laisvas durų kontūras ir varčios dizainas", this::openDesigner);
     private final Action offerAction = action("Komercinis pasiūlymas (PDF)…", 0,
             "Pasiūlymas klientui: pozicijos su kainomis, nuolaida, PVM ir galutinė suma", this::exportOffer);
+    private final Action offerWordAction = action("Komercinis pasiūlymas (Word)…", 0,
+            "Pasiūlymas klientui Word dokumentu (.docx) – galima taisyti tekstą prieš siunčiant", this::exportOfferWord);
     private final Action pngAction = action("PNG…", 0, "Eksportuoti rodomą lapą į PNG paveikslą", this::exportPng);
     private final Action svgAction = action("SVG…", 0, "Eksportuoti rodomą lapą į SVG vektorinį paveikslą (mm)", this::exportSvg);
     private final Action csvAction = action("Detalių sąrašas (CSV)…", 0, "Eksportuoti viso užsakymo detalių sąrašą skaičiuoklei", this::exportCsv);
@@ -236,6 +238,7 @@ public final class MainFrame extends JFrame {
         exp.add(csvAction);
         exp.addSeparator();
         exp.add(offerAction);
+        exp.add(offerWordAction);
         f.add(exp);
         f.add(printAction);
         f.addSeparator();
@@ -294,7 +297,8 @@ public final class MainFrame extends JFrame {
         Object[][] items = {{pdfAction, "PDF – visas užsakymas (lapai ir brėžiniai)"},
             {dxfAction, "DXF – pozicijos brėžinys (CAD)"}, {cncAction, "DXF – varčia frezavimui (CNC)"},
             {pngAction, "PNG – rodomas lapas"}, {svgAction, "SVG – rodomas lapas (vektorinis)"}, {csvAction, "CSV – detalių sąrašas skaičiuoklei"}, null,
-            {offerAction, "PDF – komercinis pasiūlymas klientui"}};
+            {offerAction, "PDF – komercinis pasiūlymas klientui"},
+            {offerWordAction, "Word – komercinis pasiūlymas (taisomas)"}};
         for (Object[] it : items) {
             if (it == null) {
                 menu.addSeparator();
@@ -670,6 +674,18 @@ public final class MainFrame extends JFrame {
             status.setText("Komercinis pasiūlymas eksportuotas: " + p);
         } catch (IOException e) {
             error("Nepavyko eksportuoti PDF", e);
+        }
+    }
+
+    /** Komercinis pasiūlymas klientui Word dokumentu (.docx). */
+    private void exportOfferWord() {
+        Path p = choose(true, "docx", "Word dokumentas (*.docx)", suggestedName() + "_pasiulymas");
+        if (p == null) return;
+        try {
+            lt.duru.braizytojas.export.WordOffer.export(order, p);
+            status.setText("Komercinis pasiūlymas (Word) eksportuotas: " + p);
+        } catch (IOException e) {
+            error("Nepavyko eksportuoti Word dokumento", e);
         }
     }
 

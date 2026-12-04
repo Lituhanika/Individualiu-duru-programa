@@ -84,7 +84,9 @@ public final class OrderSummary {
         Map<String, Double> wood = new LinkedHashMap<>();
         Map<String, Double> paintByFinish = new LinkedHashMap<>();
         Map<String, Double> sealByType = new LinkedHashMap<>();
+        Map<String, Double> beads = new java.util.TreeMap<>();
         for (Position p : o.positions()) {
+            beadsByProfile(CutList.build(p.spec()), p.qty()).forEach((k, v) -> beads.merge(k, v, Double::sum));
             DoorFigures f = figures(p.spec());
             int q = p.qty();
             area += f.areaM2() * q;
@@ -99,7 +101,22 @@ public final class OrderSummary {
         materials.add(new Material(nonBlank(o.primerName(), "Gruntas"), painted * o.rate(Rate.PRIMER), "l"));
         double reserve = 1 + o.rate(Rate.SEAL_RESERVE) / 100;
         sealByType.forEach((name, m) -> materials.add(new Material(name, m * reserve, "m")));
+        beads.forEach((profile, m) -> materials.add(new Material("Stiklajuostė " + profile + " mm", m, "m")));
         return new Result(area, painted, wood, materials);
+    }
+
+    /** Ar detalė – stiklajuostė. */
+    public static boolean isBead(Item it) {
+        return it.name().startsWith("Stiklajuostė");
+    }
+
+    /** Stiklajuosčių ilgis metrais pagal profilį (plotis×aukštis), {@code doorQty} durims. */
+    public static Map<String, Double> beadsByProfile(List<Item> items, int doorQty) {
+        Map<String, Double> out = new java.util.TreeMap<>();
+        for (Item it : items) {
+            if (isBead(it)) out.merge(it.profile(), it.length() * it.qty() * doorQty / 1000, Double::sum);
+        }
+        return out;
     }
 
     private static String nonBlank(String s, String fallback) {

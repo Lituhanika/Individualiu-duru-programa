@@ -10,6 +10,7 @@ import lt.duru.braizytojas.drawing.DesignShapes;
 import lt.duru.braizytojas.drawing.Drawing;
 import lt.duru.braizytojas.drawing.LineStyle;
 import lt.duru.braizytojas.drawing.Prim.Align;
+import lt.duru.braizytojas.model.Options.Threshold;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorGeometry.Rect;
 import lt.duru.braizytojas.model.DoorSpec;
@@ -86,6 +87,13 @@ public final class FrontView {
                 topY = Math.max(topY, yo);
             }
             d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        }
+
+        // Slenkstis: medinis – tarp staktos šonų grindų lygyje, nuleidžiamas – varčios apačioje (nematomas)
+        if (s.threshold() == Threshold.WOOD) {
+            d.rect(g.profile(), 0, g.frameW() - 2 * g.profile(), s.get(Param.THRESHOLD_H), CONTOUR);
+        } else if (s.threshold() == Threshold.DROP) {
+            d.rect(g.leafLeft() + 10, g.leafBottom() + 4, g.leafW() - 20, 26, HIDDEN);
         }
 
         // Laisvas dizainas
@@ -167,6 +175,8 @@ public final class FrontView {
                 }
                 case GLASS -> {
                     DesignShapes.outline(d, e, ox, oy, 0, THIN);
+                    // Stiklajuostė – vidinis kraštas
+                    if (e.attrs().beads()) DesignShapes.outline(d, e, ox, oy, e.attrs().beadW(), THIN);
                     double cx = ox + e.x() + e.w() / 2, cy = oy + e.y() + e.h() * 0.45, a = Math.min(e.width(), e.height()) * 0.18;
                     d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
                     d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);

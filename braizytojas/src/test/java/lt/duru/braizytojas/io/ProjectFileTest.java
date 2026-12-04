@@ -33,7 +33,7 @@ class ProjectFileTest {
         s.setHingeSide(HingeSide.DESININES);
         s.setArchitraves(Architraves.ONE);
         s.setHingeType(HingeType.KORTINIAI);
-        s.setHandleType(HandleType.PLOKSTELE);
+        s.setHandleType(HandleType.SPYNA_VIRSUJE);
         s.setLockType(LockType.WC);
         s.setInfo(Info.CLIENT, "Jonas Jonaitis, Šiauliai");
         Path f = dir.resolve("p.durys");

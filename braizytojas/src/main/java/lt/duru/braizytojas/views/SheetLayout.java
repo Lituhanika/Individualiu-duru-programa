@@ -15,6 +15,8 @@ import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.drawing.Prim.Align;
 import lt.duru.braizytojas.drawing.Prim.Xf;
 import lt.duru.braizytojas.drawing.Sheet;
+import lt.duru.braizytojas.model.Options.Threshold;
+import lt.duru.braizytojas.model.Param;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Info;
@@ -138,8 +140,14 @@ public final class SheetLayout {
     static List<String> notesFor(DoorSpec s, DoorGeometry g) {
         List<String> n = new ArrayList<>();
         n.add("Matmenys nurodyti milimetrais.");
+        boolean wood = s.threshold() == Threshold.WOOD;
         n.add("Tarpai tarp varčios ir staktos: šonuose " + Fmt.mm(g.gapSide()) + ", viršuje " + Fmt.mm(g.gapTop())
-                + ", iki grindų " + Fmt.mm(g.gapFloor()) + " mm.");
+                + (wood ? ", iki slenksčio " + Fmt.mm(s.get(Param.THRESHOLD_GAP)) + " mm; medinis slenkstis "
+                        + Fmt.mm(s.get(Param.THRESHOLD_H)) + " mm aukščio."
+                        : ", iki grindų " + Fmt.mm(g.gapFloor()) + " mm."));
+        if (s.threshold() == Threshold.DROP) {
+            n.add("Varčios apačioje įfrezuojamas nuleidžiamas (automatinis) slenkstis.");
+        }
         n.add("Varstymo trikampio viršūnė rodo rankenos pusę, pagrindas – vyrių pusę.");
         n.add("Laisvas praėjimo plotis atidarius varčią 90°: " + Fmt.mm(g.clearWidth()) + " mm.");
         n.add("Varčia: " + s.construction().label.toLowerCase() + (s.freeDesign() && s.designFrame() ? " su karkaso lentomis" : "")

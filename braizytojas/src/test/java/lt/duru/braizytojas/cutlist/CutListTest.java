@@ -48,7 +48,7 @@ class CutListTest {
     void varciaIrFilingai() {
         List<Item> items = CutList.build(std());
         Item leaf = find(items, "Varčia");
-        assertEquals(2024, leaf.length());
+        assertEquals(2022, leaf.length());
         assertEquals(804, leaf.width());
         assertEquals(40, leaf.thickness());
         // Filingas su įleidimu į griovelį po 8 mm: 564 + 16
@@ -87,7 +87,7 @@ class CutListTest {
         List<Item> items = CutList.build(std());
         Item stile = find(items, "Varčios šonas");
         assertEquals(2, stile.qty());
-        assertEquals(2024 + 5, stile.length());
+        assertEquals(2022 + 5, stile.length());
         // Skersinis: 804 − 2·120 + 2·82,5 = 729
         assertEquals(729, find(items, "Varčios viršus").length());
         assertEquals(729, find(items, "Varčios vidurys").length());

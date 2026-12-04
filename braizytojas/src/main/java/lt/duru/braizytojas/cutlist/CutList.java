@@ -3,6 +3,7 @@ package lt.duru.braizytojas.cutlist;
 import java.util.ArrayList;
 import java.util.List;
 
+import lt.duru.braizytojas.model.Options.Threshold;
 import lt.duru.braizytojas.model.DesignElement;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorGeometry.Rect;
@@ -103,6 +104,11 @@ public final class CutList {
                     + (stopNote.isEmpty() ? "" : (joint > 0 ? "; " : "") + stopNote);
             add(items, "Staktos viršus", 1, g.frameW(), d, ft, frameMat, topNote, Kind.FRAME);
         }
+        if (s.threshold() == Threshold.WOOD) {
+            // Medinis slenkstis – tarp staktos šonų, per visą sienos gylį
+            add(items, "Slenkstis (medinis)", 1, innerW, d, s.get(Param.THRESHOLD_H), frameMat,
+                    "Tarp staktos šonų; tarpas iki varčios " + Fmt.mm(s.get(Param.THRESHOLD_GAP)) + " mm", Kind.FRAME);
+        }
 
         // Varčia
         String leafNote = s.construction().label + ", " + s.hingeSide().label.toLowerCase() + " vyriai"
@@ -155,7 +161,17 @@ public final class CutList {
             }
         } else if (s.construction() == Construction.ISTIKLINTA) {
             Rect gl = g.glass();
-            add(items, "Stiklas", 1, gl.h() + 2 * groove, gl.w() + 2 * groove, GLASS_T, "Grūdintas stiklas", grooveNote, Kind.GLASS);
+            double bw = s.get(Param.BEAD_W);
+            if (bw > 0) {
+                double reb = s.get(Param.GLASS_REBATE);
+                add(items, "Stiklas", 1, gl.h() + 2 * reb, gl.w() + 2 * reb, GLASS_T, "Grūdintas stiklas",
+                        "Įleidimas į falcą po " + Fmt.mm(reb) + " mm; tvirtinamas stiklajuostėmis", Kind.GLASS);
+                String wood = s.info(Info.SPECIES).isBlank() ? "Mediena" : s.info(Info.SPECIES);
+                beads(items, "stiklui", DesignElement.of(DesignElement.Kind.GLASS, DesignElement.Shape.RECT, 0, 0, gl.w(), gl.h()),
+                        bw, s.get(Param.BEAD_H), wood);
+            } else {
+                add(items, "Stiklas", 1, gl.h() + 2 * groove, gl.w() + 2 * groove, GLASS_T, "Grūdintas stiklas", grooveNote, Kind.GLASS);
+            }
         } else if (s.freeDesign()) {
             design(items, s, groove);
         }
@@ -192,6 +208,39 @@ public final class CutList {
                 add(items, "Varčios vidinė statinė lenta", 1, Math.round(part[1] - part[0] + t2), bs.get(i).width(), g.leafT(),
                         species, tenon, Kind.LEAF_PART);
             }
+        }
+    }
+
+    /**
+     * Stiklajuostės vienoje varčios pusėje aplink stiklo angą: tiesios – po kraštinę (galai 45°), lenktos – išilgai
+     * lanko; laisvos formos ar užapvalintų kampų angai – vienas komplektas pagal perimetrą.
+     */
+    private static void beads(List<Item> items, String forWhat, DesignElement e, double w, double h, String wood) {
+        String name = "Stiklajuostė " + forWhat;
+        String note = "Vienoje pusėje; galai 45°";
+        switch (e.shape()) {
+            case RECT -> {
+                if (e.r() > 0) {
+                    add(items, name + " (komplektas)", 1, Math.round(e.pathLength()), w, h, wood,
+                            "Visas perimetras; kampai užapvalinti R" + Fmt.mm(e.r()), Kind.DECOR);
+                } else if (Math.abs(e.width() - e.height()) < 0.05) {
+                    add(items, name, 4, e.width(), w, h, wood, note, Kind.DECOR);
+                } else {
+                    add(items, name + " (horizontali)", 2, e.width(), w, h, wood, note, Kind.DECOR);
+                    add(items, name + " (vertikali)", 2, e.height(), w, h, wood, note, Kind.DECOR);
+                }
+            }
+            case ARCH -> {
+                double side = e.height() - e.rise();
+                add(items, name + " (apačia)", 1, e.width(), w, h, wood, note, Kind.DECOR);
+                if (side > 0.5) add(items, name + " (šonas)", 2, side, w, h, wood, note, Kind.DECOR);
+                add(items, name + " (lenkta)", 1, Math.round(e.pathLength() - e.width() - 2 * side), w, h, wood,
+                        "Lenkta pagal lanką, pakilimas " + Fmt.mm(e.rise()) + " mm", Kind.DECOR);
+            }
+            case CIRCLE -> add(items, name + " (apvali)", 1, Math.round(e.pathLength()), w, h, wood,
+                    "Lenkta, skersmuo " + Fmt.mm(e.width()) + " mm", Kind.DECOR);
+            default -> add(items, name + " (komplektas)", 1, Math.round(e.pathLength()), w, h, wood,
+                    "Visas perimetras", Kind.DECOR);
         }
     }
 
@@ -314,10 +363,15 @@ public final class CutList {
             DesignElement.Attrs at = e.attrs();
             String extra = (e.angle() != 0 ? "; pasuktas " + Fmt.mm(e.angle()) + "°" : "");
             switch (e.kind()) {
-                case GLASS -> add(items, "Stiklas " + (++glass) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
-                        e.height() + 2 * groove, e.width() + 2 * groove, at.thickness() > 0 ? at.thickness() : GLASS_T,
-                        at.material().isEmpty() ? "Grūdintas stiklas" : at.material(),
-                        shape + "; su įleidimu po " + Fmt.mm(groove) + " mm" + extra, Kind.GLASS);
+                case GLASS -> {
+                    String nm = "Stiklas " + (++glass) + (at.name().isEmpty() ? "" : " – " + at.name());
+                    double in = at.beads() ? s.get(Param.GLASS_REBATE) : groove;
+                    add(items, nm, 1, e.height() + 2 * in, e.width() + 2 * in, at.thickness() > 0 ? at.thickness() : GLASS_T,
+                            at.material().isEmpty() ? "Grūdintas stiklas" : at.material(),
+                            shape + (at.beads() ? "; įleidimas į falcą po " + Fmt.mm(in) + " mm, tvirtinamas stiklajuostėmis"
+                                    : "; su įleidimu po " + Fmt.mm(in) + " mm") + extra, Kind.GLASS);
+                    if (at.beads()) beads(items, "stiklui " + glass, e, at.beadW(), at.beadH(), wood);
+                }
                 case PANEL -> add(items, "Filingas " + (++panel) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
                         e.height() + 2 * groove, e.width() + 2 * groove, at.thickness() > 0 ? at.thickness() : s.get(Param.PANEL_T),
                         at.material().isEmpty() ? panelMat : at.material(),
@@ -374,6 +428,10 @@ public final class CutList {
             case WC -> add(items, "WC suktukas su indikatoriumi", 1, 0, 0, 0, fin, "", Kind.HARDWARE);
             default -> {
             }
+        }
+        if (s.threshold() == Threshold.DROP) {
+            add(items, "Nuleidžiamas slenkstis (automatinis)", 1, 0, 0, 0, fin,
+                    "Įfrezuojamas varčios apačioje, ilgis ~" + Fmt.mm(Math.floor((g.leafW() - 20) / 10) * 10) + " mm", Kind.HARDWARE);
         }
         add(items, lt == LockType.MAGNETINE ? "Magnetinė priešplokštė (staktoje)" : "Sklendės plokštelė (staktoje)",
                 1, 0, 0, 0, fin, "Ašis " + Fmt.mm(g.handleY()) + " mm nuo grindų", Kind.HARDWARE);

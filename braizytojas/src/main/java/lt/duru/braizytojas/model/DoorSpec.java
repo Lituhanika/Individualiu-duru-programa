@@ -26,6 +26,7 @@ public final class DoorSpec {
     private HandleType handleType = HandleType.ROZETE;
     private LockType lockType = LockType.CILINDRINE;
     private LeafType leafType = LeafType.LYGI;
+    private Options.Threshold threshold = Options.Threshold.NONE;
     private ArchJoint jointA = ArchJoint.MITER_45;
     private ArchJoint jointB = ArchJoint.MITER_45;
     private final List<DesignElement> design = new ArrayList<>();
@@ -168,6 +169,15 @@ public final class DoorSpec {
         return leafType;
     }
 
+    /** Slenkstis po varčia. */
+    public Options.Threshold threshold() {
+        return threshold;
+    }
+
+    public void setThreshold(Options.Threshold t) {
+        threshold = t;
+    }
+
     public void setLeafType(LeafType t) {
         leafType = t;
     }
@@ -297,6 +307,7 @@ public final class DoorSpec {
         c.handleType = handleType;
         c.lockType = lockType;
         c.leafType = leafType;
+        c.threshold = threshold;
         c.jointA = jointA;
         c.jointB = jointB;
         c.design.addAll(design);
@@ -315,7 +326,7 @@ public final class DoorSpec {
         return values.equals(d.values) && info.equals(d.info) && construction == d.construction
                 && hingeSide == d.hingeSide && architraves == d.architraves
                 && hingeType == d.hingeType && handleType == d.handleType && lockType == d.lockType
-                && leafType == d.leafType && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
+                && leafType == d.leafType && threshold == d.threshold && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
                 && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
                 && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards);
     }

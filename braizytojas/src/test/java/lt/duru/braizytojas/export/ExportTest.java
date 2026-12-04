@@ -47,7 +47,7 @@ class ExportTest {
             String text = new PDFTextStripper().getText(doc);
             assertTrue(text.contains(unicode ? "DETALIŲ SĄRAŠAS" : "DETALIU SARASAS"), text);
             assertTrue(text.contains(unicode ? "FURNITŪROS IŠDĖSTYMAS" : "FURNITUROS ISDESTYMAS"), text);
-            assertTrue(text.contains("2024"));
+            assertTrue(text.contains("2022"));
         }
     }
 

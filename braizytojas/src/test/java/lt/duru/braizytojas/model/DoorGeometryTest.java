@@ -25,12 +25,12 @@ class DoorGeometryTest {
     @Test
     void staktaIrVarciaSkaiciuojamosPagalAnga() {
         DoorGeometry g = DoorGeometry.of(std());
-        // Anga 900 × 2080, montavimo tarpas 15 → stakta 870 × 2065
+        // Stakta 870 × 2065 (lygi angai)
         assertEquals(870, g.frameW());
         assertEquals(2065, g.frameH());
-        // Varčia: 870 − 2·30 − 2·3 = 804; 2065 − 30 − 3 − 8 = 2024
+        // Varčia: 870 − 2·30 − 2·3 = 804; 2065 − 30 − 3 − 10 (tarpas iki grindų) = 2022
         assertEquals(804, g.leafW());
-        assertEquals(2024, g.leafH());
+        assertEquals(2022, g.leafH());
         assertEquals(33, g.leafLeft());
         assertEquals(837, g.leafRight());
         assertEquals(2032, g.leafTop());
@@ -39,9 +39,9 @@ class DoorGeometryTest {
     @Test
     void vyriaiIsdestomiNuoKraštuIrTolygiai() {
         DoorSpec s = std();
-        assertEquals(List.of(308.0, 1782.0), DoorGeometry.of(s).hingeCenters());
+        assertEquals(List.of(310.0, 1782.0), DoorGeometry.of(s).hingeCenters());
         s.set(Param.HINGE_COUNT, 3);
-        assertEquals(List.of(308.0, 1045.0, 1782.0), DoorGeometry.of(s).hingeCenters());
+        assertEquals(List.of(310.0, 1046.0, 1782.0), DoorGeometry.of(s).hingeCenters());
     }
 
     @Test

@@ -25,7 +25,7 @@ final class Icons {
         UNDO, REDO, POINTER, ADD_POINT, REMOVE_POINT, STRAIGHT, CURVE, RESET_RECT,
         PANEL, PANEL_ARCH, GLASS, GLASS_ARCH, GLASS_CIRCLE, GROOVE_LINE, GROOVE_RECT, GROOVE_CIRCLE,
         COPY, MIRROR, CENTER, DELETE, CLEAR, GRID, SYMMETRY, HELP,
-        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE, VARIANTS
+        STRIP_H, STRIP_V, PROFILE, PROFILE_LINE, INSERT, INSERT_CIRCLE, POLY, HANDLE_EL, MORE, VARIANTS, CATALOG
     }
 
     private static final Color INK = new Color(0x37474F);
@@ -354,6 +354,16 @@ final class Icons {
                         fillDraw(g, new Rectangle2D.Double(16.5, 14.7, 2, 1.8), new Color(0x9E9E9E), ink);
                     }
                 }
+            }
+            case CATALOG -> {
+                // Knyga su durų miniatiūromis
+                fillDraw(g, new Rectangle2D.Double(2.5, 3, 19, 18), new Color(0xE3, 0xEC, 0xF5), ink);
+                g.draw(new java.awt.geom.Line2D.Double(12, 3, 12, 21));
+                fillDraw(g, new Rectangle2D.Double(5, 6, 5, 12), LEAF, ink);
+                fillDraw(g, new Rectangle2D.Double(14, 6, 5, 12), LEAF, ink);
+                fillDraw(g, new Rectangle2D.Double(6, 7.5, 3, 4), GLASS_C, ink);
+                fillDraw(g, new Rectangle2D.Double(15, 7.5, 3, 3), PANEL_C, ink);
+                fillDraw(g, new Rectangle2D.Double(15, 12, 3, 4), PANEL_C, ink);
             }
             case VARIANTS -> {
                 fillDraw(g, new Rectangle2D.Double(3, 3, 11, 16), LEAF, ink);

@@ -6,6 +6,7 @@ import java.util.List;
 import lt.duru.braizytojas.cutlist.CutList;
 import lt.duru.braizytojas.cutlist.CutList.Item;
 import lt.duru.braizytojas.cutlist.OrderSummary;
+import lt.duru.braizytojas.model.Options.Threshold;
 import lt.duru.braizytojas.model.DesignElement;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
@@ -141,6 +142,9 @@ public final class Pricing {
         add(hw, "Rankenų komplektas", 1, "kompl.", o.price(PriceItem.HANDLE));
         add(hw, "Spyna", 1, "vnt.", o.price(PriceItem.LOCK));
         if (s.lockType().hasCylinder()) add(hw, "Cilindras", 1, "vnt.", o.price(PriceItem.CYLINDER));
+        if (s.threshold() == Threshold.DROP) {
+            add(hw, "Nuleidžiamas slenkstis", 1, "vnt.", o.price(PriceItem.DROP_SEAL));
+        }
 
         // Apdirbimas (CNC)
         List<Line> mach = new ArrayList<>();

@@ -13,13 +13,15 @@ public enum Param {
 
     PROFILE(Group.STAKTA, "Staktos profilio plotis", 30, 15, 80, 1),
     STOP_W(Group.STAKTA, "Išlaidos plotis (išfrezuota staktoje)", 15, 5, 40, 1),
+    THRESHOLD_H(Group.STAKTA, "Medinio slenksčio aukštis", 20, 5, 80, 1),
+    THRESHOLD_GAP(Group.STAKTA, "Tarpas tarp varčios ir slenksčio", 3, 0, 20, 0.5),
     FALC_W(Group.STAKTA, "Falco gylis staktoje (užlaida ant staktos)", 12, 3, 40, 0.5),
     JAMB_LIP_W(Group.STAKTA, "Staktos falco plotis (įeina į varčią)", 12, 3, 40, 0.5),
     JAMB_LIP_T(Group.STAKTA, "Staktos falco storis nuo priekio (įeina į varčią)", 15, 5, 40, 0.5),
 
     GAP_SIDE(Group.TARPAI, "Tarpas šonuose", 3, 0, 10, 0.5),
     GAP_TOP(Group.TARPAI, "Tarpas viršuje", 3, 0, 10, 0.5),
-    GAP_FLOOR(Group.TARPAI, "Tarpas iki grindų", 8, 0, 30, 0.5),
+    GAP_FLOOR(Group.TARPAI, "Tarpas iki grindų", 10, 0, 30, 0.5),
     SEAL_GAP(Group.TARPAI, "Tarpas tarpinei už varčios (užlaida ant staktos)", 5, 0, 15, 0.5),
 
     LEAF_T(Group.VARCIA, "Varčios storis", 40, 25, 80, 1),
@@ -30,6 +32,9 @@ public enum Param {
     STILE_W(Group.VARCIA, "Rėmo statramsčio plotis", 120, 60, 250, 1),
     TOP_RAIL(Group.VARCIA, "Viršutinio skersinio plotis", 150, 60, 400, 1),
     MID_RAIL(Group.VARCIA, "Vidurinio skersinio plotis", 120, 60, 300, 1),
+    GLASS_REBATE(Group.VARCIA, "Stiklo įleidimas į falcą (su stiklajuostėmis)", 8, 0, 30, 0.5),
+    BEAD_W(Group.VARCIA, "Įstiklintos varčios stiklajuostės plotis (0 – griovelyje)", 0, 0, 60, 0.5),
+    BEAD_H(Group.VARCIA, "Įstiklintos varčios stiklajuostės aukštis", 15, 0, 60, 0.5),
     BOARD_BEVEL(Group.VARCIA, "Lentų nuožulnumo plotis prie užpildo (0 – be)", 30, 0, 80, 1),
     BOTTOM_RAIL(Group.VARCIA, "Apatinio skersinio plotis", 200, 60, 600, 1),
     MID_RAIL_Y(Group.VARCIA, "Vidurinio skersinio centras nuo grindų (0 – rankenos aukštyje)", 0, 0, 2500, 1),

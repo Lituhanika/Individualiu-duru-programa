@@ -20,6 +20,7 @@ public enum PriceItem {
     HANDLE(Group.FURNITURA, "Rankenų komplektas", "€/kompl.", 28, 0.5),
     LOCK(Group.FURNITURA, "Spyna", "€/vnt.", 18, 0.5),
     CYLINDER(Group.FURNITURA, "Cilindras", "€/vnt.", 16, 0.5),
+    DROP_SEAL(Group.FURNITURA, "Nuleidžiamas slenkstis (automatinis)", "€/vnt.", 45, 0.5),
     // Apdirbimas
     CNC(Group.APDIRBIMAS, "CNC frezavimas (grioveliai, kontūras)", "€/m", 3.5, 0.1),
     CUTOUT(Group.APDIRBIMAS, "Išpjova stiklui ar filingui", "€/vnt.", 9, 0.5),

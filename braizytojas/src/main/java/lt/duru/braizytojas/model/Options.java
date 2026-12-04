@@ -69,19 +69,21 @@ public final class Options {
 
     /** Rankenos tipas. {@code halfWidth} – pusė rozetės ar plokštelės pločio, mm. */
     public enum HandleType {
-        ROZETE("Rankena ant rozetės", 27, true),
-        PLOKSTELE("Rankena ant plokštelės", 23, true),
-        RUTULYS("Apvali rankenėlė", 32, false);
+        ROZETE("Rankena ant rozetės", 27, true, false),
+        SPYNA_VIRSUJE("Spyna virš rankenos", 27, true, true);
 
         public final String label;
         public final double halfWidth;
         /** Ar rankena turi svirtį. */
         public final boolean lever;
+        /** Ar spynos cilindras virš rankenos (rankenos aukštis nekinta). */
+        public final boolean lockAbove;
 
-        HandleType(String label, double halfWidth, boolean lever) {
+        HandleType(String label, double halfWidth, boolean lever, boolean lockAbove) {
             this.label = label;
             this.halfWidth = halfWidth;
             this.lever = lever;
+            this.lockAbove = lockAbove;
         }
 
         @Override
@@ -118,6 +120,24 @@ public final class Options {
 
         public double[] spacings() {
             return spacings.clone();
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Slenkstis po varčia. */
+    public enum Threshold {
+        NONE("Be slenksčio"),
+        WOOD("Medinis slenkstis"),
+        DROP("Nuleidžiamas slenkstis (automatinis)");
+
+        public final String label;
+
+        Threshold(String label) {
+            this.label = label;
         }
 
         @Override

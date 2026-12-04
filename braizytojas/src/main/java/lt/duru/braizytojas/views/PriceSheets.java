@@ -32,26 +32,26 @@ public final class PriceSheets {
     static final double X0 = 22, W = 181, TOP = 286, BOTTOM = 14;
     static final double TEXT = 2.6, SMALL = 2.3, LH = 3.5;
     /** Įmonės logotipas (PNG iš programos išteklių) ir jo aukštis lape, mm; {@code null} – be logotipo. */
-    static final byte[] LOGO = resource("logotipas.png");
-    static final double LOGO_H = 10, LOGO_RATIO = ratio(LOGO, 5);
+    public static final byte[] LOGO = resource("logotipas.png");
+    public static final double LOGO_H = 10, LOGO_RATIO = ratio(LOGO, 5);
     /** Sertifikatų ženklai (NDVK, CE, „Stipriausi Lietuvoje“) po logotipu. */
-    static final byte[] CERTS = resource("sertifikatai.png");
-    static final double CERTS_H = 9, CERTS_RATIO = ratio(CERTS, 3.9);
+    public static final byte[] CERTS = resource("sertifikatai.png");
+    public static final double CERTS_H = 9, CERTS_RATIO = ratio(CERTS, 3.9);
     /** QR kodas dešinėje viršuje (jei programos ištekliuose yra {@code qr.png}). */
-    static final byte[] QR = resource("qr.png");
-    static final double QR_H = 22;
+    public static final byte[] QR = resource("qr.png");
+    public static final double QR_H = 22;
     /** Šūkis šalia logotipo pasiūlymo pirmame lape. */
-    static final String[] SLOGAN = {"Jau 30 metų pildome", "klientų norus ir svajones.",
+    public static final String[] SLOGAN = {"Jau 30 metų pildome", "klientų norus ir svajones.",
         "Tikimės, kad ir Jums, darbus ir svajones", "padėsime paversti realybe.", "Ačiū, kad renkatės mūsų įmonę!"};
     /** Įmonės pristatymas po pasiūlymo antrašte. */
-    static final String INTRO = "Dėkojame, kad domitės mūsų įmonės UAB „P. Varkojis ir Ko“ gaminamais medienos gaminiais. "
+    public static final String INTRO = "Dėkojame, kad domitės mūsų įmonės UAB „P. Varkojis ir Ko“ gaminamais medienos gaminiais. "
             + "Esame viena didžiausių ir pažangiausių medinių langų ir durų gamintojų Lietuvoje. Savo produkciją eksportuojame "
             + "į kitas ES šalis ir ženkliname CE atitikties ženklu. Mūsų gaminių kokybę patvirtina KTU ASI Statybinės fizikos "
             + "laboratorijos bandymai, Statybos produkcijos sertifikavimo centro ir Norvegijos NDVK sertifikatai. Savo gaminius "
             + "gaminame iš medienos, turinčios FSC sertifikatą, užtikrinantį atsakingą miškų tvarkymą. Esame finansiškai patikima "
             + "ir aukštais kredito reitingais vertinama įmonė, kuriai yra suteiktas „Stipriausi Lietuvoje“ sertifikatas.";
     /** Svetainės kiekvieno pasiūlymo lapo apačioje kairėje. */
-    static final String[] FOOTER = {"www.varkojis.com", "evarkojis.lt"};
+    public static final String[] FOOTER = {"www.varkojis.com", "evarkojis.lt"};
 
     private static byte[] resource(String name) {
         try (java.io.InputStream in = PriceSheets.class.getResourceAsStream("/lt/duru/braizytojas/" + name)) {
@@ -348,7 +348,8 @@ public final class PriceSheets {
         return p.sheets("Komercinis pasiūlymas");
     }
 
-    private static String info(Order o, Info i) {
+    /** Pirmos pozicijos, kurioje užpildyta, informacijos laukas. */
+    public static String info(Order o, Info i) {
         for (Position p : o.positions()) {
             String v = p.spec().info(i);
             if (v != null && !v.isBlank()) return v;
@@ -356,7 +357,8 @@ public final class PriceSheets {
         return "";
     }
 
-    private static String date(Order o) {
+    /** Pasiūlymo data (projekto data arba šiandien). */
+    public static String date(Order o) {
         String d = info(o, Info.DATE);
         return d.isBlank() ? LocalDate.now().toString() : d;
     }

@@ -77,7 +77,9 @@ public record DoorGeometry(
         double p = s.get(Param.PROFILE);
         double gs = s.get(Param.GAP_SIDE);
         double gt = s.get(Param.GAP_TOP);
-        double gf = s.get(Param.GAP_FLOOR);
+        // Varčios apačia: tarpas iki grindų arba (medinis slenkstis) – slenksčio aukštis ir tarpas virš jo
+        double gf = s.threshold() == Options.Threshold.WOOD ? s.get(Param.THRESHOLD_H) + s.get(Param.THRESHOLD_GAP)
+                : s.get(Param.GAP_FLOOR);
         double t = s.get(Param.LEAF_T);
         double d = s.get(Param.WALL);
         double stopW = s.get(Param.STOP_W);
@@ -148,9 +150,11 @@ public record DoorGeometry(
         double handleX = hingeLeft ? leafRight - backset : leafLeft + backset;
         double handleY = s.get(Param.HANDLE_H);
         boolean cylinder = s.lockType().hasCylinder();
-        double lockY = cylinder ? handleY - s.get(Param.LOCK_OFFSET) : handleY;
+        // Cilindras po rankena arba (pasirinkus „spyna viršuje“) virš jos; rankenos aukštis nekinta
+        double lockY = !cylinder ? handleY
+                : s.handleType().lockAbove ? handleY + s.get(Param.LOCK_OFFSET) : handleY - s.get(Param.LOCK_OFFSET);
         double bodyW = backset + LOCK_BODY_EXTRA;
-        double bodyTop = handleY + LOCK_BODY_MARGIN;
+        double bodyTop = Math.max(lockY, handleY) + LOCK_BODY_MARGIN;
         double bodyBottom = Math.min(lockY, handleY) - LOCK_BODY_MARGIN;
         Rect lockBody = new Rect(hingeLeft ? leafRight - bodyW : leafLeft, bodyBottom, bodyW, bodyTop - bodyBottom);
 

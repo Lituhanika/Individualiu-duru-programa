@@ -14,7 +14,6 @@ import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Outline;
 import lt.duru.braizytojas.model.Options.Architraves;
 import lt.duru.braizytojas.model.Options.Construction;
-import lt.duru.braizytojas.model.Options.HandleType;
 import lt.duru.braizytojas.model.Options.HingeType;
 import lt.duru.braizytojas.model.Options.LockType;
 import lt.duru.braizytojas.model.Param;
@@ -202,8 +201,7 @@ public final class Validator {
                 out.add(error(Param.LOCK_BACKSET, "Spynos korpusas (" + Fmt.mm(g.lockBody().w())
                         + " mm) netelpa į " + Fmt.mm(stile) + " mm rėmo statramstį."));
             } else if (backset + s.handleType().halfWidth > stile) {
-                out.add(warning(Param.LOCK_BACKSET, "Rankenos " + (s.handleType() == HandleType.PLOKSTELE ? "plokštelė" : "rozetė")
-                        + " užlips ant " + (s.construction() == Construction.ISTIKLINTA ? "stiklo" : "filingo") + "."));
+                out.add(warning(Param.LOCK_BACKSET, "Rankenos rozetė užlips ant " + (s.construction() == Construction.ISTIKLINTA ? "stiklo" : "filingo") + "."));
             }
         }
         LockType lt = s.lockType();
@@ -220,9 +218,6 @@ public final class Validator {
                 out.add(warning(Param.LOCK_OFFSET, "Nestandartinis atstumas " + Fmt.mm(sp) + " mm spynai „" + lt.label
                         + "“ (standartiniai: " + list + " mm)."));
             }
-        }
-        if (s.handleType() == HandleType.RUTULYS && lt != LockType.MAGNETINE && lt != LockType.SKLASTIS) {
-            out.add(warning(null, "Apvali rankenėlė paprastai naudojama su skląsčiu arba magnetine spyna."));
         }
     }
 

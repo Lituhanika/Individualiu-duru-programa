@@ -78,18 +78,7 @@ final class HardwareSymbols {
         }
 
         // Rankena
-        switch (ht) {
-            case ROZETE -> d.circle(hx, hy, ht.halfWidth, THIN);
-            case PLOKSTELE -> {
-                double top = hy + 70;
-                double bottom = (lt.hasCylinder() ? ly : hy) - 70;
-                d.rect(hx - ht.halfWidth, bottom, 2 * ht.halfWidth, top - bottom, THIN);
-            }
-            case RUTULYS -> {
-                d.circle(hx, hy, ht.halfWidth, THIN);
-                d.circle(hx, hy, ht.halfWidth * 0.68, THIN);
-            }
-        }
+        d.circle(hx, hy, ht.halfWidth, THIN); // rozetė
         if (ht.lever) {
             double end = hx + toHinge * LEVER_LEN;
             d.rect(Math.min(hx, end), hy - LEVER_H / 2, LEVER_LEN, LEVER_H, THIN);
@@ -97,7 +86,7 @@ final class HardwareSymbols {
         }
 
         // Cilindras, rakto anga arba WC fiksatorius
-        boolean escutcheon = ht != HandleType.PLOKSTELE;
+        boolean escutcheon = true;
         switch (lt) {
             case CILINDRINE -> {
                 if (escutcheon) d.circle(hx, ly, 25, THIN);
@@ -121,7 +110,7 @@ final class HardwareSymbols {
             // Ašių linijos per rankenos ir cilindro centrus
             double a = 45;
             d.line(hx - a, hy, hx + a, hy, CENTER);
-            d.line(hx, hy + a, hx, (lt.hasCylinder() ? ly : hy) - a, CENTER);
+            d.line(hx, Math.max(hy, ly) + a, hx, Math.min(hy, ly) - a, CENTER);
             if (lt.hasCylinder()) d.line(hx - a, ly, hx + a, ly, CENTER);
         }
     }

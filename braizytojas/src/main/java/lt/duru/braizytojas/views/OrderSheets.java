@@ -147,7 +147,12 @@ public final class OrderSheets {
                 lines.add("(" + Fmt.mm(it.thickness()) + ") " + it.material() + "  " + Fmt.mm(it.length()) + "×" + Fmt.mm(it.width())
                         + "  " + it.qty() * pos.qty() + " vnt.");
             }
+            if (OrderSummary.isBead(it)) {
+                lines.add(it.name() + " " + it.profile() + ":  " + Fmt.mm(it.length()) + " mm × " + it.qty() * pos.qty() + " vnt.");
+            }
         }
+        OrderSummary.beadsByProfile(items, pos.qty()).forEach((profile, m) -> lines.add(String.format(
+                java.util.Locale.forLanguageTag("lt"), "Stiklajuosčių %s iš viso: %.2f m", profile, m)));
         lines.addAll(hardwareLines(s));
         for (String l : lines) {
             for (String part : SheetLayout.wrap(l, X1 - x, TXT)) {
@@ -209,7 +214,7 @@ public final class OrderSheets {
     }
 
     /** Durų eskizas, sutalpintas į lapo stačiakampį (mm), centruotas horizontaliai ir prilygintas viršui. */
-    static List<Prim> fitSketch(DoorSpec s, double x0, double x1, double top, double bottom) {
+    public static List<Prim> fitSketch(DoorSpec s, double x0, double x1, double top, double bottom) {
         DoorGeometry g = DoorGeometry.of(s);
         Bounds b = sketch(s, g).bounds();
         double k = Math.max(b.width() / (x1 - x0), b.height() / (top - bottom));

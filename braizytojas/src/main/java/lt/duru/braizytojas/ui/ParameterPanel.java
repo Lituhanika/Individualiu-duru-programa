@@ -62,6 +62,7 @@ final class ParameterPanel extends JPanel {
     private final JComboBox<HandleType> handleType = new JComboBox<>(HandleType.values());
     private final JComboBox<LockType> lockType = new JComboBox<>(LockType.values());
     private final JComboBox<LeafType> leafType = new JComboBox<>(LeafType.values());
+    private final JComboBox<lt.duru.braizytojas.model.Options.Threshold> threshold = new JComboBox<>(lt.duru.braizytojas.model.Options.Threshold.values());
     private final JComboBox<ArchJoint> jointA = new JComboBox<>(ArchJoint.values());
     private final JComboBox<ArchJoint> jointB = new JComboBox<>(ArchJoint.values());
     private final JLabel derived = new JLabel();
@@ -86,6 +87,9 @@ final class ParameterPanel extends JPanel {
                 row = combo(sec, row, "Konstrukcija", construction, v -> spec().setConstruction(v));
                 row = combo(sec, row, "Varčios kraštas", leafType, v -> spec().setLeafType(v));
                 row = combo(sec, row, "Vyrių pusė", hinge, v -> spec().setHingeSide(v));
+            }
+            if (g == Group.STAKTA) {
+                row = combo(sec, row, "Slenkstis", threshold, v -> spec().setThreshold(v));
             }
             if (g == Group.APVADAI) {
                 row = combo(sec, row, "Apvadai", architraves, v -> spec().setArchitraves(v));
@@ -129,6 +133,7 @@ final class ParameterPanel extends JPanel {
             handleType.setSelectedItem(s.handleType());
             lockType.setSelectedItem(s.lockType());
             leafType.setSelectedItem(s.leafType());
+            threshold.setSelectedItem(s.threshold());
             jointA.setSelectedItem(s.jointA());
             jointB.setSelectedItem(s.jointB());
             loadHinges(s);

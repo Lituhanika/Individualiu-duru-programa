@@ -181,6 +181,7 @@ public final class ProjectFile {
         p.setProperty(prefix + "handle_type", s.handleType().name());
         p.setProperty(prefix + "lock_type", s.lockType().name());
         p.setProperty(prefix + "leaf_type", s.leafType().name());
+        p.setProperty(prefix + "threshold", s.threshold().name());
         p.setProperty(prefix + "joint_a", s.jointA().name());
         p.setProperty(prefix + "joint_b", s.jointB().name());
         p.setProperty(prefix + "design.count", String.valueOf(s.design().size()));
@@ -206,6 +207,17 @@ public final class ProjectFile {
                 if (v.contour() != null) p.setProperty(vp + "contour", v.contour().encode());
                 p.setProperty(vp + "design.count", String.valueOf(v.design().size()));
                 for (int k = 0; k < v.design().size(); k++) p.setProperty(vp + "design." + (k + 1), v.design().get(k).encode());
+                if (!v.legacy()) {
+                    p.setProperty(vp + "frame", String.valueOf(v.frame()));
+                    if (!v.inner().isEmpty()) {
+                        p.setProperty(vp + "inner_boards", String.join(";", v.inner().stream()
+                                .map(lt.duru.braizytojas.model.InnerBoard::encode).toList()));
+                    }
+                    if (!v.flat().isEmpty()) {
+                        p.setProperty(vp + "flat_boards", String.join(",", v.flat().stream().map(Enum::name).sorted().toList()));
+                    }
+                    v.params().forEach((q, val) -> p.setProperty(vp + "param." + q.key(), String.valueOf(val)));
+                }
             }
         }
         if (!s.hingeHeights().isEmpty()) {
@@ -237,8 +249,13 @@ public final class ProjectFile {
         s.setHingeSide(parse(HingeSide.class, p.getProperty(prefix + "hinge_side"), s.hingeSide(), warnings));
         s.setArchitraves(parse(Architraves.class, p.getProperty(prefix + "architraves"), s.architraves(), warnings));
         s.setHingeType(parse(HingeType.class, p.getProperty(prefix + "hinge_type"), s.hingeType(), warnings));
-        s.setHandleType(parse(HandleType.class, p.getProperty(prefix + "handle_type"), s.handleType(), warnings));
+        String ht = p.getProperty(prefix + "handle_type");
+        // Pašalintos rankenos (ant plokštelės, apvali) – įprasta rankena ant rozetės
+        if (ht != null && (ht.trim().equals("PLOKSTELE") || ht.trim().equals("RUTULYS"))) ht = HandleType.ROZETE.name();
+        s.setHandleType(parse(HandleType.class, ht, s.handleType(), warnings));
         s.setLockType(parse(LockType.class, p.getProperty(prefix + "lock_type"), s.lockType(), warnings));
+        s.setThreshold(parse(lt.duru.braizytojas.model.Options.Threshold.class, p.getProperty(prefix + "threshold"),
+                s.threshold(), warnings));
         String leafType = p.getProperty(prefix + "leaf_type");
         if ("UZLAIDINE".equals(leafType == null ? null : leafType.trim())) {
             migrateRebated(s);
@@ -317,7 +334,23 @@ public final class ProjectFile {
                     String v = p.getProperty(vp + "design." + j);
                     if (v != null) d.add(DesignElement.decode(v));
                 }
-                variants.add(new lt.duru.braizytojas.model.DesignVariant(p.getProperty(vp + "name"), c, o, d));
+                java.util.Map<Param, Double> vparams = new java.util.EnumMap<>(Param.class);
+                for (Param q : lt.duru.braizytojas.model.DesignVariant.PARAMS) {
+                    String pv = p.getProperty(vp + "param." + q.key());
+                    if (pv != null && !pv.isBlank()) vparams.put(q, q.clamp(Double.parseDouble(pv.trim().replace(',', '.'))));
+                }
+                if (vparams.isEmpty()) {
+                    variants.add(new lt.duru.braizytojas.model.DesignVariant(p.getProperty(vp + "name"), c, o, d));
+                } else {
+                    List<lt.duru.braizytojas.model.InnerBoard> vin = new ArrayList<>();
+                    String vib = p.getProperty(vp + "inner_boards", "");
+                    if (!vib.isBlank()) for (String part : vib.split(";")) vin.add(lt.duru.braizytojas.model.InnerBoard.decode(part));
+                    java.util.Set<lt.duru.braizytojas.model.FrameBoard> vfl = java.util.EnumSet.noneOf(lt.duru.braizytojas.model.FrameBoard.class);
+                    String vfb = p.getProperty(vp + "flat_boards", "");
+                    if (!vfb.isBlank()) for (String part : vfb.split(",")) vfl.add(lt.duru.braizytojas.model.FrameBoard.valueOf(part.trim()));
+                    variants.add(new lt.duru.braizytojas.model.DesignVariant(p.getProperty(vp + "name"), c, o, d,
+                            Boolean.parseBoolean(p.getProperty(vp + "frame", "false").trim()), vin, vfl, vparams));
+                }
             } catch (RuntimeException e) {
                 warnings.add("Dizaino variantas " + i + ": neteisingas įrašas, praleistas.");
             }

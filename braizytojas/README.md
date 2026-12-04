@@ -134,7 +134,8 @@ Taip pat keičiami ir furnitūros lapo matmenys. Jei reikšmė už parametro rib
 | Grupė | Pasirinkimai | Ką keičia |
 | --- | --- | --- |
 | Vyriai | Įsukami (cilindriniai), kortiniai (užlaidiniai), paslėpti (3D reguliuojami); skaičius, aukštis, padėtys | Brėžinio žymėjimą (paslėpti – brūkšnine linija), leistiną apkrovą, mažiausią varčios storį |
-| Rankena | Ant rozetės, ant plokštelės, apvali rankenėlė; aukštis nuo grindų | Brėžinio žymėjimą, tikrinimą, ar rozetė ar plokštelė neužlips ant filingo ar stiklo |
+| Slenkstis | Be slenksčio, medinis (aukštis ir tarpas iki varčios – varčia prasideda virš slenksčio), nuleidžiamas automatinis (varčios apačioje) | Varčios aukštį, slenkstį detalių sąraše ar furnitūroje, kainą, brėžinį ir pastabas |
+| Rankena | Ant rozetės (cilindras po rankena) arba „Spyna virš rankenos“ (rankenos aukštis tas pats, cilindras – virš jos); aukštis nuo grindų | Brėžinio žymėjimą, spynos korpuso vietą, tikrinimą, ar rozetė neužlips ant filingo ar stiklo |
 | Spyna | Tik skląstis, su raktu (BB), cilindrinė (PZ), sanmazgo (WC), magnetinė; atstumas iki ašies, atstumas tarp ašių | Cilindrą, rakto angą ar WC fiksatorių brėžinyje; korpuso dydį; detalių sąrašą (pvz., cilindro ilgis pagal varčios storį, sklendės plokštelė) |
 
 Tikrinama, ar:
@@ -194,6 +195,7 @@ Elementai braižomi pasirinkus jį viršutinėje juostoje ir tempiant pele ant v
 - **Vidinės lentos.** Dešiniu spustelėjimu ant varčios – „Įdėti horizontalią lentą čia“ arba „Įdėti vertikalią lentą čia“; lentų galima dėti kiek reikia. Lentą galima tempti visą (perkeliama) arba už krašto (keičiamas plotis, kitas kraštas lieka vietoje), o jos plotį ir padėtį – įvesti spustelėjus skaičių. Dešiniu spustelėjimu ant lentos – „Išimti šią lentą“. Horizontalios lentos ištisinės tarp statramsčių, vertikalios – dalijamos ties horizontaliomis. Rėminės ar įstiklintos varčios vidurinis skersinis tampa pirmąja vidine lenta.
 - **Lentų išdėstymas** (dešiniu spustelėjimu ant lentos ar varčios): „Centruoti šią lentą“ – tarp kaimyninių lentų ar kraštinių; „Centruoti vertikalias / horizontalias lentas kartu“ – visa grupė į lauko vidurį, tarpai tarp lentų nekinta; „… vienodais tarpais“ – visi laukai tarp tos krypties lentų vienodo pločio.
 - **Nuožulnumas (nusileidimas).** Prie lentų, kurios su nuožulnumu, aplink laukus braižoma profilio juosta su įstrižomis kampų linijomis. Kiekvienai lentai atskirai – dešiniu spustelėjimu ant jos varnelė „Su nuožulnumu prie užpildo“ (statramsčiams, viršutiniam ir apatiniam skersiniui ir kiekvienai vidinei lentai). Plotis bendras: „Nuožulnumo plotis…“, „Durų dalys → Varčia“ arba parametrų formoje (0 – be nuožulnumo, numatyta 30 mm).
+- **Stiklajuostės.** Pasirinkto stiklo savybėse – „Stiklajuostės plotis“ ir „aukštis“ (kiekvienam stiklui savi; plotis 0 – stiklas griovelyje). Su stiklajuostėmis stiklas įstatomas į falcą: jo matmuo = anga + 2 × „Stiklo įleidimas į falcą“ (varčios parametras). Stiklajuostės vienoje pusėje; detalių sąraše – horizontalios ir vertikalios (galai 45°), arkinio stiklo – apačia, šonai ir lenkta, apvalaus – lenkta. Įstiklintos varčios stiklui stiklajuostės nustatomos varčios parametruose.
 - **Lauko užpildymas.** Dešiniu spustelėjimu lauke tarp lentų – „Užpildyti šį lauką (tikslus dydis)“: stiklo paketas, stiklas arba filingas tiksliai lauko dydžio (stačiakampis, po arka – forma „su arka“, kitur – laisva forma). Detalių sąraše jo matmenys – su įleidimu į griovelį iš abiejų pusių. Perkėlus lentą ar pakeitus jos plotį, užpildai persitvarko pagal naujus laukus (išėmus lentą tarp dviejų užpildų – lieka vienas per visą lauką).
 - Varčia su lentomis detalių sąraše išskaidoma į statramsčius, skersinius, vidinius skersinius ir vidinių statinių lentų dalis (su spygliais).
 
@@ -251,9 +253,18 @@ Skydelyje „Išdėstymas“ ir dešinio spustelėjimo meniu „Lygiuoti“ keli
 
 Jie susieti su projekto parametrais, todėl pakeitimas iš karto matomas brėžiniuose, detalių sąraše ir kainoje (Ctrl+Z atšaukia).
 
+**Dizainų katalogas.** Mygtukas „Katalogas“ braižymo lango juostoje:
+
+- „Įrašyti dabartinį dizainą…“ – dizainas (konstrukcija, karkaso ir vidinės lentos, nuožulnumas, elementai) įrašomas į katalogą su pavadinimu;
+- kortelėse – katalogo dizainai su miniatiūromis, rodančiomis, kaip dizainas atrodys **ant šių durų**;
+- „Pritaikyti“ – dizainas pritaikomas kito dydžio durims (Ctrl+Z grąžina ankstesnį): elementai prie varčios kraštų (iki 200 mm) išlaiko atstumą iki krašto, vidurinė dalis ištempiama ar suspaudžiama, apvalūs ir pasukti elementai išlaiko dydį, o laukus tarp lentų užpildę stiklai ir filingai tiksliai užpildo naujus laukus (stiklajuostės išlieka); vidinės lentos perkeliamos proporcingai;
+- „Pervadinti“, „Šalinti“, „Atidaryti aplanką“.
+
+Katalogas – aplankas „Braizytojas/Dizainų katalogas“ vartotojo kataloge (failai *.dizainas); juos galima kopijuoti į kitą kompiuterį.
+
 **Variantai.** Mygtukas „Variantai“:
 
-- išsaugo dabartinį dizainą (kontūrą, konstrukciją ir elementus) kaip variantą;
+- išsaugo dabartinį dizainą (kontūrą, konstrukciją, elementus, karkaso ir vidines lentas, nuožulnumą, lentų pločius, stiklajuostes) kaip variantą;
 - „Palyginti variantus“ parodo juos šalia vienas kito su miniatiūromis;
 - bet kurį variantą galima įkelti (Ctrl+Z grąžina ankstesnį), perrašyti, pervadinti ar pašalinti.
 
@@ -338,6 +349,7 @@ Eksportas: *Eksportuoti → PDF – komercinis pasiūlymas*. Iš komandinės eil
 | **DXF** | Priekinis vaizdas ir pjūvis A–A tikru dydžiu (1:1, mm), AutoCAD R12 formatu. Kiekvienas linijų tipas yra atskirame sluoksnyje: KONTURAS, PLONOS, NEMATOMOS, ASYS, MATMENYS, BRUKSNIUOTE, REMELIS, TEKSTAS. Koduotė – ANSI_1257. |
 | **PNG** | Rodomas lapas (1, 2 arba 3), 200 dpi. |
 | **SVG** | Rodomas lapas kaip vektorinis paveikslas: matmenys milimetrais, linijų storiai ir brūkšniai kaip spausdinant. Atidaromas naršyklėje, tinka maketavimo programoms. |
+| **Word (.docx)** | Komercinis pasiūlymas taisomu Word dokumentu: tas pats turinys kaip PDF (logotipas, sertifikatai, šūkis, QR, data, numeris, įmonės pristatymas, pozicijos su durų eskizais, sumos, sąlygos, svetainės lapo apačioje). Meniu „Failas → Eksportuoti → Komercinis pasiūlymas (Word)…“. |
 | **CSV** | Detalių sąrašas skaičiuoklei: skirtukas „;“, dešimtainis kablelis, UTF-8. |
 | **Spausdinimas** | Visi lapai, kiekvienas savo orientacija. Lapas pritaikomas popieriaus dydžiui; tiksliam masteliui spausdinkite PDF failą 100 % masteliu. |
 
@@ -355,7 +367,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-129 JUnit testai tikrina:
+138 JUnit testų tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -367,6 +379,7 @@ mvnw.cmd test
 - laisvo dizaino elementus (taip pat juostas, profilius, įdėklus, rankenas ir laisvą formą), jų taisykles, detalių sąrašą, kainą ir DXF frezavimui;
 - dizaino variantų įrašymą projekte ir SVG eksportą;
 - karkaso lentas pagal varčios kontūrą, vidines horizontalias ir vertikalias lentas, nusileidimą ir senų failų angą be montavimo tarpo;
+- dizainų katalogą (įrašymas, pritaikymas kito dydžio durims), stiklajuostes, slenkstį ir Word pasiūlymą;
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
 - kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.

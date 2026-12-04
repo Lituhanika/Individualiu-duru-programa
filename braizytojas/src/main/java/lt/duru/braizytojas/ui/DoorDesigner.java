@@ -163,7 +163,7 @@ final class DoorDesigner extends JFrame {
             return new State(s.contour(), s.get(Param.OPENING_W), s.get(Param.OPENING_H), s.get(Param.ARCH_RISE),
                     List.copyOf(s.design()), s.construction(), List.copyOf(s.hingeHeights()), s.get(Param.HINGE_COUNT),
                     List.copyOf(b), List.copyOf(all), List.of(s.leafType(), s.architraves(), s.hingeType(), s.handleType(),
-                            s.lockType(), s.hingeSide()), s.designFrame(), List.copyOf(s.innerBoards()),
+                            s.lockType(), s.hingeSide(), s.threshold()), s.designFrame(), List.copyOf(s.innerBoards()),
                     java.util.Set.copyOf(s.flatBoards()));
         }
 
@@ -175,6 +175,7 @@ final class DoorDesigner extends JFrame {
             s.setHandleType((lt.duru.braizytojas.model.Options.HandleType) opts.get(3));
             s.setLockType((lt.duru.braizytojas.model.Options.LockType) opts.get(4));
             s.setHingeSide((lt.duru.braizytojas.model.Options.HingeSide) opts.get(5));
+            s.setThreshold((lt.duru.braizytojas.model.Options.Threshold) opts.get(6));
             Param[] ps = Param.values();
             for (int i = 0; i < ps.length; i++) s.set(ps[i], params.get(i));
             for (int i = 0; i < BOARD_PARAMS.length; i++) s.set(BOARD_PARAMS[i], boards.get(i));
@@ -280,7 +281,8 @@ final class DoorDesigner extends JFrame {
     /** Durų dalis, kurią galima pasirinkti braižymo lange; matmenys – projekto parametrai. */
     private enum Part {
         ANGA("Anga ir siena", Param.OPENING_W, Param.OPENING_H, Param.WALL, Param.ARCH_RISE),
-        STAKTA("Stakta", Param.PROFILE, Param.WALL, Param.STOP_W, Param.FALC_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T),
+        STAKTA("Stakta", Param.PROFILE, Param.WALL, Param.STOP_W, Param.FALC_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
+                Param.THRESHOLD_H, Param.THRESHOLD_GAP),
         VARCIA("Varčia", Param.LEAF_T, Param.GAP_SIDE, Param.GAP_TOP, Param.GAP_FLOOR, Param.SEAL_GAP, Param.LEAF_LAP,
                 Param.LIP_T, Param.PANEL_T, Param.BOARD_BEVEL),
         APVADAI("Apvadai", Param.ARCH_W, Param.ARCH_T, Param.ARCH_REVEAL, Param.ARCH_REVEAL_B),
@@ -339,7 +341,7 @@ final class DoorDesigner extends JFrame {
     // Papildomos elemento savybės
     /** Teksto laukai laužo ilgą tekstą į kelias eilutes ir aukštėja (kaip pagrindinio lango spaude). */
     private final javax.swing.JTextArea pName = wrapField(), pMat = wrapField();
-    private final JSpinner pAngle = num(), pThick = num(), pStroke = num();
+    private final JSpinner pAngle = num(), pThick = num(), pStroke = num(), pBeadW = num(), pBeadH = num();
     private final JButton pColor = new JButton(" ");
     private final JButton pColorReset = new JButton("Pagal rūšį");
     private final JCheckBox pLocked = new JCheckBox("Užrakinta (pele nejudinama)");
@@ -399,6 +401,9 @@ final class DoorDesigner extends JFrame {
         main.add(ToolbarKit.button("Visas\nvaizdas", Icons.Kind.FIT, "Rodyti visas duris (F)", canvas::fit));
         main.add(ToolbarKit.button("Priartinti", Icons.Kind.ZOOM_IN, "Priartinti (pelės ratukas)",
                 () -> canvas.zoomAt(1.25, canvas.getWidth() / 2.0, canvas.getHeight() / 2.0)));
+        main.add(ToolbarKit.gap());
+        main.add(ToolbarKit.button("Katalogas", Icons.Kind.CATALOG,
+                "Dizainų katalogas: įrašyti dabartinį dizainą, pritaikyti katalogo dizainą šioms durims", this::showCatalog));
         main.add(ToolbarKit.gap());
         variantsButton = ToolbarKit.button("Variantai", Icons.Kind.VARIANTS,
                 "Dizaino variantai: išsaugoti dabartinį, palyginti, įkelti kitą", () -> showVariants(variantsButton));
@@ -530,6 +535,8 @@ final class DoorDesigner extends JFrame {
                 {"Elemento dydis ir sukimas", "Pasirinkto elemento kampų kvadratėliai keičia dydį, kraštinių vidurio – tik "
                     + "plotį ar aukštį (priešinga pusė lieka vietoje). Apskritimas virš elemento – sukti: kampas kas 1°, su Shift "
                     + "– kas 15°, prie 0°, 45°, 90° prisitraukia. Pasuktą elementą irgi galima tempti už kampų ir kraštinių"},
+                {"Katalogas", "Mygtukas „Katalogas“: įrašyti dabartinį dizainą į katalogą ir pritaikyti katalogo dizainą "
+                    + "šioms durims – elementai prisitaiko prie durų dydžio, laukų užpildai užpildo naujus laukus (Ctrl+Z – atšaukti)"},
                 {"Variantai", "Mygtukas „Variantai“: išsaugoti dabartinį dizainą (kontūrą, konstrukciją ir elementus), "
                     + "palyginti variantus šalia vienas kito ir įkelti kitą (Ctrl+Z grąžina ankstesnį). Variantai įrašomi projekte"},
                 {"Durų dalys", "Spustelėkite staktą, apvadą ar rankeną (dvigubai – tuščią varčios vietą) arba mygtukus "
@@ -723,6 +730,8 @@ final class DoorDesigner extends JFrame {
             }
             case APVADAI -> rows.add(new Object[] {"Apvadai", optCombo(Architraves.values(),
                     () -> spec.architraves(), v -> spec.setArchitraves(v))});
+            case STAKTA -> rows.add(new Object[] {"Slenkstis", optCombo(lt.duru.braizytojas.model.Options.Threshold.values(),
+                    () -> spec.threshold(), v -> spec.setThreshold(v))});
             case FURNITURA -> {
                 rows.add(new Object[] {"Vyrių tipas", optCombo(lt.duru.braizytojas.model.Options.HingeType.values(),
                         () -> spec.hingeType(), v -> spec.setHingeType(v))});
@@ -842,14 +851,17 @@ final class DoorDesigner extends JFrame {
         colorRow.add(pColorReset);
         rows(elemBox, new Object[][] {{"Pavadinimas", pName}, {"Rūšis", pKind}, {"Forma", pShape},
             {"X nuo kairės", pX}, {"Y nuo apačios", pY}, {"Plotis", pW}, {"Aukštis", pH},
-            {"Kampas, °", pAngle}, {"Storis", pThick}, {"Medžiaga", pMat}, {"Spalva", colorRow},
+            {"Kampas, °", pAngle}, {"Storis", pThick}, {"Stiklajuostės plotis (0 – griovelyje)", pBeadW},
+            {"Stiklajuostės aukštis", pBeadH}, {"Medžiaga", pMat}, {"Spalva", colorRow},
             {"Kontūras", pStroke}, {"Kampų spindulys", pR}, {"Arkos pakilimas", pRise},
             {"Frezos plotis", pTool}, {"Griovelio gylis", pDepth}, {"", pLocked}});
         pX.setToolTipText("X – nuo varčios kairiojo krašto iki elemento, mm");
         pY.setToolTipText("Y – nuo varčios apačios iki elemento, mm");
         pKind.addActionListener(e -> applyElement());
         pShape.addActionListener(e -> applyElement());
-        for (JSpinner s : new JSpinner[] {pX, pY, pW, pH, pR, pRise, pTool, pDepth, pAngle, pThick, pStroke}) {
+        pBeadW.setToolTipText("Stiklas tvirtinamas stiklajuostėmis vienoje pusėje; 0 – stiklas griovelyje");
+        pBeadH.setToolTipText("Stiklajuostės aukštis (storis), mm");
+        for (JSpinner s : new JSpinner[] {pX, pY, pW, pH, pR, pRise, pTool, pDepth, pAngle, pThick, pStroke, pBeadW, pBeadH}) {
             s.addChangeListener(e -> applyElement());
         }
         ((SpinnerNumberModel) pAngle.getModel()).setMinimum(-180.0);
@@ -1413,7 +1425,7 @@ final class DoorDesigner extends JFrame {
         DoorGeometry g = DoorGeometry.of(spec);
         List<List<double[]>> cs = lt.duru.braizytojas.views.LeafFrame.cells(spec, g);
         if (cell < 0 || cell >= cs.size()) return;
-        DesignElement e = cellElement(cs.get(cell), g, kind, new DesignElement.Attrs(name, 0, 0, "", -1, 0, false, 0));
+        DesignElement e = lt.duru.braizytojas.views.DesignAdapter.cellElement(cs.get(cell), g, kind, new DesignElement.Attrs(name, 0, 0, "", -1, 0, false, 0));
         elements.add(e);
         selected = elements.size() - 1;
         multi.clear();
@@ -1422,53 +1434,6 @@ final class DoorDesigner extends JFrame {
         showCard();
         hint((name.isEmpty() ? e.title() : name) + " lauke: " + Fmt.mm(e.width()) + " × " + Fmt.mm(e.height())
                 + " mm (detalių sąraše – su įleidimu į griovelį).");
-    }
-
-    /** Tiksliai lauko dydžio elementas (lauko taškai – staktos koordinatėmis). */
-    private static DesignElement cellElement(List<double[]> cell, DoorGeometry g, Kind kind, DesignElement.Attrs at) {
-        List<double[]> pts = new ArrayList<>();
-        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
-        for (double[] q : cell) {
-            double x = Math.round((q[0] - g.leafLeft()) * 10) / 10.0, y = Math.round((q[1] - g.leafBottom()) * 10) / 10.0;
-            pts.add(new double[] {x, y});
-            x0 = Math.min(x0, x);
-            y0 = Math.min(y0, y);
-            x1 = Math.max(x1, x);
-            y1 = Math.max(y1, y);
-        }
-        boolean rect = pts.size() == 4;
-        for (double[] q : pts) rect &= (q[0] == x0 || q[0] == x1) && (q[1] == y0 || q[1] == y1);
-        double rise = rect ? 0 : archRise(pts, x0, y0, x1, y1);
-        return rect ? DesignElement.of(kind, Shape.RECT, x0, y0, x1 - x0, y1 - y0).withAttrs(at)
-                : rise > 0 ? new DesignElement(kind, Shape.ARCH, x0, y0, x1 - x0, y1 - y0, 0, rise, DesignElement.DEFAULT_TOOL,
-                        DesignElement.DEFAULT_DEPTH).withAttrs(at)
-                : DesignElement.polygon(kind, pts, at);
-    }
-
-    /**
-     * Ar laukas – stačiakampis su simetrišku lanku viršuje (kaip elemento forma „su arka“): grąžina lanko pakilimą
-     * arba 0. Lankas tikrinamas keliuose taškuose (apskritimo lankas per kampus ir viršūnę).
-     */
-    private static double archRise(List<double[]> pts, double x0, double y0, double x1, double y1) {
-        double ysL = -1, ysR = -1;
-        int bottom = 0;
-        for (double[] q : pts) {
-            if (Math.abs(q[1] - y0) < 0.2) {
-                bottom++;
-                continue;
-            }
-            if (Math.abs(q[0] - x0) < 0.2) ysL = Math.max(ysL, q[1]);
-            else if (Math.abs(q[0] - x1) < 0.2) ysR = Math.max(ysR, q[1]);
-        }
-        if (bottom != 2 || ysL < 0 || Math.abs(ysL - ysR) > 0.5) return 0;
-        double w = x1 - x0, rise = y1 - ysL;
-        if (rise <= 0.5 || rise > w / 2 + 0.5) return 0;
-        double r = (w * w / 4 + rise * rise) / (2 * rise), cx = (x0 + x1) / 2, cy = y1 - r;
-        for (double[] q : pts) {
-            if (q[1] <= ysL + 0.2) continue;
-            if (Math.abs(Math.hypot(q[0] - cx, q[1] - cy) - r) > 1) return 0;
-        }
-        return Math.round(rise * 10) / 10.0;
     }
 
     /**
@@ -1936,7 +1901,7 @@ final class DoorDesigner extends JFrame {
             }
             taken.put(best, i);
             DesignElement e = elements.get(i);
-            elements.set(i, cellElement(cs.get(best), g, e.kind(), e.attrs()));
+            elements.set(i, lt.duru.braizytojas.views.DesignAdapter.cellElement(cs.get(best), g, e.kind(), e.attrs()));
         }
         remove.sort(java.util.Comparator.reverseOrder());
         for (int i : remove) elements.remove(i);
@@ -2038,7 +2003,7 @@ final class DoorDesigner extends JFrame {
                 String name = JOptionPane.showInputDialog(this, "Varianto pavadinimas:", v.name());
                 if (name == null || name.isBlank()) return;
                 List<lt.duru.braizytojas.model.DesignVariant> n = new ArrayList<>(spec.variants());
-                n.set(k, new lt.duru.braizytojas.model.DesignVariant(name, v.construction(), v.contour(), v.design()));
+                n.set(k, v.withName(name));
                 variantsChanged(n, "Variantas pervadintas.");
             });
             javax.swing.JMenuItem del = new javax.swing.JMenuItem("Pašalinti", Icons.of(Icons.Kind.DELETE, 16));
@@ -2057,6 +2022,124 @@ final class DoorDesigner extends JFrame {
             m.add(sub);
         }
         m.show(anchor, 0, anchor.getHeight());
+    }
+
+    // ---------- Dizainų katalogas ----------
+
+    /** Katalogo langas: dizainai su miniatiūromis (kaip atrodys ant šių durų), įrašymas, pritaikymas, tvarkymas. */
+    private void showCatalog() {
+        if (spec == null) return;
+        java.nio.file.Path dir = lt.duru.braizytojas.io.CatalogFile.defaultDir();
+        javax.swing.JDialog dlg = new javax.swing.JDialog(this, "Dizainų katalogas", true);
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        JButton save = new JButton("Įrašyti dabartinį dizainą…", Icons.of(Icons.Kind.CATALOG, 16));
+        save.addActionListener(e -> {
+            String name = JOptionPane.showInputDialog(dlg, "Dizaino pavadinimas kataloge:", "Dizainas");
+            if (name == null || name.isBlank()) return;
+            try {
+                lt.duru.braizytojas.io.CatalogFile.add(dir, lt.duru.braizytojas.views.DesignAdapter.capture(name, spec));
+                dlg.dispose();
+                hint("Dizainas „" + name.trim() + "“ įrašytas į katalogą.");
+                showCatalog();
+            } catch (java.io.IOException ex) {
+                JOptionPane.showMessageDialog(dlg, "Nepavyko įrašyti: " + ex.getMessage(), "Katalogas", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        top.add(save);
+        JButton folder = new JButton("Atidaryti aplanką");
+        folder.setToolTipText(dir.toString());
+        folder.addActionListener(e -> {
+            try {
+                java.nio.file.Files.createDirectories(dir);
+                java.awt.Desktop.getDesktop().open(dir.toFile());
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dlg, dir.toString(), "Katalogo aplankas", JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
+        top.add(folder);
+        List<lt.duru.braizytojas.io.CatalogFile.Entry> entries = lt.duru.braizytojas.io.CatalogFile.list(dir);
+        JLabel info = new JLabel(entries.isEmpty() ? "Katalogas tuščias – įrašykite dabartinį dizainą."
+                : "Miniatiūros – kaip dizainas atrodys ant šių durų (" + Fmt.mm(geometry().leafW()) + " × "
+                        + Fmt.mm(geometry().leafFullH()) + " mm varčios).");
+        top.add(info);
+        JPanel grid = new JPanel(new java.awt.GridLayout(0, 4, 10, 10));
+        grid.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        for (lt.duru.braizytojas.io.CatalogFile.Entry en : entries) {
+            lt.duru.braizytojas.model.DesignTemplate t = en.template();
+            DoorSpec preview = spec.copy();
+            lt.duru.braizytojas.views.DesignAdapter.apply(t, preview);
+            JPanel card = new JPanel(new BorderLayout(0, 4));
+            card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0xB0BEC5)),
+                    BorderFactory.createEmptyBorder(6, 6, 6, 6)));
+            card.add(new JLabel("<html><b>" + t.name().replace("<", "&lt;") + "</b><br>" + t.design().size() + " el."
+                    + (t.inner().isEmpty() ? "" : ", lentų " + t.inner().size()) + "<br>nupieštas "
+                    + Fmt.mm(t.leafW()) + " × " + Fmt.mm(t.leafH()) + "</html>"), BorderLayout.NORTH);
+            JLabel pic = new JLabel(specIcon(preview, 120, 200));
+            pic.setHorizontalAlignment(JLabel.CENTER);
+            card.add(pic, BorderLayout.CENTER);
+            JPanel btns = new JPanel(new java.awt.GridLayout(1, 3, 3, 0));
+            JButton use = new JButton("Pritaikyti");
+            use.addActionListener(e -> {
+                dlg.dispose();
+                applyTemplate(t);
+            });
+            JButton ren = new JButton("Pervadinti");
+            ren.addActionListener(e -> {
+                String n = JOptionPane.showInputDialog(dlg, "Naujas pavadinimas:", t.name());
+                if (n == null || n.isBlank()) return;
+                try {
+                    lt.duru.braizytojas.io.CatalogFile.save(t.withName(n), en.file());
+                    dlg.dispose();
+                    showCatalog();
+                } catch (java.io.IOException ex) {
+                    JOptionPane.showMessageDialog(dlg, ex.getMessage(), "Katalogas", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+            JButton del = new JButton("Šalinti");
+            del.addActionListener(e -> {
+                if (JOptionPane.showConfirmDialog(dlg, "Pašalinti „" + t.name() + "“ iš katalogo?", "Katalogas",
+                        JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+                try {
+                    java.nio.file.Files.deleteIfExists(en.file());
+                    dlg.dispose();
+                    showCatalog();
+                } catch (java.io.IOException ex) {
+                    JOptionPane.showMessageDialog(dlg, ex.getMessage(), "Katalogas", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+            btns.add(use);
+            btns.add(ren);
+            btns.add(del);
+            card.add(btns, BorderLayout.SOUTH);
+            grid.add(card);
+        }
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.add(grid, BorderLayout.NORTH);
+        javax.swing.JScrollPane sp = new javax.swing.JScrollPane(holder, javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        sp.getVerticalScrollBar().setUnitIncrement(16);
+        dlg.getContentPane().add(top, BorderLayout.NORTH);
+        dlg.getContentPane().add(sp, BorderLayout.CENTER);
+        dlg.setSize(Math.min(1100, java.awt.Toolkit.getDefaultToolkit().getScreenSize().width - 100),
+                Math.min(entries.isEmpty() ? 160 : 760, java.awt.Toolkit.getDefaultToolkit().getScreenSize().height - 100));
+        dlg.setLocationRelativeTo(this);
+        dlg.setVisible(true);
+    }
+
+    /** Pritaiko katalogo dizainą šioms durims (atšaukiama). */
+    private void applyTemplate(lt.duru.braizytojas.model.DesignTemplate t) {
+        State before = State.of(spec);
+        lt.duru.braizytojas.views.DesignAdapter.apply(t, spec);
+        draft = null;
+        draftBoards.clear();
+        draftInner = null;
+        elements.clear();
+        elements.addAll(spec.design());
+        selected = selVertex = selSeg = -1;
+        multi.clear();
+        part = null;
+        pushed(before);
+        hint("Pritaikytas dizainas „" + t.name() + "“ (Ctrl+Z – grąžinti ankstesnį).");
     }
 
     private void variantsChanged(List<lt.duru.braizytojas.model.DesignVariant> n, String msg) {
@@ -2095,6 +2178,11 @@ final class DoorDesigner extends JFrame {
     private javax.swing.ImageIcon variantIcon(lt.duru.braizytojas.model.DesignVariant v, int w, int h) {
         DoorSpec c = spec.copy();
         v.applyTo(c);
+        return specIcon(c, w, h);
+    }
+
+    /** Varčios miniatiūra: kontūras, karkaso lentos ir elementai. */
+    private static javax.swing.ImageIcon specIcon(DoorSpec c, int w, int h) {
         DoorGeometry g = DoorGeometry.of(c);
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2 = img.createGraphics();
@@ -2109,6 +2197,26 @@ final class DoorDesigner extends JFrame {
         java.awt.Shape ls = at.createTransformedShape(leaf.path());
         g2.setColor(LEAF);
         g2.fill(ls);
+        // Karkaso lentos (staktos koordinatės → varčios)
+        g2.setColor(WOOD_EDGE);
+        g2.setStroke(new BasicStroke(0.8f));
+        AffineTransform fa = new AffineTransform(at);
+        fa.translate(-g.leafLeft(), -g.leafBottom());
+        // Rėminės ar įstiklintos varčios filingai ir stiklas
+        for (DoorGeometry.Rect r : g.panels()) {
+            g2.setColor(PANEL_FILL);
+            g2.fill(fa.createTransformedShape(new Rectangle2D.Double(r.x(), r.y(), r.w(), r.h())));
+        }
+        if (g.glass() != null) {
+            g2.setColor(GLASS_FILL);
+            g2.fill(fa.createTransformedShape(new Rectangle2D.Double(g.glass().x(), g.glass().y(), g.glass().w(), g.glass().h())));
+        }
+        g2.setColor(WOOD_EDGE);
+        Outline inn = lt.duru.braizytojas.views.LeafFrame.inner(c, g);
+        if (inn != null) g2.draw(fa.createTransformedShape(inn.path()));
+        List<double[]> bl = new ArrayList<>(lt.duru.braizytojas.views.LeafFrame.boards(c, g));
+        bl.addAll(lt.duru.braizytojas.views.LeafFrame.bevel(c, g));
+        for (double[] l : bl) g2.draw(fa.createTransformedShape(new Line2D.Double(l[0], l[1], l[2], l[3])));
         for (DesignElement e : c.design()) {
             java.awt.Shape sh = at.createTransformedShape(e.region());
             g2.setColor(switch (e.kind()) {
@@ -2522,6 +2630,8 @@ final class DoorDesigner extends JFrame {
                 if (!pMat.isFocusOwner()) pMat.setText(a.material());
                 pAngle.setValue(a.angle());
                 pThick.setValue(a.thickness());
+                pBeadW.setValue(a.beadW());
+                pBeadH.setValue(a.beadH());
                 pStroke.setValue(a.stroke());
                 pLocked.setSelected(a.locked());
                 pColorValue = a.color();
@@ -2537,6 +2647,8 @@ final class DoorDesigner extends JFrame {
                 pTool.setEnabled(e.kind() == Kind.GROOVE || e.kind() == Kind.PROFILE);
                 pTool.setToolTipText(e.kind() == Kind.PROFILE ? "Profilio juostos plotis, mm" : "Frezos plotis, mm");
                 pDepth.setEnabled(e.kind() == Kind.GROOVE || e.kind() == Kind.INSERT);
+                pBeadW.setEnabled(e.kind() == Kind.GLASS);
+                pBeadH.setEnabled(e.kind() == Kind.GLASS && a.beads());
                 pDepth.setToolTipText(e.kind() == Kind.INSERT ? "Įdėklo kišenės gylis varčioje, mm" : "Griovelio gylis, mm");
             }
         } finally {
@@ -2572,7 +2684,8 @@ final class DoorDesigner extends JFrame {
         DesignElement old = elements.get(selected);
         DesignElement.Attrs a = new DesignElement.Attrs(pName.getText().replace('\n', ' '), d(pAngle), d(pThick),
                 pMat.getText().replace('\n', ' '), pColorValue,
-                d(pStroke), pLocked.isSelected(), old.attrs().group());
+                d(pStroke), pLocked.isSelected(), old.attrs().group(), k == Kind.GLASS ? d(pBeadW) : 0,
+                k == Kind.GLASS && d(pBeadW) > 0 ? (d(pBeadH) > 0 ? d(pBeadH) : 15) : 0);
         DesignElement e = old.with(k, sh, d(pX), d(pY), d(pW), d(pH), d(pR), d(pRise), d(pTool), d(pDepth)).withAttrs(a);
         if (e.equals(old)) return;
         if (e.shape() == Shape.ARCH && e.rise() == 0) e = e.with(k, sh, e.x(), e.y(), e.w(), e.h(), e.r(),
@@ -4223,6 +4336,11 @@ final class DoorDesigner extends JFrame {
             // Stakta
             Area frame = new Area(geo.frameOutline().path());
             frame.subtract(new Area(geo.frameOffset(geo.profile()).path()));
+            if (spec.threshold() == lt.duru.braizytojas.model.Options.Threshold.WOOD) {
+                // Medinis slenkstis tarp staktos šonų
+                frame.add(new Area(new Rectangle2D.Double(geo.profile(), 0, geo.frameW() - 2 * geo.profile(),
+                        spec.get(Param.THRESHOLD_H))));
+            }
             g.setColor(FRAME);
             g.fill(at.createTransformedShape(frame));
             g.setColor(WOOD_EDGE);
@@ -4523,6 +4641,19 @@ final class DoorDesigner extends JFrame {
                         default -> PANEL_FILL;
                     });
                     g.fill(sh);
+                    if (e.kind() == Kind.GLASS && a.beads()) {
+                        // Stiklajuostė – medinė juosta aplink stiklą
+                        java.awt.geom.Area in = e.insetRegion(a.beadW());
+                        java.awt.geom.Area ring = new java.awt.geom.Area(e.region());
+                        if (in != null) ring.subtract(in);
+                        g.setColor(STRIP_FILL);
+                        g.fill(la.createTransformedShape(ring));
+                        if (in != null) {
+                            g.setColor(WOOD_EDGE);
+                            g.setStroke(new BasicStroke(1f));
+                            g.draw(la.createTransformedShape(in));
+                        }
+                    }
                     g.setColor(WOOD_EDGE);
                     g.setStroke(new BasicStroke(sw));
                     g.draw(sh);
