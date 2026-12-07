@@ -44,6 +44,7 @@ public final class DoorSpec {
     private final List<InnerBoard> innerBoards = new ArrayList<>();
     /** Kraštinės lentos be nuožulnumo prie užpildo. */
     private final java.util.EnumSet<FrameBoard> flatBoards = java.util.EnumSet.noneOf(FrameBoard.class);
+    private String flatCells = "";
 
     /** Naujas projektas su numatytosiomis reikšmėmis. */
     public DoorSpec() {
@@ -299,6 +300,47 @@ public final class DoorSpec {
         flatBoards.addAll(b);
     }
 
+    /**
+     * Laukai be nuožulnumo (aplink visą lauką): po vieną tašką kiekvieno lauko viduje, varčios dalimis –
+     * {@code x / varčios plotis}, {@code (y − varčios apačia) / varčios aukštis}. Įrašas – „x:y;x:y“.
+     */
+    public List<double[]> flatCells() {
+        List<double[]> out = new ArrayList<>();
+        if (flatCells.isEmpty()) return out;
+        for (String part : flatCells.split(";")) {
+            String[] xy = part.split(":");
+            out.add(new double[] {Double.parseDouble(xy[0]), Double.parseDouble(xy[1])});
+        }
+        return out;
+    }
+
+    public void setFlatCells(List<double[]> pts) {
+        StringBuilder b = new StringBuilder();
+        for (double[] p : pts) {
+            if (b.length() > 0) b.append(';');
+            b.append(String.format(java.util.Locale.ROOT, "%.4f:%.4f", p[0], p[1]));
+        }
+        flatCells = b.toString();
+    }
+
+    /** Laukų be nuožulnumo įrašas (žr. {@link #flatCells()}). */
+    public String flatCellsCode() {
+        return flatCells;
+    }
+
+    public void setFlatCellsCode(String code) {
+        String c = code == null ? "" : code.trim();
+        if (!c.isEmpty()) {
+            for (String part : c.split(";")) {
+                String[] xy = part.split(":");
+                if (xy.length != 2) throw new IllegalArgumentException(code);
+                Double.parseDouble(xy[0]);
+                Double.parseDouble(xy[1]);
+            }
+        }
+        flatCells = c;
+    }
+
     public int panelCount() {
         return (int) Math.round(get(Param.PANEL_COUNT));
     }
@@ -328,6 +370,7 @@ public final class DoorSpec {
         c.designFrame = designFrame;
         c.innerBoards.addAll(innerBoards);
         c.flatBoards.addAll(flatBoards);
+        c.flatCells = flatCells;
         c.hingeHeights.addAll(hingeHeights);
         return c;
     }
@@ -340,7 +383,8 @@ public final class DoorSpec {
                 && hingeType == d.hingeType && handleType == d.handleType && lockType == d.lockType
                 && leafType == d.leafType && threshold == d.threshold && java.util.Objects.equals(background, d.background) && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
                 && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
-                && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards);
+                && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards)
+                && flatCells.equals(d.flatCells);
     }
 
     @Override

@@ -144,8 +144,8 @@ public final class OrderSheets {
         for (Item it : items) {
             if (it.kind() == Kind.MACHINING) lines.add(it.name() + ": " + it.note());
             if (it.kind() == Kind.PANEL || it.kind() == Kind.GLASS) {
-                lines.add("(" + Fmt.mm(it.thickness()) + ") " + it.material() + "  " + Fmt.mm(it.length()) + "×" + Fmt.mm(it.width())
-                        + "  " + it.qty() * pos.qty() + " vnt.");
+                // Filingų ir stiklų matmenys – lentelėje; čia – medžiaga
+                lines.add(it.name() + ": " + it.material());
             }
             if (OrderSummary.isBead(it)) {
                 lines.add(it.name() + " " + it.profile() + ":  " + Fmt.mm(it.length()) + " mm × " + it.qty() * pos.qty() + " vnt.");
@@ -187,7 +187,8 @@ public final class OrderSheets {
     static double partsTable(Drawing d, List<Item> items, int doorQty, double x, double top) {
         List<Item> rows = items.stream()
                 .filter(i -> i.kind() == Kind.FRAME || i.kind() == Kind.ARCHITRAVE
-                        || (i.kind() == Kind.LEAF_PART && i.name().startsWith("Varčios")))
+                        || (i.kind() == Kind.LEAF_PART && i.name().startsWith("Varčios"))
+                        || i.kind() == Kind.PANEL || i.kind() == Kind.GLASS)
                 .toList();
         double[] cols = {58, 22, 19, 14};
         double rh = 3.9;

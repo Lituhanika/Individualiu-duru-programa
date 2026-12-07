@@ -183,4 +183,30 @@ class FrameBoardsTest {
         assertEquals(870, g.frameW(), 1e-9);
         assertEquals(2065, g.frameH(), 1e-9);
     }
+    @Test
+    void laukasBeNuozulnumo() throws Exception {
+        DoorSpec s = new DoorSpec();
+        s.setConstruction(Construction.DIZAINAS);
+        s.setDesignFrame(true);
+        s.setInnerBoards(List.of(new InnerBoard(true, 417, 100)));
+        DoorGeometry g = DoorGeometry.of(s);
+        List<List<double[]>> cs = LeafFrame.cells(s, g);
+        assertEquals(2, cs.size());
+        int all = LeafFrame.bevel(s, g).size();
+        // Kairysis laukas be nuožulnumo: jo linijos dingsta, dešiniojo – lieka
+        s.setFlatCells(List.of(new double[] {0.2, 0.5}));
+        int left = LeafFrame.bevel(s, g).size();
+        assertTrue(left > 0 && left < all, left + " / " + all);
+        assertEquals(all - left, left, "abu laukai vienodi – dingsta pusė linijų");
+        // Lentos nuožulnumas lieka dešiniajame lauke
+        assertTrue(s.innerBoards().get(0).bevel());
+        // Įrašoma faile
+        Path f = dir.resolve("laukas.durys");
+        ProjectFile.save(s, f);
+        DoorSpec r = ProjectFile.load(f).spec();
+        assertEquals(s.flatCellsCode(), r.flatCellsCode());
+        assertEquals(left, LeafFrame.bevel(r, DoorGeometry.of(r)).size());
+        assertEquals(s, r);
+        assertFalse(s.equals(new DoorSpec()));
+    }
 }

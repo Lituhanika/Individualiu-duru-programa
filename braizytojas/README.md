@@ -61,10 +61,11 @@ Sudaromi pagal įmonėje naudojamą užsakymo lapą:
   - gamybos etapų žymų lentelė (priėmimo data, mechaninis cechas, apdailos baras, kaustymas, sandėlis, pagaminimo data);
   - užsakymo Nr., terminas, eskizas „Vaizdas iš varstymo pusės“ su matmenimis;
   - tipas, spalva, apvadų sujungimo kampai;
-  - detalių lentelė (pavadinimas, profilis, ilgis, kiekis);
+  - detalių lentelė (pavadinimas, profilis, ilgis, kiekis), įskaitant filingus ir stiklus (plotis × storis, aukštis);
   - apifrezuotas varčios matmuo, filingas, tarpinės, furnitūra ir pastabos.
 - **Medžiagų suvestinė:**
   - dažai (pagal spalvą), impregnatorius, gruntas ir tarpinės;
+  - filingai ir stiklai m² pagal medžiagą ir storį, stiklajuostės metrais pagal profilį;
   - durų plotas ir dažomas plotas, medienos tūris pagal rūšį;
   - ruošinių suvestinė pagal pozicijas.
 
@@ -194,7 +195,7 @@ Elementai braižomi pasirinkus jį viršutinėje juostoje ir tempiant pele ant v
 
 - **Vidinės lentos.** Dešiniu spustelėjimu ant varčios – „Įdėti horizontalią lentą čia“ arba „Įdėti vertikalią lentą čia“; lentų galima dėti kiek reikia. Lentą galima tempti visą (perkeliama) arba už krašto (keičiamas plotis, kitas kraštas lieka vietoje), o jos plotį ir padėtį – įvesti spustelėjus skaičių. Dešiniu spustelėjimu ant lentos – „Išimti šią lentą“. Horizontalios lentos ištisinės tarp statramsčių, vertikalios – dalijamos ties horizontaliomis. Rėminės ar įstiklintos varčios vidurinis skersinis tampa pirmąja vidine lenta.
 - **Lentų išdėstymas** (dešiniu spustelėjimu ant lentos ar varčios): „Centruoti šią lentą“ – tarp kaimyninių lentų ar kraštinių; „Centruoti vertikalias / horizontalias lentas kartu“ – visa grupė į lauko vidurį, tarpai tarp lentų nekinta; „… vienodais tarpais“ – visi laukai tarp tos krypties lentų vienodo pločio.
-- **Nuožulnumas (nusileidimas).** Prie lentų, kurios su nuožulnumu, aplink laukus braižoma profilio juosta su įstrižomis kampų linijomis. Kiekvienai lentai atskirai – dešiniu spustelėjimu ant jos varnelė „Su nuožulnumu prie užpildo“ (statramsčiams, viršutiniam ir apatiniam skersiniui ir kiekvienai vidinei lentai). Plotis bendras: „Nuožulnumo plotis…“, „Durų dalys → Varčia“ arba parametrų formoje (0 – be nuožulnumo, numatyta 30 mm).
+- **Nuožulnumas (nusileidimas).** Prie lentų, kurios su nuožulnumu, aplink laukus braižoma profilio juosta su įstrižomis kampų linijomis. Nuožulnumas nustatomas visam laukui (filingui ar stiklui): dešiniu spustelėjimu lauke, ant jo užpildo arba ant lentos – varnelė „Su nuožulnumu aplink šį lauką“. Išjungus visos to lauko sienos be nuožulnumo, kiti laukai nekeičiami; ant lentos krašto keičiamas tos pusės laukas, lentos viduryje – abu laukai prie jos. Pasirinktų vidinių lentų skydelyje varnelė keičia visus laukus prie tų lentų. Laukas išlieka ir perkėlus lentas. Plotis bendras: „Nuožulnumo plotis…“, „Durų dalys → Varčia“ arba parametrų formoje (0 – be nuožulnumo, numatyta 30 mm).
 - **Stiklajuostės.** Pasirinkto stiklo savybėse – „Stiklajuostės plotis“ ir „aukštis“ (kiekvienam stiklui savi; plotis 0 – stiklas griovelyje). Su stiklajuostėmis stiklas įstatomas į falcą: jo matmuo = anga + 2 × „Stiklo įleidimas į falcą“ (varčios parametras). Stiklajuostės vienoje pusėje; detalių sąraše – horizontalios ir vertikalios (galai 45°), arkinio stiklo – apačia, šonai ir lenkta, apvalaus – lenkta. Įstiklintos varčios stiklui stiklajuostės nustatomos varčios parametruose.
 - **Lauko užpildymas.** Dešiniu spustelėjimu lauke tarp lentų – „Užpildyti šį lauką (tikslus dydis)“: stiklo paketas, stiklas arba filingas tiksliai lauko dydžio (stačiakampis, po arka – forma „su arka“, kitur – laisva forma). Detalių sąraše jo matmenys – su įleidimu į griovelį iš abiejų pusių. Perkėlus lentą ar pakeitus jos plotį, užpildai persitvarko pagal naujus laukus (išėmus lentą tarp dviejų užpildų – lieka vienas per visą lauką).
 - Varčia su lentomis detalių sąraše išskaidoma į statramsčius, skersinius, vidinius skersinius ir vidinių statinių lentų dalis (su spygliais).
@@ -229,14 +230,19 @@ Pasuktą elementą taip pat galima tempti už kampų ir kraštinių – matmenys
 
 Pasirinkus elementą rodomi atstumai iki varčios kraštų arba iki artimiausių gretimų elementų. Spustelėjus skaičių galima įvesti tikslų atstumą.
 
-**Keli elementai ir grupės**
+**Keli objektai: elementai, vidinės lentos, staktos taškai, grupės**
 
 | Veiksmas | Kaip |
 | --- | --- |
-| Pridėti ar išimti iš pasirinkimo | Shift arba Ctrl + spustelėjimas |
-| Pasirinkti rėmeliu | Tempti pele tuščioje vietoje (pasirenkami visiškai patekę elementai) |
-| Pasirinkti visus | Ctrl+A |
-| Perkelti, pastumti, šalinti kartu | Tempti, rodyklės, Delete |
+| Pridėti ar išimti iš pasirinkimo | Shift arba Ctrl + spustelėjimas (ant elemento, vidinės lentos ar staktos kontūro taško) |
+| Pasirinkti rėmeliu | Tempti pele tuščioje vietoje (pasirenkami visiškai patekę elementai, vidinės lentos ir kontūro taškai) |
+| Pasirinkti visus | Ctrl+A (elementai ir vidinės lentos) |
+| Perkelti, pastumti, šalinti kartu | Tempti, rodyklės, Delete (elementai ir lentos juda kartu; lentų užpildai seka lentas) |
+| Keisti kelių elementų dydį | Tempti bendrų ribų kampo ar kraštinės rankenėlę (kampas su Shift – proporcingai, Alt – be prisitraukimo); skydelyje X, Y, plotis ir aukštis – visų kartu |
+| Bendros savybės | Pakeista rūšis, forma, frezos plotis, gylis, storis, medžiaga, spalva ir kt. pritaikoma visiems pasirinktiems elementams |
+| Lentų plotis ir nuožulnumas | Skydelyje „Pasirinktos lentos“, tempiant vienos pasirinktos lentos kraštą arba įvedus jos plotį – visoms pasirinktoms vidinėms lentoms |
+| Keli staktos taškai | Tempti kartu, rodyklės, Delete (apatinių kampų ir šonų viršaus taškai neišimami) |
+| Visų durų dydis | Rėmeliu pažymėjus visas duris – aplink angą oranžinės rankenėlės: tempiant keičiamas angos plotis ir aukštis, elementai ir lentos prisitaiko kaip pritaikant katalogo dizainą; apačia lieka ties grindimis |
 | Grupuoti / išgrupuoti | Ctrl+G / Ctrl+Shift+G (spustelėjus vieną grupės narį pasirenkama visa grupė) |
 | Užrakinti / atrakinti | Ctrl+L |
 | Kopijuoti, įklijuoti, dubliuoti | Ctrl+C, Ctrl+V, Ctrl+D (kopijos pastumiamos, grupės gauna naujus numerius) |

@@ -309,7 +309,10 @@ public final class LeafFrame {
         Outline in = inner(s, g);
         if (in == null) return out;
         List<InnerBoard> bs = innerBoards(s, g);
+        List<double[]> flat = new ArrayList<>();
+        for (double[] f : s.flatCells()) flat.add(new double[] {g.leafLeft() + f[0] * g.leafW(), g.leafBottom() + f[1] * g.leafFullH()});
         for (List<double[]> c : cells(s, g)) {
+            if (flatCell(c, flat)) continue; // laukas be nuožulnumo
             int n = c.size();
             boolean[] on = new boolean[n];
             for (int i = 0; i < n; i++) {
@@ -319,6 +322,19 @@ public final class LeafFrame {
             out.addAll(bevel(c, w, on));
         }
         return out;
+    }
+
+    /** Ar lauke yra kuris nors iš taškų (staktos koordinatėmis). */
+    public static boolean flatCell(List<double[]> cell, List<double[]> pts) {
+        if (pts.isEmpty()) return false;
+        java.awt.geom.Path2D.Double p = new java.awt.geom.Path2D.Double();
+        for (int i = 0; i < cell.size(); i++) {
+            if (i == 0) p.moveTo(cell.get(i)[0], cell.get(i)[1]);
+            else p.lineTo(cell.get(i)[0], cell.get(i)[1]);
+        }
+        p.closePath();
+        for (double[] q : pts) if (p.contains(q[0], q[1])) return true;
+        return false;
     }
 
     /** Lenta, prie kurios yra lauko kraštinė (vidurio taškas {@code x, y}): vidinė lenta arba kraštinė. */

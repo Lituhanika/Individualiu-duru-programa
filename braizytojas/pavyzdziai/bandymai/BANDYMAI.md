@@ -57,7 +57,7 @@ Toliau pabandykite:
 - pasirinkite stiklą ir tempkite jo **kraštinės kvadratėlį** link ornamento – tempiamas kraštas taip pat prisitraukia;
 - ornamentas prisitraukia ir prie **lentos krašto**, ir prie lentos **nuožulnumo vidinės linijos** (numatyta 30 mm nuo lentos). Jei lentai nuožulnumas išjungtas (dešiniu spustelėjimu ant lentos – „Su nuožulnumu prie užpildo“), lieka tik lentos kraštas.
 
-Pastaba: failų langas pirmą kartą atsidaro šiame aplanke (`pavyzdziaiandymai`), vėliau – ten, kur rinkotės paskutinį kartą.
+Pastaba: failų langas pirmą kartą atsidaro šiame aplanke (`pavyzdziai\bandymai`), vėliau – ten, kur rinkotės paskutinį kartą.
 
 ### 3 bandymas – SVG gėlė (kreivės ir pasukimai)
 

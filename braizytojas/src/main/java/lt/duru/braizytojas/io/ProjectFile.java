@@ -194,6 +194,7 @@ public final class ProjectFile {
         if (!s.flatBoards().isEmpty()) {
             p.setProperty(prefix + "flat_boards", String.join(",", s.flatBoards().stream().map(Enum::name).toList()));
         }
+        if (!s.flatCellsCode().isEmpty()) p.setProperty(prefix + "flat_cells", s.flatCellsCode());
         if (!s.innerBoards().isEmpty()) {
             p.setProperty(prefix + "inner_boards", String.join(";", s.innerBoards().stream()
                     .map(lt.duru.braizytojas.model.InnerBoard::encode).toList()));
@@ -301,6 +302,15 @@ public final class ProjectFile {
                 }
             }
             s.setFlatBoards(flat);
+        }
+        String fc = p.getProperty(prefix + "flat_cells");
+        if (fc != null && !fc.isBlank()) {
+            try {
+                s.setFlatCells(List.of());
+                s.setFlatCellsCode(fc);
+            } catch (IllegalArgumentException e) {
+                warnings.add("Laukai be nuožulnumo: neteisingas įrašas „" + fc + "“.");
+            }
         }
         s.setJointA(parse(ArchJoint.class, p.getProperty(prefix + "joint_a"), s.jointA(), warnings));
         s.setJointB(parse(ArchJoint.class, p.getProperty(prefix + "joint_b"), s.jointB(), warnings));

@@ -85,8 +85,11 @@ public final class OrderSummary {
         Map<String, Double> paintByFinish = new LinkedHashMap<>();
         Map<String, Double> sealByType = new LinkedHashMap<>();
         Map<String, Double> beads = new java.util.TreeMap<>();
+        Map<String, Double> sheets = new LinkedHashMap<>();
         for (Position p : o.positions()) {
-            beadsByProfile(CutList.build(p.spec()), p.qty()).forEach((k, v) -> beads.merge(k, v, Double::sum));
+            List<Item> items = CutList.build(p.spec());
+            beadsByProfile(items, p.qty()).forEach((k, v) -> beads.merge(k, v, Double::sum));
+            sheetsByMaterial(items, p.qty()).forEach((k, v) -> sheets.merge(k, v, Double::sum));
             DoorFigures f = figures(p.spec());
             int q = p.qty();
             area += f.areaM2() * q;
@@ -101,8 +104,26 @@ public final class OrderSummary {
         materials.add(new Material(nonBlank(o.primerName(), "Gruntas"), painted * o.rate(Rate.PRIMER), "l"));
         double reserve = 1 + o.rate(Rate.SEAL_RESERVE) / 100;
         sealByType.forEach((name, m) -> materials.add(new Material(name, m * reserve, "m")));
+        sheets.forEach((name, m2) -> materials.add(new Material(name, m2, "m²")));
         beads.forEach((profile, m) -> materials.add(new Material("Stiklajuostė " + profile + " mm", m, "m")));
         return new Result(area, painted, wood, materials);
+    }
+
+    /**
+     * Filingų ir stiklų plotas m² pagal medžiagą ir storį (su įleidimu į griovelį ar falcą), {@code doorQty} durims:
+     * pvz. „Filingai – MDF 12 mm“, „Stiklas – Grūdintas stiklas 4 mm“.
+     */
+    public static Map<String, Double> sheetsByMaterial(List<Item> items, int doorQty) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (Item it : items) {
+            if (it.kind() != CutList.Kind.PANEL && it.kind() != CutList.Kind.GLASS) continue;
+            String th = lt.duru.braizytojas.util.Fmt.mm(it.thickness()) + " mm";
+            // Storis prirašomas tik tada, kai jo nėra medžiagos pavadinime
+            String name = (it.kind() == CutList.Kind.PANEL ? "Filingai – " : "Stiklas – ") + it.material()
+                    + (it.material().contains(th) ? "" : " " + th);
+            out.merge(name, it.length() * it.width() * it.qty() * doorQty / 1e6, Double::sum);
+        }
+        return out;
     }
 
     /** Ar detalė – stiklajuostė. */

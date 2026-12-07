@@ -163,7 +163,7 @@ final class DoorDesigner extends JFrame {
             return new State(s.contour(), s.get(Param.OPENING_W), s.get(Param.OPENING_H), s.get(Param.ARCH_RISE),
                     List.copyOf(s.design()), s.construction(), List.copyOf(s.hingeHeights()), s.get(Param.HINGE_COUNT),
                     List.copyOf(b), List.copyOf(all), List.of(s.leafType(), s.architraves(), s.hingeType(), s.handleType(),
-                            s.lockType(), s.hingeSide(), s.threshold()), s.designFrame(), List.copyOf(s.innerBoards()),
+                            s.lockType(), s.hingeSide(), s.threshold(), s.flatCellsCode()), s.designFrame(), List.copyOf(s.innerBoards()),
                     java.util.Set.copyOf(s.flatBoards()));
         }
 
@@ -176,6 +176,7 @@ final class DoorDesigner extends JFrame {
             s.setLockType((lt.duru.braizytojas.model.Options.LockType) opts.get(4));
             s.setHingeSide((lt.duru.braizytojas.model.Options.HingeSide) opts.get(5));
             s.setThreshold((lt.duru.braizytojas.model.Options.Threshold) opts.get(6));
+            s.setFlatCellsCode((String) opts.get(7));
             Param[] ps = Param.values();
             for (int i = 0; i < ps.length; i++) s.set(ps[i], params.get(i));
             for (int i = 0; i < BOARD_PARAMS.length; i++) s.set(BOARD_PARAMS[i], boards.get(i));
@@ -229,6 +230,8 @@ final class DoorDesigner extends JFrame {
     private List<Double> draftHinges;
     private final List<DesignElement> elements = new ArrayList<>();
     private int selected = -1, selVertex = -1, selSeg = -1;
+    /** Papildomai pasirinkti kontūro taškai (be {@code selVertex}). */
+    private final java.util.TreeSet<Integer> selVerts = new java.util.TreeSet<>();
     private final Deque<State> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
 
     private final Canvas canvas = new Canvas();
@@ -354,6 +357,15 @@ final class DoorDesigner extends JFrame {
     private final JButton pColor = new JButton(" ");
     private final JButton pColorReset = new JButton("Pagal rūšį");
     private final JCheckBox pLocked = new JCheckBox("Užrakinta (pele nejudinama)");
+    /** Pasirinktos vidinės lentos ({@code spec.innerBoards()} indeksai; tik laisvame dizaine). */
+    private final java.util.TreeSet<Integer> selBoards = new java.util.TreeSet<>();
+    private final JPanel boardBox = box("Pasirinktos lentos");
+    private final JLabel bInfo = new JLabel(" ");
+    private final JSpinner bW = new JSpinner(new SpinnerNumberModel(100.0, lt.duru.braizytojas.model.InnerBoard.MIN_W, lt.duru.braizytojas.model.InnerBoard.MAX_W, 1.0));
+    private final JCheckBox bBevel = new JCheckBox("Su nuožulnumu prie užpildo");
+    /** Skydelyje parodytos lentų reikšmės – keičiama tik tai, ką vartotojas pakeitė. */
+    private double bWShown;
+    private boolean bBevelShown;
     /** Pasirinkta elemento spalva (0xRRGGBB) arba −1 – pagal rūšį. */
     private int pColorValue = -1;
 
@@ -919,6 +931,16 @@ final class DoorDesigner extends JFrame {
         pLocked.addActionListener(e -> applyElement());
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        bInfo.setFont(bInfo.getFont().deriveFont(11f));
+        bW.setEditor(new JSpinner.NumberEditor(bW, "0.#"));
+        bW.setToolTipText("Visų pasirinktų lentų plotis, mm");
+        bBevel.setToolTipText("Visų pasirinktų lentų kraštai prie užpildo – su nuožulnumu arba be jo");
+        rows(boardBox, new Object[][] {{"", bInfo}, {"Lentos plotis", bW}, {"", bBevel}});
+        bW.addChangeListener(e -> applyBoards());
+        bBevel.addActionListener(e -> applyBoards());
+        boardBox.setAlignmentX(LEFT_ALIGNMENT);
+        boardBox.setVisible(false);
+        p.add(boardBox);
         elemBox.setAlignmentX(LEFT_ALIGNMENT);
         p.add(elemBox);
         JPanel arrange = box("Išdėstymas");
@@ -1243,8 +1265,15 @@ final class DoorDesigner extends JFrame {
 
     /** Savybių ir veiksmų kortelė pagal pasirinkimą: elementas – „DESIGN“, kitaip – kontūras. */
     private void showCard() {
-        if (selected >= 0 && selected < elements.size()) part = null;
-        String c = selected >= 0 && selected < elements.size() ? "DESIGN" : part != null ? "PART" : "CONTOUR";
+        boolean el = selected >= 0 && selected < elements.size(), bd = !boardSelection().isEmpty();
+        if (el || bd) part = null;
+        if (elemBox.isVisible() != (el || !bd) || boardBox.isVisible() != bd) {
+            elemBox.setVisible(el || !bd);
+            boardBox.setVisible(bd);
+            propPanel.revalidate();
+            propPanel.repaint();
+        }
+        String c = el || bd ? "DESIGN" : part != null ? "PART" : "CONTOUR";
         if (c.equals(card)) return;
         card = c;
         propCards.show(propPanel, c);
@@ -1256,6 +1285,7 @@ final class DoorDesigner extends JFrame {
         part = null;
         selected = selVertex = selSeg = -1;
         multi.clear();
+        selBoards.clear();
         loadProps();
         showCard();
     }
@@ -1325,6 +1355,12 @@ final class DoorDesigner extends JFrame {
 
     private void commitContour(Outline o) {
         State before = State.of(spec);
+        applyContour(o);
+        pushed(before);
+    }
+
+    /** Kontūras įrašomas į projektą (be atšaukimo taško): stačiakampis – angos pločiu ir aukščiu. */
+    private void applyContour(Outline o) {
         draft = null;
         if (o.isRect() && Math.abs(o.vertex(0).x()) < 1e-9) {
             // Stačiakampis kontūras – įprastos durys
@@ -1340,7 +1376,77 @@ final class DoorDesigner extends JFrame {
                         + "“ – karkaso lentos lieka ir seka naują kontūrą.");
             }
         }
-        pushed(before);
+    }
+
+    /** Pasirinkti kontūro taškai (galiojantys, didėjimo tvarka). */
+    private List<Integer> vertexSelection() {
+        int n = contour().size();
+        java.util.TreeSet<Integer> out = new java.util.TreeSet<>();
+        if (selVertex >= 0 && selVertex < n) {
+            out.add(selVertex);
+            for (int i : selVerts) if (i < n) out.add(i);
+        }
+        return new ArrayList<>(out);
+    }
+
+    /** Ar pasirinkti visi kontūro taškai – tada keičiamas visų durų dydis. */
+    private boolean wholeDoor() {
+        return spec != null && vertexSelection().size() == contour().size();
+    }
+
+    /** Shift ar Ctrl + spustelėjimas ant kontūro taško: pridedamas arba išimamas. */
+    private void toggleVertex(int i) {
+        selected = -1;
+        multi.clear();
+        selBoards.clear();
+        selSeg = -1;
+        if (selVertex < 0 || selVertex >= contour().size()) {
+            selVertex = i;
+            selVerts.clear();
+        } else if (i == selVertex) {
+            selVertex = selVerts.isEmpty() ? -1 : selVerts.pollFirst();
+        } else if (!selVerts.remove(i)) {
+            selVerts.add(i);
+        }
+        vertexHint();
+    }
+
+    private void vertexHint() {
+        int n = vertexSelection().size();
+        if (n > 1) hint(wholeDoor() ? "Pasirinktos visos durys: oranžinės rankenėlės keičia durų dydį, elementai ir lentos prisitaiko"
+                : "Pasirinkta taškų: " + n + "  ·  tempkite kartu, rodyklės – stumti, Delete – šalinti");
+    }
+
+    /** Šalina pasirinktus kontūro taškus (apatinių kampų ir šonų viršaus – ne) vienu žingsniu. */
+    private void removeVertices(List<Integer> vs) {
+        Outline o = contour();
+        int n = o.size();
+        Outline r = o;
+        int removed = 0;
+        for (int k = vs.size() - 1; k >= 0; k--) {
+            int i = vs.get(k);
+            if (i <= 2 || i >= n - 1) continue;
+            r = r.remove(i);
+            removed++;
+        }
+        if (removed == 0) {
+            hint("Apatinių kampų ir šonų viršaus taškų šalinti negalima – juos galima perkelti.");
+            return;
+        }
+        selVertex = selSeg = -1;
+        selVerts.clear();
+        commitContour(constrain(r));
+        if (removed < vs.size()) hint("Pašalinta taškų: " + removed + " (apatinių kampų ir šonų viršaus taškai lieka).");
+    }
+
+    /** Pasirinkti kontūro taškai perstumiami per {@code dx}, {@code dy} (be simetrijos – kiekvienas savo vietoje). */
+    private Outline movedVertices(Outline o, List<Integer> vs, double dx, double dy) {
+        Outline r = o;
+        for (int i : vs) {
+            Vertex v = o.vertex(i);
+            r = moveVertex(r, i, v.x() + dx, v.y() + dy, false);
+        }
+        return r;
     }
 
     private void commitDesign() {
@@ -1798,6 +1904,7 @@ final class DoorDesigner extends JFrame {
             selVertex = k + 1;
         }
         selSeg = -1;
+        selVerts.clear();
         commitContour(constrain(r));
     }
 
@@ -1871,9 +1978,16 @@ final class DoorDesigner extends JFrame {
      */
     private Map<Integer, List<double[]>> filledCells() {
         Map<Integer, List<double[]>> out = new java.util.LinkedHashMap<>();
+        flatBefore = null;
         if (spec == null || !spec.framedLeaf()) return out;
         DoorGeometry g = DoorGeometry.of(spec);
         List<List<double[]>> cs = lt.duru.braizytojas.views.LeafFrame.cells(spec, g);
+        // Laukai be nuožulnumo – kad po lentų pakeitimo liktų tame pačiame lauke
+        if (!spec.flatCells().isEmpty()) {
+            flatBefore = new ArrayList<>();
+            List<double[]> pts = flatWorld(spec, g);
+            for (List<double[]> c : cs) if (lt.duru.braizytojas.views.LeafFrame.flatCell(c, pts)) flatBefore.add(c);
+        }
         for (int i = 0; i < elements.size(); i++) {
             DesignElement e = elements.get(i);
             if (e.kind() != Kind.GLASS && e.kind() != Kind.PANEL || e.angle() != 0) continue;
@@ -1895,6 +2009,33 @@ final class DoorDesigner extends JFrame {
      * Jei du užpildai patenka į tą patį lauką (išimta lenta tarp jų) – lieka vienas.
      */
     private void refitCells(Map<Integer, List<double[]>> before) {
+        if (flatBefore != null) {
+            List<List<double[]>> old = flatBefore;
+            flatBefore = null;
+            DoorGeometry g = DoorGeometry.of(spec);
+            List<List<double[]>> cs = lt.duru.braizytojas.views.LeafFrame.cells(spec, g);
+            List<double[]> pts = new ArrayList<>();
+            for (List<double[]> oc : old) {
+                Area o = new Area(cellPath(oc));
+                int best = -1;
+                double bestA = 0;
+                for (int j = 0; j < cs.size(); j++) {
+                    Area a = new Area(cellPath(cs.get(j)));
+                    a.intersect(o);
+                    java.awt.geom.Rectangle2D r = a.getBounds2D();
+                    double ar = a.isEmpty() ? 0 : r.getWidth() * r.getHeight();
+                    if (ar > bestA) {
+                        bestA = ar;
+                        best = j;
+                    }
+                }
+                if (best >= 0) {
+                    double[] q = interiorPoint(cs.get(best));
+                    pts.add(new double[] {(q[0] - g.leafLeft()) / g.leafW(), (q[1] - g.leafBottom()) / g.leafFullH()});
+                }
+            }
+            spec.setFlatCells(pts);
+        }
         if (before.isEmpty()) return;
         DoorGeometry g = DoorGeometry.of(spec);
         List<List<double[]>> cs = lt.duru.braizytojas.views.LeafFrame.cells(spec, g);
@@ -1931,6 +2072,100 @@ final class DoorDesigner extends JFrame {
             multi.clear();
         }
         spec.setDesign(elements);
+    }
+
+    /** Lauko be nuožulnumo taškai, kurie ankstesnės lentų padėties laukuose (žr. {@link #filledCells()}). */
+    private List<List<double[]>> flatBefore;
+
+    /** Laukų be nuožulnumo taškai staktos koordinatėmis. */
+    private static List<double[]> flatWorld(DoorSpec s, DoorGeometry g) {
+        List<double[]> out = new ArrayList<>();
+        for (double[] f : s.flatCells()) out.add(new double[] {g.leafLeft() + f[0] * g.leafW(), g.leafBottom() + f[1] * g.leafFullH()});
+        return out;
+    }
+
+    /** Taškas lauko viduje (ribų vidurys, o jei jis už lauko – artimiausias vidinis tinklelio taškas). */
+    private static double[] interiorPoint(List<double[]> c) {
+        Path2D.Double p = cellPath(c);
+        double[] b = cellBounds(c);
+        double cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+        if (p.contains(cx, cy)) return new double[] {cx, cy};
+        double[] best = null;
+        double bd = Double.MAX_VALUE;
+        for (int i = 1; i < 20; i++) {
+            for (int j = 1; j < 20; j++) {
+                double x = b[0] + (b[2] - b[0]) * i / 20, y = b[1] + (b[3] - b[1]) * j / 20;
+                if (!p.contains(x, y)) continue;
+                double d = Math.hypot(x - cx, y - cy);
+                if (d < bd) {
+                    bd = d;
+                    best = new double[] {x, y};
+                }
+            }
+        }
+        return best != null ? best : new double[] {c.get(0)[0], c.get(0)[1]};
+    }
+
+    /** Nuožulnumas aplink lauką {@code cell}: įjungiamas arba išjungiamas visoms to lauko sienoms. */
+    private void setCellBevel(List<double[]> cell, boolean bevel) {
+        setCellsBevel(List.of(cell), bevel, null);
+    }
+
+    /**
+     * Nuožulnumas aplink laukus: išjungiant – laukai pažymimi „be nuožulnumo“ (visos jų sienos lygios); įjungiant –
+     * žymės nuimamos, o {@code boardsOn} grąžina nuožulnumą ir pačioms lentoms. Vienas atšaukimo žingsnis.
+     */
+    private void setCellsBevel(List<List<double[]>> cells, boolean bevel, Runnable boardsOn) {
+        if (cells.isEmpty()) return;
+        State before = State.of(spec);
+        DoorGeometry g = DoorGeometry.of(spec);
+        List<double[]> keep = new ArrayList<>();
+        for (double[] f : spec.flatCells()) {
+            double[] w = {g.leafLeft() + f[0] * g.leafW(), g.leafBottom() + f[1] * g.leafFullH()};
+            boolean in = false;
+            for (List<double[]> c : cells) in |= lt.duru.braizytojas.views.LeafFrame.flatCell(c, List.of(w));
+            if (!in) keep.add(f);
+        }
+        if (!bevel) {
+            for (List<double[]> c : cells) {
+                double[] q = interiorPoint(c);
+                keep.add(new double[] {(q[0] - g.leafLeft()) / g.leafW(), (q[1] - g.leafBottom()) / g.leafFullH()});
+            }
+        } else if (boardsOn != null) {
+            boardsOn.run();
+        }
+        spec.setFlatCells(keep);
+        pushed(before);
+        String what = cells.size() == 1 ? "lauką" : "laukus (" + cells.size() + ")";
+        hint(bevel ? "Nuožulnumas aplink " + what + " grąžintas." : "Be nuožulnumo aplink " + what + " – visos sienos lygios.");
+    }
+
+    /** Ar laukas be nuožulnumo (pažymėtas). */
+    private boolean cellFlat(List<double[]> cell) {
+        return lt.duru.braizytojas.views.LeafFrame.flatCell(cell, flatWorld(spec, DoorGeometry.of(spec)));
+    }
+
+    /** Laukai, kurių kraštinė eina vidinės lentos {@code k} kraštu. */
+    private List<List<double[]>> cellsAtBoard(int k) {
+        List<List<double[]>> out = new ArrayList<>();
+        DoorGeometry g = DoorGeometry.of(spec);
+        List<double[][]> ie = lt.duru.braizytojas.views.LeafFrame.innerEdges(spec, g);
+        if (k >= ie.size() || ie.get(k) == null) return out;
+        boolean vert = spec.innerBoards().get(k).vertical();
+        double lo = vert ? ie.get(k)[0][0] : ie.get(k)[0][1], hi = vert ? ie.get(k)[1][0] : ie.get(k)[1][1];
+        for (List<double[]> c : lt.duru.braizytojas.views.LeafFrame.cells(spec, g)) {
+            int n = c.size();
+            for (int i = 0; i < n; i++) {
+                double[] a = c.get(i), b = c.get((i + 1) % n);
+                double u = vert ? (a[0] + b[0]) / 2 : (a[1] + b[1]) / 2;
+                boolean along = vert ? Math.abs(a[0] - b[0]) < 0.5 : Math.abs(a[1] - b[1]) < 0.5;
+                if (along && (Math.abs(u - lo) < 0.5 || Math.abs(u - hi) < 0.5)) {
+                    out.add(c);
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     private static double[] cellBounds(List<double[]> c) {
@@ -2512,6 +2747,7 @@ final class DoorDesigner extends JFrame {
     private void selectOne(int i) {
         selected = i;
         multi.clear();
+        selBoards.clear();
         selVertex = selSeg = -1;
         addGroup(i);
         selectionHint();
@@ -2530,7 +2766,9 @@ final class DoorDesigner extends JFrame {
             multi.removeAll(drop);
             if (drop.contains(selected)) selected = multi.isEmpty() ? -1 : multi.pollFirst();
         } else if (selected < 0) {
-            selectOne(i);
+            selected = i; // lentos lieka pasirinktos
+            multi.clear();
+            addGroup(i);
         } else {
             multi.add(i);
             addGroup(i);
@@ -2538,17 +2776,121 @@ final class DoorDesigner extends JFrame {
         selectionHint();
     }
 
+    /** Pasirinktos vidinės lentos (galiojantys indeksai didėjimo tvarka); ne laisvame dizaine – nėra. */
+    private List<Integer> boardSelection() {
+        if (spec == null || !spec.freeDesign()) {
+            selBoards.clear();
+            return List.of();
+        }
+        int n = spec.innerBoards().size();
+        selBoards.removeIf(k -> k >= n);
+        return new ArrayList<>(selBoards);
+    }
+
+    /** Shift ar Ctrl + spustelėjimas ant vidinės lentos: pridedama arba išimama. */
+    private void toggleBoard(int k) {
+        if (!spec.freeDesign()) return;
+        if (!selBoards.remove(k)) selBoards.add(k);
+        selVertex = selSeg = -1;
+        selectionHint();
+    }
+
+    /** Skydelio lentų plotis ar nuožulnumas – visoms pasirinktoms lentoms (keičiama tik tai, kas pakeista). */
+    private void applyBoards() {
+        if (updating) return;
+        List<Integer> bs = boardSelection();
+        if (bs.isEmpty()) return;
+        double w = d(bW);
+        boolean bev = bBevel.isSelected();
+        boolean wCh = Math.abs(w - bWShown) > 1e-6, bevCh = bev != bBevelShown;
+        if (!wCh && !bevCh) return;
+        if (bevCh) {
+            // Nuožulnumas – visiems laukams prie pasirinktų lentų (visos tų laukų sienos)
+            List<List<double[]>> cells = new ArrayList<>();
+            for (int k : bs) for (List<double[]> c : cellsAtBoard(k)) {
+                if (cells.stream().noneMatch(x -> java.util.Arrays.equals(cellBounds(x), cellBounds(c)))) cells.add(c);
+            }
+            setCellsBevel(cells, bev, () -> {
+                List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(spec.innerBoards());
+                for (int k : bs) n.set(k, n.get(k).withBevel(true));
+                spec.setInnerBoards(n);
+            });
+            return;
+        }
+        setBoardsWidth(bs, w);
+    }
+
+    /** Lentų {@code bs} plotis – visoms vienodas (centrai lieka vietoje), vienas atšaukimo žingsnis. */
+    private void setBoardsWidth(List<Integer> bs, double w) {
+        State before = State.of(spec);
+        Map<Integer, List<double[]>> fc = filledCells();
+        List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(spec.innerBoards());
+        for (int k : bs) n.set(k, n.get(k).withWidth(w));
+        spec.setInnerBoards(n);
+        refitCells(fc);
+        pushed(before);
+        hint("Lentų plotis " + Fmt.mm(w) + " mm" + (bs.size() > 1 ? " – pakeista lentų: " + bs.size() : ""));
+    }
+
+    /** Lentos plotis įvedus skaičių: jei lenta pasirinkta kartu su kitomis – visoms pasirinktoms. */
+    private void setInnerWidth(int k, double w) {
+        List<Integer> bs = boardSelection();
+        if (spec.freeDesign() && bs.contains(k) && bs.size() > 1) setBoardsWidth(bs, w);
+        else setInner(k, LeafFrameInner(k).withWidth(w));
+    }
+
+    private lt.duru.braizytojas.model.InnerBoard LeafFrameInner(int k) {
+        return lt.duru.braizytojas.views.LeafFrame.innerBoards(spec, DoorGeometry.of(spec)).get(k);
+    }
+
+    /**
+     * Pasirinkti elementai ir lentos pastumiami per {@code dx}, {@code dy} (vienas atšaukimo žingsnis); lentas
+     * užpildantys stiklai ir filingai seka lentas.
+     */
+    private void moveSelection(double dx, double dy) {
+        List<Integer> bs = boardSelection();
+        if (bs.isEmpty()) return;
+        State before = State.of(spec);
+        Map<Integer, List<double[]>> fc = filledCells();
+        for (int k : selection()) {
+            if (!elements.get(k).locked()) elements.set(k, elements.get(k).moved(dx, dy));
+        }
+        spec.setDesign(elements);
+        List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(spec.innerBoards());
+        for (int k : bs) n.set(k, n.get(k).withPos(n.get(k).pos() + (n.get(k).vertical() ? dx : dy)));
+        spec.setInnerBoards(n);
+        refitCells(fc);
+        pushed(before);
+    }
+
     private void selectionHint() {
-        int n = selection().size();
-        if (n > 1) hint("Pasirinkta elementų: " + n + "  ·  tempkite kartu, rodyklės – stumti, Ctrl+G – grupuoti, Delete – šalinti");
+        int n = selection().size(), nb = boardSelection().size();
+        if (nb > 0) {
+            hint((n > 0 ? "Pasirinkta elementų: " + n + ", lentų: " + nb : "Pasirinkta lentų: " + nb)
+                    + "  ·  tempkite kartu, rodyklės – stumti, Delete – šalinti; plotis ir nuožulnumas – dešinėje");
+            return;
+        }
+        if (n > 1) hint("Pasirinkta elementų: " + n + "  ·  tempkite kartu, kampai – dydis, rodyklės – stumti, Ctrl+G – grupuoti, Delete – šalinti");
     }
 
     private void selectAll() {
-        if (elements.isEmpty()) return;
+        if (elements.isEmpty() && (!spec.freeDesign() || spec.innerBoards().isEmpty())) return;
+        if (elements.isEmpty()) {
+            setTool(Tool.SELECT);
+            selected = -1;
+            multi.clear();
+            for (int k = 0; k < spec.innerBoards().size(); k++) selBoards.add(k);
+            selectionHint();
+            loadProps();
+            showCard();
+            canvas.repaint();
+            return;
+        }
         setTool(Tool.SELECT);
         selected = 0;
         multi.clear();
         for (int i = 1; i < elements.size(); i++) multi.add(i);
+        if (spec.freeDesign()) for (int k = 0; k < spec.innerBoards().size(); k++) selBoards.add(k);
         selVertex = selSeg = -1;
         selectionHint();
         loadProps();
@@ -2664,6 +3006,41 @@ final class DoorDesigner extends JFrame {
     }
 
     /**
+     * Elementas, perkeltas ir ištemptas kartu su ribomis {@code a} → {@code b} (minX, minY, maxX, maxY): centras ir
+     * matmenys keičiami tuo pačiu santykiu. Apskritimas lieka apskritimu, pasuktas 90° – plotis ir aukštis sukeičiami.
+     */
+    private static DesignElement scaledInto(DesignElement e, double[] a, double[] b) {
+        double sx = (b[2] - b[0]) / Math.max(1e-9, a[2] - a[0]), sy = (b[3] - b[1]) / Math.max(1e-9, a[3] - a[1]);
+        double cx = e.x() + e.w() / 2, cy = e.y() + e.h() / 2;
+        double ncx = b[0] + (cx - a[0]) * sx, ncy = b[1] + (cy - a[1]) * sy;
+        double ang = Math.abs(e.angle()) % 180;
+        boolean swap = ang > 45 && ang < 135;
+        double kw = swap ? sy : sx, kh = swap ? sx : sy;
+        double nw = e.w() * kw, nh = e.h() * kh;
+        if (e.shape() == Shape.CIRCLE) {
+            double k = Math.sqrt(sx * sy);
+            nw = e.w() * k;
+            nh = e.h() * k;
+        }
+        double nr = e.r() * Math.min(kw, kh), nrise = e.rise() * kh;
+        return e.with(e.kind(), e.shape(), ncx - nw / 2, ncy - nh / 2, nw, nh, nr, nrise, e.tool(), e.depth())
+                .withAttrs(e.attrs());
+    }
+
+    /** Pasirinktų elementų bendros ribos tampa {@code b}: neužrakinti elementai perkeliami ir ištempiami. */
+    private boolean scaleSelection(List<Integer> sel, double[] b) {
+        double[] a = selectionBounds(sel);
+        boolean any = false;
+        for (int k : sel) {
+            DesignElement e = elements.get(k);
+            if (e.locked()) continue;
+            elements.set(k, scaledInto(e, a, b));
+            any = true;
+        }
+        return any;
+    }
+
+    /**
      * Lygiavimas: 0 – kairė, 1 – vidurys horizontaliai, 2 – dešinė, 3 – apačia, 4 – vidurys vertikaliai, 5 – viršus.
      * Keli elementai lygiuojami tarpusavyje, vienas – pagal varčios kraštus.
      */
@@ -2758,6 +3135,29 @@ final class DoorDesigner extends JFrame {
 
     private void deleteSelected() {
         List<Integer> sel = selection();
+        List<Integer> bsel = boardSelection();
+        if (!bsel.isEmpty()) {
+            // Lentos (ir pasirinkti elementai) šalinami vienu žingsniu; lentas užpildžiusieji seka likusias
+            State before = State.of(spec);
+            int kept = 0;
+            for (int k = sel.size() - 1; k >= 0; k--) {
+                if (elements.get(sel.get(k)).locked()) kept++;
+                else elements.remove((int) sel.get(k));
+            }
+            spec.setDesign(elements);
+            Map<Integer, List<double[]>> fc = filledCells();
+            List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(spec.innerBoards());
+            for (int k = bsel.size() - 1; k >= 0; k--) n.remove((int) bsel.get(k));
+            spec.setInnerBoards(n);
+            selected = selVertex = selSeg = -1;
+            multi.clear();
+            selBoards.clear();
+            refitCells(fc);
+            pushed(before);
+            hint("Pašalinta lentų: " + bsel.size() + (sel.size() > kept ? ", elementų: " + (sel.size() - kept) : "")
+                    + (kept > 0 ? " (užrakinti elementai liko)" : "") + ". Ctrl+Z – grąžinti.");
+            return;
+        }
         if (sel.isEmpty()) return;
         int removed = 0;
         for (int k = sel.size() - 1; k >= 0; k--) {
@@ -2825,6 +3225,18 @@ final class DoorDesigner extends JFrame {
                     + Math.round(g.leafMassKg()) + " kg<br>"
                     + "Kontūro taškų: " + o.size() + (symmetric(o) ? ", simetriškas" : "") + "</html>");
 
+            List<Integer> bsel = boardSelection();
+            if (!bsel.isEmpty()) {
+                List<lt.duru.braizytojas.model.InnerBoard> ib = spec.innerBoards();
+                bWShown = ib.get(bsel.get(0)).width();
+                bBevelShown = bsel.stream().allMatch(k -> ib.get(k).bevel() && cellsAtBoard(k).stream().noneMatch(this::cellFlat));
+                boolean same = bsel.stream().allMatch(k -> Math.abs(ib.get(k).width() - bWShown) < 1e-6);
+                bW.setValue(bWShown);
+                bBevel.setSelected(bBevelShown);
+                long nv = bsel.stream().filter(k -> ib.get(k).vertical()).count();
+                bInfo.setText("<html>Pasirinkta lentų: " + bsel.size() + " (vertikalių " + nv + ", horizontalių "
+                        + (bsel.size() - nv) + ")" + (same ? "" : "<br>Pločiai skirtingi – įvestas plotis bus visoms") + "</html>");
+            }
             boolean he = selected >= 0 && selected < elements.size();
             for (java.awt.Component c : elemBox.getComponents()) c.setEnabled(he);
             if (he) {
@@ -2857,7 +3269,19 @@ final class DoorDesigner extends JFrame {
                 pH.setEnabled(e.shape() != Shape.CIRCLE);
                 int ns = selection().size();
                 int grp = e.attrs().group();
-                selInfo.setText(ns > 1 ? "Pasirinkta elementų: " + ns + " (skydelyje – " + (selected + 1) + ")"
+                if (ns > 1) {
+                    // Keli elementai: X, Y, plotis, aukštis – bendros ribos
+                    double[] u = selectionBounds(selection());
+                    pX.setValue(Math.round(u[0] * 10) / 10.0);
+                    pY.setValue(Math.round(u[1] * 10) / 10.0);
+                    pW.setValue(Math.round((u[2] - u[0]) * 10) / 10.0);
+                    pH.setValue(Math.round((u[3] - u[1]) * 10) / 10.0);
+                    pH.setEnabled(true);
+                    pR.setEnabled(true);
+                    pRise.setEnabled(true);
+                }
+                selInfo.setText(ns > 1 ? "<html>Pasirinkta elementų: " + ns + ". X, Y, plotis ir aukštis – visų kartu; "
+                        + "kitos pakeistos savybės – visiems.</html>"
                         : grp != 0 ? "Elementas " + (selected + 1) + " – grupėje " + grp : "Elementas " + (selected + 1));
                 pTool.setEnabled(e.kind() == Kind.GROOVE || e.kind() == Kind.PROFILE);
                 pTool.setToolTipText(e.kind() == Kind.PROFILE ? "Profilio juostos plotis, mm" : "Frezos plotis, mm");
@@ -2893,6 +3317,10 @@ final class DoorDesigner extends JFrame {
 
     private void applyElement() {
         if (updating || selected < 0) return;
+        if (selection().size() > 1) {
+            applyMulti();
+            return;
+        }
         Kind k = (Kind) pKind.getSelectedItem();
         Shape sh = elements.get(selected).shape() == Shape.PATH ? Shape.PATH : (Shape) pShape.getSelectedItem();
         if (sh == Shape.LINE && k != Kind.GROOVE && k != Kind.PROFILE) sh = Shape.RECT; // linija – grioveliui ir profiliui
@@ -2907,6 +3335,65 @@ final class DoorDesigner extends JFrame {
                 Math.min(e.width() / 2, e.height() / 3), e.tool(), e.depth());
         elements.set(selected, e);
         commitDesign();
+    }
+
+    /**
+     * Keli pasirinkti elementai: X, Y, plotis ir aukštis – visų bendros ribos (perkeliama ir ištempiama kartu); kitos
+     * pakeistos savybės (rūšis, forma, frezos plotis, gylis, medžiaga, spalva, storis…) pritaikomos visiems pasirinktiems.
+     * Pavadinimas keičiamas tik skydelyje rodomam elementui.
+     */
+    private void applyMulti() {
+        List<Integer> sel = selection();
+        double[] u = selectionBounds(sel);
+        double nx = d(pX), ny = d(pY), nw = Math.max(1, d(pW)), nh = Math.max(1, d(pH));
+        if (Math.abs(nx - u[0]) > 0.05 || Math.abs(ny - u[1]) > 0.05 || Math.abs(nw - (u[2] - u[0])) > 0.05
+                || Math.abs(nh - (u[3] - u[1])) > 0.05) {
+            if (scaleSelection(sel, new double[] {nx, ny, nx + nw, ny + nh})) commitDesign();
+            else hint("Pasirinkti elementai užrakinti.");
+            return;
+        }
+        DesignElement p = elements.get(selected);
+        DesignElement.Attrs pa = p.attrs();
+        Kind k = (Kind) pKind.getSelectedItem();
+        Shape sh = (Shape) pShape.getSelectedItem();
+        boolean kindCh = k != p.kind(), shapeCh = p.shape() != Shape.PATH && sh != p.shape();
+        boolean rCh = d(pR) != p.r(), riseCh = d(pRise) != p.rise(), toolCh = d(pTool) != p.tool(), depthCh = d(pDepth) != p.depth();
+        boolean angCh = d(pAngle) != pa.angle(), thCh = d(pThick) != pa.thickness(), strokeCh = d(pStroke) != pa.stroke();
+        boolean matCh = !pMat.getText().replace('\n', ' ').equals(pa.material()), colCh = pColorValue != pa.color();
+        boolean lockCh = pLocked.isSelected() != pa.locked(), bwCh = d(pBeadW) != pa.beadW(), bhCh = d(pBeadH) != pa.beadH();
+        boolean nameCh = !pName.getText().replace('\n', ' ').equals(pa.name());
+        if (!(kindCh || shapeCh || rCh || riseCh || toolCh || depthCh || angCh || thCh || strokeCh || matCh || colCh || lockCh
+                || bwCh || bhCh || nameCh)) return;
+        int changed = 0;
+        for (int i : sel) {
+            DesignElement o = elements.get(i);
+            DesignElement.Attrs oa = o.attrs();
+            Shape s2 = shapeCh && o.shape() != Shape.PATH ? sh : o.shape();
+            Kind k2 = kindCh ? k : o.kind();
+            // Linija – tik grioveliui ir profiliui; ornamentas – griovelis
+            if (s2 == Shape.LINE && k2 != Kind.GROOVE && k2 != Kind.PROFILE) {
+                if (shapeCh && !kindCh) s2 = o.shape();
+                else k2 = o.kind();
+            }
+            if (s2 == Shape.PATH) k2 = o.kind();
+            double bw = k2 == Kind.GLASS ? (bwCh ? d(pBeadW) : oa.beadW()) : 0;
+            double bh = k2 == Kind.GLASS && bw > 0 ? (bhCh ? d(pBeadH) : oa.beadH() > 0 ? oa.beadH() : 15) : 0;
+            DesignElement.Attrs na = new DesignElement.Attrs(i == selected && nameCh ? pName.getText().replace('\n', ' ') : oa.name(),
+                    angCh ? d(pAngle) : oa.angle(), thCh ? d(pThick) : oa.thickness(),
+                    matCh ? pMat.getText().replace('\n', ' ') : oa.material(), colCh ? pColorValue : oa.color(),
+                    strokeCh ? d(pStroke) : oa.stroke(), lockCh ? pLocked.isSelected() : oa.locked(), oa.group(), bw, bh);
+            DesignElement n = o.with(k2, s2, o.x(), o.y(), o.w(), o.h(), rCh ? d(pR) : o.r(), riseCh ? d(pRise) : o.rise(),
+                    toolCh ? d(pTool) : o.tool(), depthCh ? d(pDepth) : o.depth()).withAttrs(na);
+            if (n.shape() == Shape.ARCH && n.rise() == 0) n = n.with(n.kind(), n.shape(), n.x(), n.y(), n.w(), n.h(), n.r(),
+                    Math.min(n.width() / 2, n.height() / 3), n.tool(), n.depth());
+            if (!n.equals(o)) {
+                elements.set(i, n);
+                changed++;
+            }
+        }
+        if (changed == 0) return;
+        commitDesign();
+        if (!nameCh || changed > 1) hint("Pakeista elementų: " + changed);
     }
 
     private static double d(JSpinner s) {
@@ -3025,7 +3512,8 @@ final class DoorDesigner extends JFrame {
                         repaint();
                         return;
                     }
-                    if (dragHinge >= 0) hingeDrag(e);
+                    if (doorHandle >= 0) doorDrag(e);
+                    else if (dragHinge >= 0) hingeDrag(e);
                     else if (dragBoard >= 0) boardDrag(e);
                     else if (dragStart != null) contourDrag(e);
                     else designDrag(e);
@@ -3054,7 +3542,8 @@ final class DoorDesigner extends JFrame {
                         onChange.run();
                         return;
                     }
-                    if (dragHinge >= 0) hingeRelease();
+                    if (doorHandle >= 0) doorRelease();
+                    else if (dragHinge >= 0) hingeRelease();
                     else if (dragBoard >= 0) boardRelease();
                     else if (dragStart != null || draft != null) contourRelease();
                     else designRelease();
@@ -3131,6 +3620,8 @@ final class DoorDesigner extends JFrame {
             Outline o = contour();
             int v = vertexAt(o, x, y);
             if (v >= 0) return new Hit(HitKind.VERTEX, v);
+            int dhi = doorHandleAt(x, y);
+            if (dhi >= 0) return new Hit(HitKind.HANDLE, 100 + dhi);
             if (selected >= 0 && selected < elements.size()) {
                 int hd = handleAt(x, y);
                 if (hd >= 0) return new Hit(HitKind.HANDLE, hd);
@@ -3272,6 +3763,27 @@ final class DoorDesigner extends JFrame {
         private List<lt.duru.braizytojas.model.InnerBoard> boardStart = List.of();
 
         private void boardPress(int idx, MouseEvent e) {
+            int bk = idx >= 10 ? (idx - 10) / 3 : -1;
+            if (bk >= 0 && spec.freeDesign() && (e.isShiftDown() || e.isControlDown())) {
+                toggleBoard(bk);
+                return;
+            }
+            if (bk >= 0 && (idx - 10) % 3 == 2 && boardSelection().contains(bk)
+                    && boardSelection().size() + selection().size() > 1) {
+                // Pasirinkta lenta tempiama kartu su kitais pasirinktais
+                startGroupMove(e, bk);
+                return;
+            }
+            if (bk >= 0 && spec.freeDesign() && boardSelection().contains(bk) && (idx - 10) % 3 != 2) {
+                // Pasirinktos lentos kraštas: plotis keičiamas visoms pasirinktoms, pasirinkimas lieka
+                selected = -1;
+                multi.clear();
+            } else if (bk >= 0 && spec.freeDesign()) {
+                selBoards.clear();
+                selBoards.add(bk);
+            } else {
+                selBoards.clear();
+            }
             dragBoard = idx;
             draftBoards.clear();
             draftInner = null;
@@ -3344,10 +3856,20 @@ final class DoorDesigner extends JFrame {
                 w = Math.max(lt.duru.braizytojas.model.InnerBoard.MIN_W, Math.min(lt.duru.braizytojas.model.InnerBoard.MAX_W, Math.abs(snapMm(c) - fixed)));
                 pos = j == 0 ? fixed - w / 2 : fixed + w / 2;
             }
-            lt.duru.braizytojas.model.InnerBoard nb = new lt.duru.braizytojas.model.InnerBoard(b.vertical(), pos, w);
+            lt.duru.braizytojas.model.InnerBoard nb = b.withPos(pos).withWidth(w);
             if (spec.freeDesign()) {
                 List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(boardStart);
                 n.set(k, nb);
+                List<Integer> bsel = boardSelection();
+                if (j != 2 && bsel.contains(k)) {
+                    // Kitoms pasirinktoms lentoms – tas pats plotis, ta pati pusė lieka vietoje
+                    for (int m : bsel) {
+                        if (m == k || m >= n.size()) continue;
+                        lt.duru.braizytojas.model.InnerBoard o = boardStart.get(m);
+                        double fx = j == 0 ? o.pos() + o.width() / 2 : o.pos() - o.width() / 2;
+                        n.set(m, o.withWidth(w).withPos(j == 0 ? fx - w / 2 : fx + w / 2));
+                    }
+                }
                 draftInner = n;
             } else {
                 draftBoards.put(Param.MID_RAIL, Param.MID_RAIL.clamp(nb.width()));
@@ -3411,7 +3933,7 @@ final class DoorDesigner extends JFrame {
                 if (bgCalib > 0) repaint(); // kryželis seka pelę
                 return;
             }
-            boolean onLabel = labelAt(x, y) != null;
+            boolean onLabel = labelAt(x, y) != null && doorHandleAt(x, y) < 0;
             if (onLabel != overLabel) {
                 overLabel = onLabel;
                 repaint();
@@ -3493,7 +4015,7 @@ final class DoorDesigner extends JFrame {
                 cy0 = cy1 = snapLeafY(p.y);
                 return;
             }
-            ValueLabel vl = labelAt(e.getX(), e.getY());
+            ValueLabel vl = doorHandleAt(e.getX(), e.getY()) >= 0 ? null : labelAt(e.getX(), e.getY());
             Hit h = hitAt(e.getX(), e.getY());
             // Pasirinkto elemento atstumo užrašas ant lentos: tempiant – tempiama lenta, spustelėjus – įvedamas atstumas
             pendingLabel = vl != null && h.kind() == HitKind.BOARD && vl.title().startsWith("Atstumas") ? vl : null;
@@ -3536,11 +4058,26 @@ final class DoorDesigner extends JFrame {
                     return;
                 }
                 case VERTEX -> {
+                    int vi = h.index();
+                    if (e.isShiftDown() || e.isControlDown()) {
+                        toggleVertex(vi);
+                        break;
+                    }
                     selected = -1;
                     multi.clear();
-                    selVertex = h.index();
+                    selBoards.clear();
                     selSeg = -1;
-                    dragVertex = h.index();
+                    List<Integer> vs = vertexSelection();
+                    if (vs.contains(vi) && vs.size() > 1) {
+                        // Keli taškai tempiami kartu
+                        dragVerts = vs;
+                        pressX = openX(e.getX());
+                        pressY = worldY(e.getY());
+                    } else {
+                        selVertex = vi;
+                        selVerts.clear();
+                        dragVertex = vi;
+                    }
                     startContourDrag(o);
                 }
                 case MID -> {
@@ -3563,7 +4100,12 @@ final class DoorDesigner extends JFrame {
                     }
                 }
                 case HANDLE, ELEMENT -> {
+                    if (h.kind() == HitKind.HANDLE && h.index() >= 100) {
+                        startDoorResize(h.index() - 100, e);
+                        return;
+                    }
                     selVertex = selSeg = -1;
+                    selVerts.clear();
                     if (h.kind() == HitKind.ELEMENT) {
                         int i = h.index();
                         if (e.isShiftDown() || e.isControlDown()) {
@@ -3582,7 +4124,16 @@ final class DoorDesigner extends JFrame {
                     }
                     handle = h.kind() == HitKind.HANDLE ? h.index() : -1;
                     originals.clear();
-                    if (handle < 0 && selection().size() > 1) {
+                    groupFrom = null;
+                    if (handle >= 0 && selection().size() > 1) {
+                        // Kelių elementų dydis – už bendrų ribų rankenėlės
+                        pressWorld = toLeaf(e.getX(), e.getY());
+                        original = elements.get(selected);
+                        groupFrom = selectionBounds(selection());
+                        for (int k : selection()) originals.put(k, elements.get(k));
+                    } else if (handle < 0 && !boardSelection().isEmpty()) {
+                        startGroupMove(e, -1);
+                    } else if (handle < 0 && selection().size() > 1) {
                         pressWorld = toLeaf(e.getX(), e.getY());
                         original = elements.get(selected);
                         for (int k : selection()) originals.put(k, elements.get(k));
@@ -3602,7 +4153,7 @@ final class DoorDesigner extends JFrame {
                     if (!(e.isShiftDown() || e.isControlDown())) {
                         selected = selVertex = selSeg = -1;
                         multi.clear();
-                        multi.clear();
+                        selBoards.clear();
                     }
                     // Rėmelis pele – pasirinkti kelis elementus
                     bandFrom = bandTo = toLeaf(e.getX(), e.getY());
@@ -3686,6 +4237,8 @@ final class DoorDesigner extends JFrame {
         private boolean bandAdd;
         /** Kartu tempiamų elementų pradinės padėtys. */
         private final Map<Integer, DesignElement> originals = new java.util.HashMap<>();
+        /** Kelių elementų dydžio keitimas: ribos tempimo pradžioje (minX, minY, maxX, maxY) arba null. */
+        private double[] groupFrom;
 
         /** Baigia rėmelį: pasirenkami elementai, visiškai patekę į jį. */
         private void finishBand() {
@@ -3699,23 +4252,157 @@ final class DoorDesigner extends JFrame {
             if (!bandAdd) {
                 selected = -1;
                 multi.clear();
-                multi.clear();
+                selBoards.clear();
+                selVertex = -1;
+                selVerts.clear();
+            }
+            // Kontūro taškai rėmelyje
+            Point2D.Double sa = leafScreen(x0, y1), sb = leafScreen(x1, y0);
+            Outline co = contour();
+            for (int i = 0; i < co.size(); i++) {
+                Point2D.Double q = openScreen(co.vertex(i).x(), co.vertex(i).y());
+                if (q.x < sa.x - 0.5 || q.x > sb.x + 0.5 || q.y < sa.y - 0.5 || q.y > sb.y + 0.5) continue;
+                if (selVertex < 0) selVertex = i;
+                else if (i != selVertex) selVerts.add(i);
             }
             for (int k = 0; k < elements.size(); k++) {
                 double[] f = elements.get(k).footprint();
                 if (f[0] >= x0 && f[2] <= x1 && f[1] >= y0 && f[3] <= y1 && !selection().contains(k)) {
-                    if (selected < 0) selectOne(k);
-                    else {
+                    if (selected < 0) {
+                        selected = k; // pasirinktos lentos lieka
+                        multi.clear();
+                        addGroup(k);
+                    } else {
                         multi.add(k);
                         addGroup(k);
                     }
                 }
             }
-            selVertex = selSeg = -1;
+            // Vidinės lentos, visiškai patekusios į rėmelį
+            if (spec.freeDesign()) {
+                List<double[][]> ie = lt.duru.braizytojas.views.LeafFrame.innerEdges(view(), geo);
+                for (int k = 0; k < ie.size(); k++) {
+                    double[][] l = ie.get(k);
+                    if (l == null) continue;
+                    double bx0 = Math.min(Math.min(l[0][0], l[0][2]), Math.min(l[1][0], l[1][2])) - geo.leafLeft();
+                    double bx1 = Math.max(Math.max(l[0][0], l[0][2]), Math.max(l[1][0], l[1][2])) - geo.leafLeft();
+                    double by0 = Math.min(Math.min(l[0][1], l[0][3]), Math.min(l[1][1], l[1][3])) - geo.leafBottom();
+                    double by1 = Math.max(Math.max(l[0][1], l[0][3]), Math.max(l[1][1], l[1][3])) - geo.leafBottom();
+                    if (bx0 >= x0 - 0.5 && bx1 <= x1 + 0.5 && by0 >= y0 - 0.5 && by1 <= y1 + 0.5) selBoards.add(k);
+                }
+            }
+            selSeg = -1;
             selectionHint();
+            if (selected < 0 && boardSelection().isEmpty()) vertexHint();
+            else if (wholeDoor()) hint("Pasirinktos visos durys: oranžinės rankenėlės keičia durų dydį, elementai ir lentos prisitaiko");
             loadProps();
             showCard();
             repaint();
+        }
+
+        /** Tempiami keli kontūro taškai arba {@code null}. */
+        private List<Integer> dragVerts;
+        /** Visų durų dydžio keitimas: rankenėlė (0–7) arba -1, pradžios kontūras, dizainas ir būsena. */
+        private int doorHandle = -1;
+        private Outline doorStart;
+        private lt.duru.braizytojas.model.DesignTemplate doorTpl;
+        private State doorState;
+        private List<DesignElement> doorElements;
+
+        /** Visų durų rankenėlės ekrane – aplink angą (kaip elemento: 0–3 kampai, 4–7 kraštinių viduriai). */
+        private Point2D.Double[] doorHandles() {
+            double[] b = contour().bounds();
+            Point2D.Double a = openScreen(b[0], b[1]), c = openScreen(b[2], b[3]);
+            double off = 14, x0 = a.x - off, x1 = c.x + off, y0 = a.y + off, y1 = c.y - off, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+            return new Point2D.Double[] {new Point2D.Double(x0, y0), new Point2D.Double(x1, y0), new Point2D.Double(x1, y1),
+                new Point2D.Double(x0, y1), new Point2D.Double(mx, y0), new Point2D.Double(x1, my), new Point2D.Double(mx, y1),
+                new Point2D.Double(x0, my)};
+        }
+
+        /** Visų durų rankenėlė po žymekliu arba -1 (pirmesnė už matmenų užrašus). */
+        private int doorHandleAt(int x, int y) {
+            if (!wholeDoor() || tool != Tool.SELECT) return -1;
+            Point2D.Double[] dh = doorHandles();
+            for (int i = 0; i < dh.length; i++) {
+                if (Math.abs(dh[i].x - x) <= HANDLE + 2 && Math.abs(dh[i].y - y) <= HANDLE + 2) return i;
+            }
+            return -1;
+        }
+
+        private void startDoorResize(int h, MouseEvent e) {
+            doorHandle = h;
+            doorStart = contour();
+            doorState = State.of(spec);
+            doorTpl = lt.duru.braizytojas.views.DesignAdapter.capture("", spec);
+            doorElements = new ArrayList<>(elements);
+            pressX = openX(e.getX());
+            pressY = worldY(e.getY());
+            draftInner = null;
+        }
+
+        /** Naujas kontūras pagal rankenėlės poslinkį (apačia ties grindimis lieka). */
+        private Outline doorOutline(double px, double py) {
+            double[] b = doorStart.bounds();
+            double w0 = b[2] - b[0], h0 = b[3] - b[1];
+            int hd = doorHandle;
+            boolean left = hd == 0 || hd == 3 || hd == 7, right = hd == 1 || hd == 2 || hd == 5, top = hd == 2 || hd == 3 || hd == 6;
+            double dx = snapMm(px - pressX), dy = snapMm(py - pressY);
+            double w = Param.OPENING_W.clamp(w0 + (right ? dx : left ? -dx : 0));
+            double h = Param.OPENING_H.clamp(h0 + (top ? dy : 0));
+            return doorStart.scaled(w / w0, h / h0);
+        }
+
+        /** Projekto kopija su nauju dydžiu: parametrinėms durims – angos plotis, aukštis ir arkos pakilimas. */
+        private void resizeSpec(DoorSpec c, Outline o) {
+            double[] b0 = doorStart.bounds();
+            double sy = o.height() / (b0[3] - b0[1]);
+            if (c.contour() == null) {
+                c.set(Param.OPENING_W, Math.round(o.width()));
+                c.set(Param.OPENING_H, Math.round(o.height()));
+                if (c.get(Param.ARCH_RISE) > 0) c.set(Param.ARCH_RISE, Math.round(c.get(Param.ARCH_RISE) * sy));
+            } else {
+                c.setContour(o);
+            }
+        }
+
+        private void doorDrag(MouseEvent e) {
+            Outline o = doorOutline(openX(e.getX()), worldY(e.getY()));
+            boolean left = doorHandle == 0 || doorHandle == 3 || doorHandle == 7;
+            // Tempiant kairę – dešinysis kraštas ekrane lieka vietoje
+            viewShift = left ? doorStart.width() - o.width() : 0;
+            DoorSpec c = spec.copy();
+            resizeSpec(c, o);
+            lt.duru.braizytojas.views.DesignAdapter.apply(doorTpl, c);
+            draft = o;
+            elements.clear();
+            elements.addAll(c.design());
+            draftInner = c.innerBoards();
+            hint("Durys: anga " + Fmt.mm(o.width()) + " × " + Fmt.mm(o.height()) + " mm  ·  elementai ir lentos prisitaiko");
+            repaint();
+        }
+
+        private void doorRelease() {
+            Outline o = draft;
+            doorHandle = -1;
+            ox += viewShift * zoom;
+            viewShift = 0;
+            draft = null;
+            draftInner = null;
+            elements.clear();
+            elements.addAll(doorElements);
+            if (o == null || o.equals(doorStart)) {
+                refresh();
+                return;
+            }
+            boolean param = spec.contour() == null;
+            resizeSpec(spec, o);
+            if (!param) applyContour(o);
+            lt.duru.braizytojas.views.DesignAdapter.apply(doorTpl, spec);
+            elements.clear();
+            elements.addAll(spec.design());
+            if (selected >= elements.size()) selected = -1;
+            pushed(doorState);
+            hint("Durų dydis pakeistas: anga " + Fmt.mm(o.width()) + " × " + Fmt.mm(o.height()) + " mm (Ctrl+Z – grąžinti).");
         }
 
         private void startContourDrag(Outline o) {
@@ -3805,7 +4492,7 @@ final class DoorDesigner extends JFrame {
                         item(m, "Išimti šią lentą", Icons.Kind.DELETE, () -> removeInner(k));
                         m.addSeparator();
                     }
-                    m.add(bevelItem(h.index()));
+                    m.add(bevelItem(h.index(), x, y));
                     m.add(arrangeMenu(h.index() >= 10 ? (h.index() - 10) / 3 : -1));
                     item(m, "Nuožulnumo plotis… (" + Fmt.mm(spec.get(Param.BOARD_BEVEL)) + " mm)", null, DoorDesigner.this::askBevel);
                     item(m, "Vidurinį skersinį – rankenos aukštyje", null, () -> setBoard(Param.MID_RAIL_Y, 0))
@@ -3869,6 +4556,21 @@ final class DoorDesigner extends JFrame {
                             .setEnabled(!elements.isEmpty());
                 }
             }
+            if (h.kind() == HitKind.ELEMENT || h.kind() == HitKind.HANDLE || h.kind() == HitKind.NONE) {
+                // Lauko nuožulnumas – visoms lauko sienoms kartu
+                double wx = (x - ox) / zoom, wy = worldY(y);
+                List<List<double[]>> cs = lt.duru.braizytojas.views.LeafFrame.cells(spec, geo);
+                int ci = cellAt(wx, wy);
+                if (ci >= 0 && ci < cs.size() && spec.get(Param.BOARD_BEVEL) > 0) {
+                    List<double[]> cell = cs.get(ci);
+                    boolean flat = lt.duru.braizytojas.views.LeafFrame.flatCell(cell, flatWorld(spec, geo));
+                    javax.swing.JCheckBoxMenuItem ci2 = new javax.swing.JCheckBoxMenuItem("Nuožulnumas aplink šį lauką", !flat);
+                    ci2.setToolTipText("Išjungus – visos šio lauko sienos be nuožulnumo; kiti laukai nekeičiami");
+                    ci2.addActionListener(ev -> setCellBevel(cell, ci2.isSelected()));
+                    m.addSeparator();
+                    m.add(ci2);
+                }
+            }
             m.addSeparator();
             javax.swing.JMenu parts = new javax.swing.JMenu("Durų dalys");
             for (Part pt : Part.values()) {
@@ -3886,7 +4588,17 @@ final class DoorDesigner extends JFrame {
         }
 
         /** Varnelė „Su nuožulnumu“ lentai po pele (0–3 – kraštinės lentos, nuo 10 – vidinės). */
-        private javax.swing.JCheckBoxMenuItem bevelItem(int idx) {
+        private javax.swing.JCheckBoxMenuItem bevelItem(int idx, int sx, int sy) {
+            // Laisvame dizaine – nuožulnumas aplink lauką (-us) prie spustelėtos lentos vietos: visos lauko sienos kartu
+            List<List<double[]>> near = spec.freeDesign() ? cellsNear(idx, sx, sy) : List.of();
+            if (!near.isEmpty()) {
+                boolean on = near.stream().noneMatch(DoorDesigner.this::cellFlat) && boardBevelAt(idx);
+                javax.swing.JCheckBoxMenuItem it = new javax.swing.JCheckBoxMenuItem(near.size() == 1
+                        ? "Su nuožulnumu aplink šį lauką" : "Su nuožulnumu aplink abu laukus prie lentos", on);
+                it.setToolTipText("Išjungus – visos lauko sienos be nuožulnumo; kiti laukai nekeičiami");
+                it.addActionListener(e -> setCellsBevel(near, it.isSelected(), () -> boardBevelOn(idx)));
+                return it;
+            }
             javax.swing.JCheckBoxMenuItem it = new javax.swing.JCheckBoxMenuItem("Su nuožulnumu prie užpildo");
             if (idx >= 10) {
                 int k = (idx - 10) / 3;
@@ -3907,6 +4619,59 @@ final class DoorDesigner extends JFrame {
                 });
             }
             return it;
+        }
+
+        /** Ar lenta (0–3 kraštinės, nuo 10 – vidinės) su nuožulnumu. */
+        private boolean boardBevelAt(int idx) {
+            if (idx >= 10) {
+                int k = (idx - 10) / 3;
+                return k < spec.innerBoards().size() && spec.innerBoards().get(k).bevel();
+            }
+            return spec.boardBevel(idx <= 1 ? lt.duru.braizytojas.model.FrameBoard.STILES : idx == 2 ? lt.duru.braizytojas.model.FrameBoard.TOP : lt.duru.braizytojas.model.FrameBoard.BOTTOM);
+        }
+
+        /** Lentai grąžinamas nuožulnumas (be atšaukimo taško – kviečiama iš {@code setCellsBevel}). */
+        private void boardBevelOn(int idx) {
+            if (idx >= 10) {
+                int k = (idx - 10) / 3;
+                if (k >= spec.innerBoards().size()) return;
+                List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(spec.innerBoards());
+                n.set(k, n.get(k).withBevel(true));
+                spec.setInnerBoards(n);
+            } else {
+                spec.setBoardBevel(idx <= 1 ? lt.duru.braizytojas.model.FrameBoard.STILES : idx == 2 ? lt.duru.braizytojas.model.FrameBoard.TOP : lt.duru.braizytojas.model.FrameBoard.BOTTOM, true);
+            }
+        }
+
+        /**
+         * Laukai prie spustelėtos lentos vietos: vidinės lentos krašte – to krašto pusėje, viduryje – abiejose pusėse;
+         * kraštinės lentos krašte – varčios vidaus pusėje.
+         */
+        private List<List<double[]>> cellsNear(int idx, int sx, int sy) {
+            List<List<double[]>> out = new ArrayList<>();
+            double wx = (sx - ox) / zoom, wy = worldY(sy);
+            List<List<double[]>> cs = lt.duru.braizytojas.views.LeafFrame.cells(spec, geo);
+            List<double[]> probes = new ArrayList<>();
+            double d = 6 / zoom + 3;
+            if (idx >= 10) {
+                int k = (idx - 10) / 3, j = (idx - 10) % 3;
+                List<double[][]> ie = lt.duru.braizytojas.views.LeafFrame.innerEdges(spec, geo);
+                if (k >= ie.size() || ie.get(k) == null) return out;
+                boolean vert = spec.innerBoards().get(k).vertical();
+                double lo = vert ? ie.get(k)[0][0] : ie.get(k)[0][1], hi = vert ? ie.get(k)[1][0] : ie.get(k)[1][1];
+                if (j != 1) probes.add(vert ? new double[] {lo - 3, wy} : new double[] {wx, lo - 3});
+                if (j != 0) probes.add(vert ? new double[] {hi + 3, wy} : new double[] {wx, hi + 3});
+            } else {
+                boolean vert = idx <= 1;
+                probes.add(vert ? new double[] {wx - d, wy} : new double[] {wx, wy - d});
+                probes.add(vert ? new double[] {wx + d, wy} : new double[] {wx, wy + d});
+            }
+            for (double[] p : probes) {
+                for (List<double[]> c : cs) {
+                    if (cellPath(c).contains(p[0], p[1]) && !out.contains(c)) out.add(c);
+                }
+            }
+            return out;
         }
 
         /** Laukas tarp karkaso lentų, kuriame yra taškas (staktos koordinatės), arba -1. */
@@ -4269,6 +5034,17 @@ final class DoorDesigner extends JFrame {
         private void contourDrag(MouseEvent e) {
             if (dragStart == null) return;
             double px = openX(e.getX()), py = worldY(e.getY());
+            if (dragVerts != null) {
+                double dx = snapMm(px - pressX), dy = snapMm(py - pressY);
+                Outline moved = movedVertices(dragStart, dragVerts, dx, dy);
+                viewShift = moved.vertex(0).x();
+                draft = moved.translated(-viewShift, 0);
+                hint("Taškų: " + dragVerts.size() + "  ·  poslinkis X " + Fmt.mm(dx) + ", Y " + Fmt.mm(dy) + " mm  ·  anga "
+                        + Fmt.mm(draft.vertex(1).x()) + " × " + Fmt.mm(draft.height()) + " mm");
+                loadProps();
+                repaint();
+                return;
+            }
             if (dragVertex >= 0) {
                 double[] p = snapPoint(dragStart, dragVertex, px, py);
                 Outline moved = moveVertex(dragStart, dragVertex, p[0], p[1], symAtStart);
@@ -4331,6 +5107,7 @@ final class DoorDesigner extends JFrame {
 
         private void contourRelease() {
             Outline d = draft;
+            dragVerts = null;
             dragVertex = dragSeg = dragEdge = -1;
             dragStart = null;
             ox += viewShift * zoom;
@@ -4375,8 +5152,16 @@ final class DoorDesigner extends JFrame {
                 repaint();
                 return;
             }
+            if (boardsAtPress != null && pressWorld != null) {
+                groupMove(p, e.isAltDown());
+                return;
+            }
             if (original == null || pressWorld == null) return;
             double dx = p.x - pressWorld.x, dy = p.y - pressWorld.y;
+            if (!originals.isEmpty() && groupFrom != null) {
+                groupResize(p, e.isShiftDown(), e.isAltDown());
+                return;
+            }
             if (!originals.isEmpty()) {
                 // Keli elementai tempiami kartu; tinklelis – pagal pagrindinį
                 DesignElement o0 = originals.get(selected);
@@ -4417,6 +5202,94 @@ final class DoorDesigner extends JFrame {
                 hint("X " + Fmt.mm(b[0]) + "  Y " + Fmt.mm(b[1]) + "  ·  " + Fmt.mm(b[2] - b[0]) + " × " + Fmt.mm(b[3] - b[1]) + " mm"
                         + (e2.angle() != 0 ? "  ·  pasuktas " + Fmt.mm(e2.angle()) + "°" : ""));
             }
+            loadProps();
+            repaint();
+        }
+
+        /** Tempimo pradžioje: vidinės lentos, užpildytų laukų ribos ir būsena (atšaukimui); {@code pressBoard} – spausta lenta. */
+        private List<lt.duru.braizytojas.model.InnerBoard> boardsAtPress;
+        private Map<Integer, List<double[]>> fcAtPress;
+        private State stateAtPress;
+        private int pressBoard = -1;
+
+        /** Pasirinkti elementai ir lentos tempiami kartu ({@code board} – spausta lenta arba -1). */
+        private void startGroupMove(MouseEvent e, int board) {
+            pressWorld = toLeaf(e.getX(), e.getY());
+            original = selected >= 0 && selected < elements.size() ? elements.get(selected) : null;
+            originals.clear();
+            for (int k : selection()) originals.put(k, elements.get(k));
+            boardsAtPress = new ArrayList<>(spec.innerBoards());
+            fcAtPress = filledCells();
+            stateAtPress = State.of(spec);
+            pressBoard = board;
+            draftInner = null;
+            handle = -1;
+            groupFrom = null;
+        }
+
+        private void groupMove(Point2D.Double p, boolean alt) {
+            double dx = p.x - pressWorld.x, dy = p.y - pressWorld.y;
+            List<Integer> bs = boardSelection();
+            DesignElement o0 = original;
+            double sx, sy;
+            if (o0 != null) {
+                sx = snapLeafX(o0.x() + dx) - o0.x();
+                sy = snapLeafY(o0.y() + dy) - o0.y();
+            } else {
+                sx = snapMm(dx);
+                sy = snapMm(dy);
+            }
+            // Lentos juda kartu – prisitraukiama tik prie tinklelio (kitaip elementai trauktųsi prie pačių tempiamų lentų)
+            guideX = guideY = null;
+            for (Map.Entry<Integer, DesignElement> en : originals.entrySet()) {
+                if (!en.getValue().locked()) elements.set(en.getKey(), en.getValue().moved(sx, sy));
+            }
+            List<lt.duru.braizytojas.model.InnerBoard> n = new ArrayList<>(boardsAtPress);
+            for (int k : bs) {
+                if (k < n.size()) n.set(k, n.get(k).withPos(n.get(k).pos() + (n.get(k).vertical() ? sx : sy)));
+            }
+            draftInner = n;
+            hint("Perkelta: " + Fmt.mm(sx) + ", " + Fmt.mm(sy) + " mm  ·  elementų " + originals.size() + ", lentų " + bs.size());
+            loadProps();
+            repaint();
+        }
+
+        /**
+         * Kelių elementų dydžio keitimas tempiant bendrų ribų rankenėlę: priešingas kampas ar kraštas lieka vietoje,
+         * visi neužrakinti elementai ištempiami tuo pačiu santykiu. Kampas su Shift – proporcingai; Alt – be prisitraukimo.
+         */
+        private void groupResize(Point2D.Double p, boolean keep, boolean alt) {
+            double[] a = groupFrom;
+            int hx = handle == 0 || handle == 3 || handle == 7 ? 0 : handle == 1 || handle == 2 || handle == 5 ? 2 : -1;
+            int hy = handle == 0 || handle == 1 || handle == 4 ? 1 : handle == 2 || handle == 3 || handle == 6 ? 3 : -1;
+            // Rankenėlė – kiek už ribų, todėl kraštas tempiamas per pelės poslinkį
+            double px = snapLeafX(a[hx < 0 ? 0 : hx] + p.x - pressWorld.x), py = snapLeafY(a[hy < 0 ? 1 : hy] + p.y - pressWorld.y);
+            double[] c = objectSnap(new double[] {px, py, px, py}, originals.keySet(), alt);
+            if (hx >= 0) px += c[0];
+            else guideX = null;
+            if (hy >= 0) py += c[1];
+            else guideY = null;
+            double[] b = a.clone();
+            if (hx == 0) b[0] = Math.min(px, a[2] - 5);
+            if (hx == 2) b[2] = Math.max(px, a[0] + 5);
+            if (hy == 1) b[1] = Math.min(py, a[3] - 5);
+            if (hy == 3) b[3] = Math.max(py, a[1] + 5);
+            if (keep && hx >= 0 && hy >= 0) {
+                double k = Math.max((b[2] - b[0]) / (a[2] - a[0]), (b[3] - b[1]) / (a[3] - a[1]));
+                double w = (a[2] - a[0]) * k, h = (a[3] - a[1]) * k;
+                if (hx == 0) b[0] = a[2] - w;
+                else b[2] = a[0] + w;
+                if (hy == 1) b[1] = a[3] - h;
+                else b[3] = a[1] + h;
+                guideX = guideY = null;
+            }
+            for (Map.Entry<Integer, DesignElement> en : originals.entrySet()) {
+                if (!en.getValue().locked()) elements.set(en.getKey(), scaledInto(en.getValue(), a, b));
+            }
+            double w = b[2] - b[0], h = b[3] - b[1];
+            hint("Pasirinktų ribos: " + Fmt.mm(Math.round(w * 10) / 10.0) + " × " + Fmt.mm(Math.round(h * 10) / 10.0)
+                    + " mm (" + Math.round(w / (a[2] - a[0]) * 100) + " % × " + Math.round(h / (a[3] - a[1]) * 100)
+                    + " %)  ·  kampas su Shift – proporcingai, Alt – be prisitraukimo");
             loadProps();
             repaint();
         }
@@ -4586,11 +5459,44 @@ final class DoorDesigner extends JFrame {
                 return;
             }
             if (bandFrom != null) finishBand();
-            if (!originals.isEmpty()) {
-                boolean changed = originals.entrySet().stream().anyMatch(en -> !en.getValue().equals(elements.get(en.getKey())));
+            if (boardsAtPress != null) {
+                List<lt.duru.braizytojas.model.InnerBoard> moved = draftInner;
+                boolean changed = moved != null && !moved.equals(boardsAtPress)
+                        || originals.entrySet().stream().anyMatch(en -> !en.getValue().equals(elements.get(en.getKey())));
+                draftInner = null;
+                boardsAtPress = null;
                 originals.clear();
                 original = null;
+                if (changed) {
+                    if (moved != null) spec.setInnerBoards(moved);
+                    spec.setDesign(elements);
+                    refitCells(fcAtPress);
+                    pushed(stateAtPress);
+                } else if (pressBoard >= 0) {
+                    // Spustelėta ant lentos nepajudinus – lieka tik ji
+                    selected = -1;
+                    multi.clear();
+                    selBoards.clear();
+                    selBoards.add(pressBoard);
+                    loadProps();
+                    showCard();
+                    repaint();
+                } else {
+                    selectOne(selected);
+                    loadProps();
+                    showCard();
+                    repaint();
+                }
+                return;
+            }
+            if (!originals.isEmpty()) {
+                boolean changed = originals.entrySet().stream().anyMatch(en -> !en.getValue().equals(elements.get(en.getKey())));
+                boolean resize = groupFrom != null;
+                originals.clear();
+                original = null;
+                groupFrom = null;
                 if (changed) commitDesign();
+                else if (resize) repaint();
                 else {
                     // Spustelėta nepajudinus – lieka tik šis elementas (su grupe)
                     selectOne(selected);
@@ -4706,6 +5612,21 @@ final class DoorDesigner extends JFrame {
             return pts.stream().map(q -> rotScreen(e, q[0], q[1])).toArray(Point2D.Double[]::new);
         }
 
+        /**
+         * Kelių pasirinktų elementų bendrų ribų rankenėlės ekrane (kaip vieno elemento: 0–3 kampai nuo apatinio kairiojo,
+         * 4–7 kraštinių viduriai: apačia, dešinė, viršus, kairė). Visi užrakinti – rankenėlių nėra.
+         */
+        private Point2D.Double[] groupHandles() {
+            List<Integer> sel = selection();
+            if (sel.stream().allMatch(k -> elements.get(k).locked())) return new Point2D.Double[0];
+            double[] u = selectionBounds(sel);
+            Point2D.Double a = leafScreen(u[0], u[1]), c = leafScreen(u[2], u[3]);
+            double x0 = a.x - 4, x1 = c.x + 4, y0 = a.y + 4, y1 = c.y - 4, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+            return new Point2D.Double[] {new Point2D.Double(x0, y0), new Point2D.Double(x1, y0), new Point2D.Double(x1, y1),
+                new Point2D.Double(x0, y1), new Point2D.Double(mx, y0), new Point2D.Double(x1, my), new Point2D.Double(mx, y1),
+                new Point2D.Double(x0, my)};
+        }
+
         /** Elemento taškas (varčios mm, be pasukimo) ekrane su elemento pasukimu. */
         private Point2D.Double rotScreen(DesignElement e, double x, double y) {
             Point2D.Double w = new Point2D.Double();
@@ -4721,10 +5642,19 @@ final class DoorDesigner extends JFrame {
 
         /** Žymeklis virš pasirinkto elemento rankenėlės. */
         private int handleCursor(int i) {
+            if (i >= 100) {
+                return switch (i - 100) {
+                    case 0, 2 -> Cursor.NE_RESIZE_CURSOR;
+                    case 1, 3 -> Cursor.NW_RESIZE_CURSOR;
+                    case 4, 6 -> Cursor.N_RESIZE_CURSOR;
+                    default -> Cursor.E_RESIZE_CURSOR;
+                };
+            }
             if (selected < 0 || selected >= elements.size()) return Cursor.DEFAULT_CURSOR;
             DesignElement e = elements.get(selected);
-            if (i == rotHandle(e)) return Cursor.HAND_CURSOR;
-            if (e.shape() == Shape.LINE || e.shape() == Shape.POLY || e.angle() != 0) return Cursor.MOVE_CURSOR;
+            boolean group = selection().size() > 1;
+            if (!group && i == rotHandle(e)) return Cursor.HAND_CURSOR;
+            if (!group && e.shape() == Shape.LINE || e.shape() == Shape.POLY || e.angle() != 0) return Cursor.MOVE_CURSOR;
             return switch (i) {
                 case 0, 2 -> Cursor.NE_RESIZE_CURSOR;
                 case 1, 3 -> Cursor.NW_RESIZE_CURSOR;
@@ -4734,8 +5664,7 @@ final class DoorDesigner extends JFrame {
         }
 
         private int handleAt(int x, int y) {
-            if (selection().size() > 1) return -1;
-            Point2D.Double[] hs = handles(elements.get(selected));
+            Point2D.Double[] hs = selection().size() > 1 ? groupHandles() : handles(elements.get(selected));
             for (int i = 0; i < hs.length; i++) {
                 if (Math.abs(hs[i].x - x) <= HANDLE + 2 && Math.abs(hs[i].y - y) <= HANDLE + 2) return i;
             }
@@ -4756,6 +5685,10 @@ final class DoorDesigner extends JFrame {
         }
 
         private void nudge(double dx, double dy) {
+            if (!boardSelection().isEmpty()) {
+                moveSelection(dx, dy);
+                return;
+            }
             boolean any = false;
             for (int k : selection()) {
                 if (elements.get(k).locked()) continue;
@@ -4799,9 +5732,12 @@ final class DoorDesigner extends JFrame {
             double dx = code == KeyEvent.VK_LEFT ? -st : code == KeyEvent.VK_RIGHT ? st : 0;
             double dy = code == KeyEvent.VK_DOWN ? -st : code == KeyEvent.VK_UP ? st : 0;
             boolean del = code == KeyEvent.VK_DELETE || code == KeyEvent.VK_BACK_SPACE;
-            if (selected >= 0) {
+            if (selected >= 0 || !boardSelection().isEmpty()) {
                 if (del) deleteSelected();
                 else if (dx != 0 || dy != 0) nudge(dx, dy);
+            } else if (vertexSelection().size() > 1) {
+                if (del) removeVertices(vertexSelection());
+                else if (dx != 0 || dy != 0) commitMoved(movedVertices(contour(), vertexSelection(), dx, dy));
             } else if (selVertex >= 0) {
                 Outline o = contour();
                 if (del) {
@@ -5117,14 +6053,14 @@ final class DoorDesigner extends JFrame {
                 if (b.vertical()) {
                     double mx = (l[0][0] + l[1][0]) / 2, lo = Math.max(l[0][1], l[1][1]), hi = Math.min(l[0][3], l[1][3]);
                     boardLabel(g, Fmt.mm(b.width()), mx, lo + (hi - lo) * 0.3, "Vertikalios lentos plotis", b.width(),
-                            v -> setInner(kk, b.withWidth(v)));
+                            v -> setInnerWidth(kk, v));
                     boardLabel(g, "↔ " + Fmt.mm(Math.round(b.pos())), mx, lo + (hi - lo) * 0.62,
                             "Vertikalios lentos vidurys nuo varčios kairės", Math.round(b.pos()), v -> setInner(kk, b.withPos(v)));
                 } else {
                     double my = (l[0][1] + l[1][1]) / 2, x0 = Math.max(l[0][0], l[1][0]), x1 = Math.min(l[0][2], l[1][2]);
                     boolean mid = !vs.freeDesign(); // rėminės ar įstiklintos varčios vidurinis skersinis
                     boardLabel(g, Fmt.mm(b.width()), x0 + (x1 - x0) * 0.3, my, mid ? "Vidurinio skersinio plotis"
-                            : "Horizontalios lentos plotis", b.width(), v -> setInner(kk, b.withWidth(v)));
+                            : "Horizontalios lentos plotis", b.width(), v -> setInnerWidth(kk, v));
                     boardLabel(g, "↕ " + Fmt.mm(Math.round(b.pos())), x0 + (x1 - x0) * 0.72, my,
                             mid ? "Vidurinio skersinio centras nuo grindų" : "Horizontalios lentos vidurys nuo grindų",
                             Math.round(b.pos()), v -> setInner(kk, b.withPos(Math.max(1, v))));
@@ -5427,15 +6363,31 @@ final class DoorDesigner extends JFrame {
                 g.draw(new Ellipse2D.Double(s.x - HANDLE, s.y - HANDLE, 2 * HANDLE, 2 * HANDLE));
             }
             // Viršūnės
+            List<Integer> vsel = draft == null ? vertexSelection() : List.of(selVertex);
             for (int i = 0; i < o.size(); i++) {
                 Point2D.Double s = openScreen(o.vertex(i).x(), o.vertex(i).y());
                 boolean fixed = i == 0;
-                g.setColor(i == selVertex ? SELECT : fixed ? Color.GRAY : EDIT);
+                g.setColor(i == selVertex || vsel.contains(i) ? SELECT : fixed ? Color.GRAY : EDIT);
                 g.fill(new Rectangle2D.Double(s.x - HANDLE - 1, s.y - HANDLE - 1, 2 * HANDLE + 2, 2 * HANDLE + 2));
                 g.setColor(Color.WHITE);
                 g.setFont(getFont().deriveFont(Font.BOLD, 10f));
                 String n = String.valueOf(i + 1);
                 g.drawString(n, (float) (s.x - g.getFontMetrics().stringWidth(n) / 2.0), (float) s.y + 4);
+            }
+            // Visos durys pasirinktos – rankenėlės dydžiui
+            if (wholeDoor() || doorHandle >= 0) {
+                Point2D.Double[] dh = doorHandles();
+                g.setColor(new Color(0xEF, 0x6C, 0x00));
+                g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[] {6, 4}, 0));
+                g.draw(new Rectangle2D.Double(dh[0].x, dh[2].y, dh[2].x - dh[0].x, dh[0].y - dh[2].y));
+                g.setStroke(new BasicStroke(1.5f));
+                for (Point2D.Double q : dh) {
+                    Rectangle2D.Double r = new Rectangle2D.Double(q.x - HANDLE, q.y - HANDLE, 2 * HANDLE, 2 * HANDLE);
+                    g.setColor(Color.WHITE);
+                    g.fill(r);
+                    g.setColor(new Color(0xEF, 0x6C, 0x00));
+                    g.draw(r);
+                }
             }
             // Bendri matmenys
             g.setFont(getFont().deriveFont(Font.BOLD, 13f));
@@ -5457,6 +6409,32 @@ final class DoorDesigner extends JFrame {
             Point2D.Double bt = screen(body.x(), body.top());
             g.setColor(new Color(0x60, 0x60, 0x60, 60));
             g.fill(new Rectangle2D.Double(bt.x, bt.y, body.w() * zoom, body.h() * zoom));
+            // Pasirinktos vidinės lentos – punktyrinis kontūras
+            List<Integer> bsel = boardSelection();
+            if (!bsel.isEmpty()) {
+                List<double[][]> ie = lt.duru.braizytojas.views.LeafFrame.innerEdges(view(), geo);
+                g.setColor(SELECT);
+                g.setStroke(new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[] {6, 3}, 0));
+                for (int k : bsel) {
+                    if (k >= ie.size() || ie.get(k) == null) continue;
+                    double[][] l = ie.get(k);
+                    Path2D.Double bp = new Path2D.Double();
+                    Point2D.Double q = screen(l[0][0], l[0][1]);
+                    bp.moveTo(q.x, q.y);
+                    q = screen(l[0][2], l[0][3]);
+                    bp.lineTo(q.x, q.y);
+                    q = screen(l[1][2], l[1][3]);
+                    bp.lineTo(q.x, q.y);
+                    q = screen(l[1][0], l[1][1]);
+                    bp.lineTo(q.x, q.y);
+                    bp.closePath();
+                    g.setColor(new Color(0x15, 0x65, 0xC0, 40));
+                    g.fill(bp);
+                    g.setColor(SELECT);
+                    g.draw(bp);
+                }
+                g.setStroke(new BasicStroke(1));
+            }
             // Pasirinktas elementas
             if (selected >= 0 && selected < elements.size()) {
                 DesignElement e = elements.get(selected);
@@ -5474,8 +6452,8 @@ final class DoorDesigner extends JFrame {
                     g.setColor(SELECT);
                 }
                 g.setStroke(new BasicStroke(1));
-                Point2D.Double[] hs = sel.size() > 1 ? new Point2D.Double[0] : handles(e);
-                int rot = rotHandle(e);
+                Point2D.Double[] hs = sel.size() > 1 ? groupHandles() : handles(e);
+                int rot = sel.size() > 1 ? -1 : rotHandle(e);
                 for (int i = 0; i < hs.length; i++) {
                     Point2D.Double h = hs[i];
                     if (i == rot) {
