@@ -39,6 +39,7 @@ echo [3/4] Pridedami pavyzdziai ir instrukcija...
 rem Tik projektu failai (*.durys) - eksportuoti PDF ir kiti failai i paketa nededami.
 mkdir dist\Braizytojas\pavyzdziai
 copy /y pavyzdziai\*.durys dist\Braizytojas\pavyzdziai\ >nul
+xcopy /e /i /y /q pavyzdziai\bandymai dist\Braizytojas\pavyzdziai\bandymai >nul
 copy /y src\main\packaging\SKAITYK.txt dist\Braizytojas\ >nul
 copy /y src\main\packaging\Paleisti.bat dist\Braizytojas\ >nul
 

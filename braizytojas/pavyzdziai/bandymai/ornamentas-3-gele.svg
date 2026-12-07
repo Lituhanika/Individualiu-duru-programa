@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bandymas: gėlė – Bezier kreivės, pasukimai (rotate), lankai (A), apskritimas -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="520" viewBox="0 0 300 520">
+  <g fill="none" stroke="#000" stroke-width="2">
+    <path transform="rotate(0 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(45 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(90 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(135 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(180 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(225 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(270 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/><path transform="rotate(315 150 150)" d="M150 150 C 120 110, 125 60, 150 40 C 175 60, 180 110, 150 150 Z"/>
+    <circle cx="150" cy="150" r="22"/>
+    <path d="M150 172 C 150 260, 140 340, 150 500"/>
+    <path d="M148 330 C 110 300, 70 310, 50 340 C 90 360, 125 355, 148 330 Z"/>
+    <path d="M152 400 c 38 -30, 78 -20, 98 10 c -40 20, -75 15, -98 -10 z"/>
+    <path d="M100 500 A 60 20 0 0 1 200 500"/>
+  </g>
+</svg>

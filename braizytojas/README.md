@@ -259,12 +259,15 @@ Jie susieti su projekto parametrais, todėl pakeitimas iš karto matomas brėži
 - SVG: keliai (tiesės, Bezier kreivės, lankai), linijos, polilinijos, stačiakampiai, apskritimai, elipsės, grupių transformacijos; sutalpinamas į varčią;
 - susiliečiančios linijos sujungiamos į ištisas (frezavimui), raštas centruojamas varčioje;
 - toliau – kaip kitas elementas: tempiamas, keičiamas dydis, pasukamas, atspindimas; frezos plotis ir gylis – savybėse;
+- tempiant elementą (ornamentą ar bet kurį kitą) jo kraštai ir vidurys, o keičiant dydį – tempiamas kraštas prisitraukia prie kitų elementų, lentų ir varčios kraštų bei vidurio (rausva kreipiamoji linija); lentos su nuožulnumu – ir prie nuožulnumo vidinės linijos; laikant **Alt** – laisvai;
 - CNC DXF – frezos centro linijos, detalių sąraše ir kainoje – frezavimo ilgis; įrašomas projekte, variantuose ir kataloge.
+
+Bandymų failai ornamentams ir fonui – aplanke `pavyzdziai/bandymai` (DXF, SVG, PNG, JPG); žingsniai ir laukiami rezultatai – `pavyzdziai/bandymai/BANDYMAI.md`.
 
 **Kliento eskizas fone.** Mygtukas „Fonas“ braižymo lango juostoje:
 
 - „Įkelti paveikslėlį…“ – kliento eskizas, nuotrauka ar paveikslėlis (PNG, JPG, BMP, GIF) uždedamas ant varčios pusiau permatomas ir pritaikomas prie jos;
-- „Tempti ir keisti dydį“ – fonas tempiamas pele, dydis keičiamas ratuku (Shift – smulkiau);
+- „Tempti ir keisti dydį“ – fonas tempiamas pele, dydis keičiamas tempiant už kampo kvadratėlio (proporcijos išlieka, priešingas kampas vietoje) arba ratuku (Shift – smulkiau); Esc – baigti;
 - „Kalibruoti pagal du taškus…“ – spustelėkite du paveikslėlio taškus ir įveskite tikrą atstumą tarp jų (pvz. durų plotį) – fonas tampa tikro mastelio;
 - „Pritaikyti prie varčios“, permatomumas (25 / 50 / 75 %), „Rodyti“, „Pašalinti foną“.
 
@@ -360,6 +363,8 @@ Eksportas: *Eksportuoti → PDF – komercinis pasiūlymas*. Iš komandinės eil
 
 ## Eksportas ir spausdinimas
 
+Failų pasirinkimo langai atsidaro paskutiniame naudotame aplanke – atskirai projektams, eksportui, ornamentams ir fono paveikslėliams (įsimenama ir uždarius programą). Kol aplankas neįsimintas – programos `pavyzdziai` (ornamentams ir fonui – `pavyzdziai/bandymai`).
+
 | Formatas | Turinys |
 | --- | --- |
 | **PDF** | Visi trys lapai tikru dydžiu (A3 ir A4), vektorinis. Lietuviškoms raidėms įterpiamas sistemos šriftas (Arial arba DejaVu Sans). |
@@ -384,7 +389,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-141 JUnit testas tikrina:
+145 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);

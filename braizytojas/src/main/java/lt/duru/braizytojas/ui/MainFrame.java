@@ -521,11 +521,14 @@ public final class MainFrame extends JFrame {
 
     /** Failo pasirinkimas; išsaugant pridedamas plėtinys ir klausiama prieš perrašant. */
     private Path choose(boolean saveMode, String ext, String description, String name) {
-        JFileChooser fc = new JFileChooser(file != null && file.getParent() != null ? file.getParent().toFile() : null);
+        // Atidaroma paskutiniame naudotame aplanke (projektams ir eksportui – atskirai)
+        LastDir.Kind kind = ext.equals(lt.duru.braizytojas.io.ProjectFile.EXTENSION) ? LastDir.Kind.PROJECT : LastDir.Kind.EXPORT;
+        JFileChooser fc = new JFileChooser(LastDir.get(kind));
         fc.setFileFilter(new FileNameExtensionFilter(description, ext));
         if (name != null) fc.setSelectedFile(new File(name + "." + ext));
         int r = saveMode ? fc.showSaveDialog(this) : fc.showOpenDialog(this);
         if (r != JFileChooser.APPROVE_OPTION) return null;
+        LastDir.remember(kind, fc.getSelectedFile());
         Path p = fc.getSelectedFile().toPath();
         if (saveMode && !p.getFileName().toString().toLowerCase().endsWith("." + ext)) {
             p = p.resolveSibling(p.getFileName() + "." + ext);
