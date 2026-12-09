@@ -55,6 +55,17 @@ final class ParameterPanel extends JPanel {
     private boolean updating;
     private final Map<Param, JSpinner> spinners = new EnumMap<>(Param.class);
     private final Map<Info, javax.swing.JTextArea> texts = new EnumMap<>(Info.class);
+    /** Laukų, kurie rodomi pagal slenksčio tipą, komponentai (etiketė, laukas, vienetai). */
+    private final Map<Param, List<Component>> rows = new EnumMap<>(Param.class);
+    /** Šiame lange nerodomi laukai – jų reikšmės lieka ir naudojamos skaičiavimuose. */
+    private static final Set<Param> HIDDEN = Set.of(Param.STOP_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
+            Param.GAP_SIDE, Param.GAP_TOP, Param.SEAL_GAP,
+            Param.LIP_T, Param.PANEL_COUNT, Param.GLASS_REBATE, Param.BEAD_W, Param.BEAD_H);
+    /** Filingo storiai, iš kurių renkamasi (įprasti plokščių storiai), mm. */
+    static final double[] PANEL_THICKNESSES = {6, 8, 10, 12, 16, 18, 19, 22, 25};
+    private final JComboBox<String> panelT = new JComboBox<>();
+    /** Laukai po „Slenksčio“ pasirinkimu: rodomi pagal slenksčio tipą. */
+    private static final List<Param> THRESHOLD_ROWS = List.of(Param.GAP_FLOOR, Param.THRESHOLD_H, Param.THRESHOLD_GAP);
     private final JComboBox<Construction> construction = new JComboBox<>(Construction.values());
     private final JComboBox<HingeSide> hinge = new JComboBox<>(HingeSide.values());
     private final JComboBox<Architraves> architraves = new JComboBox<>(Architraves.values());
@@ -81,23 +92,23 @@ final class ParameterPanel extends JPanel {
         add(calc);
 
         for (Group g : Group.values()) {
+            if (g == Group.TARPAI) continue; // tarpo iki grindų laukas perkeltas į „Staktos“ skiltį
             JPanel sec = section(g.label);
             int row = 0;
             if (g == Group.VARCIA) {
                 row = combo(sec, row, "Konstrukcija", construction, v -> spec().setConstruction(v));
                 row = combo(sec, row, "Varčios kraštas", leafType, v -> {
                     spec().changeLeafType(v);
-                    updating = true;
-                    try {
-                        spinners.get(Param.PROFILE).setValue(spec().get(Param.PROFILE));
-                    } finally {
-                        updating = false;
-                    }
                 });
                 row = combo(sec, row, "Vyrių pusė", hinge, v -> spec().setHingeSide(v));
             }
             if (g == Group.STAKTA) {
-                row = combo(sec, row, "Slenkstis", threshold, v -> spec().setThreshold(v));
+                row = combo(sec, row, "Slenkstis", threshold, v -> {
+                    spec().setThreshold(v);
+                    showThresholdRows();
+                });
+                // Po slenksčio – tik jam tinkantys laukai (žr. showThresholdRows)
+                for (Param p : THRESHOLD_ROWS) row = trackedSpinner(sec, row, p);
             }
             if (g == Group.APVADAI) {
                 row = combo(sec, row, "Apvadai", architraves, v -> spec().setArchitraves(v));
@@ -110,7 +121,8 @@ final class ParameterPanel extends JPanel {
                 row = combo(sec, row, "Spyna", lockType, v -> spec().setLockType(v));
             }
             for (Param p : Param.values()) {
-                if (p.group == g && !p.fixed()) row = spinner(sec, row, p);
+                if (p.group != g || p.fixed() || HIDDEN.contains(p) || THRESHOLD_ROWS.contains(p)) continue;
+                row = p == Param.PANEL_T ? panelThickness(sec, row) : trackedSpinner(sec, row, p);
             }
             if (g == Group.FURNITURA) row = hingeRows(sec, row);
             add(sec);
@@ -132,7 +144,7 @@ final class ParameterPanel extends JPanel {
         spec = s;
         updating = true;
         try {
-            spinners.forEach((p, sp) -> sp.setValue(s.get(p)));
+            spinners.forEach((p, sp) -> sp.setValue(p == Param.PROFILE ? s.shownFrameWidth() : s.get(p)));
             texts.forEach((i, t) -> t.setText(s.info(i)));
             construction.setSelectedItem(s.construction());
             hinge.setSelectedItem(s.hingeSide());
@@ -145,9 +157,11 @@ final class ParameterPanel extends JPanel {
             jointA.setSelectedItem(s.jointA());
             jointB.setSelectedItem(s.jointB());
             loadHinges(s);
+            loadPanelThickness(s);
         } finally {
             updating = false;
         }
+        showThresholdRows();
         refreshDerived();
     }
 
@@ -168,9 +182,16 @@ final class ParameterPanel extends JPanel {
             Color bg = errors.contains(p) ? ERROR_BG : warnings.contains(p) ? WARN_BG : UIManager.getColor("TextField.background");
             field.setBackground(bg);
         });
+        Color bg = errors.contains(Param.PANEL_T) ? ERROR_BG : warnings.contains(Param.PANEL_T) ? WARN_BG : null;
+        panelT.setBackground(bg != null ? bg : UIManager.getColor("ComboBox.background"));
     }
 
     void focus(Param p) {
+        if (p == Param.PANEL_T) {
+            panelT.scrollRectToVisible(panelT.getBounds());
+            panelT.requestFocusInWindow();
+            return;
+        }
         JSpinner sp = spinners.get(p);
         if (sp == null) return;
         sp.scrollRectToVisible(sp.getBounds());
@@ -179,6 +200,13 @@ final class ParameterPanel extends JPanel {
 
     private void changed() {
         if (updating) return;
+        // Staktos plotis priklauso ir nuo varčios krašto bei išlaidos pločio – atnaujinamas
+        updating = true;
+        try {
+            spinners.get(Param.PROFILE).setValue(spec.shownFrameWidth());
+        } finally {
+            updating = false;
+        }
         refreshDerived();
         onChange.run();
     }
@@ -267,15 +295,74 @@ final class ParameterPanel extends JPanel {
         return l;
     }
 
+    /** Filingo storis – pasirenkamas iš sąrašo, ne įvedamas. */
+    private int panelThickness(JPanel sec, int row) {
+        panelT.setToolTipText(Param.PANEL_T.label);
+        panelT.addActionListener(e -> {
+            if (updating || panelT.getSelectedItem() == null) return;
+            spec.set(Param.PANEL_T, Double.parseDouble(panelT.getSelectedItem().toString().replace(',', '.')));
+            changed();
+        });
+        return stacked(sec, row, label(Param.PANEL_T.label), panelT, Param.PANEL_T.unit());
+    }
+
+    /** Užpildo storių sąrašą; jei projekte storis ne iš sąrašo, jis įtraukiamas, kad nepasikeistų. */
+    private void loadPanelThickness(DoorSpec s) {
+        double cur = s.get(Param.PANEL_T);
+        java.util.TreeSet<Double> values = new java.util.TreeSet<>();
+        for (double v : PANEL_THICKNESSES) values.add(v);
+        values.add(cur);
+        panelT.removeAllItems();
+        for (double v : values) panelT.addItem(Fmt.mm(v));
+        panelT.setSelectedItem(Fmt.mm(cur));
+    }
+
+    /** Kaip {@link #spinner}, bet įsimena lauko komponentus, kad juos būtų galima slėpti. */
+    private int trackedSpinner(JPanel sec, int row, Param p) {
+        int from = sec.getComponentCount();
+        int next = spinner(sec, row, p);
+        rows.put(p, List.of(sec.getComponents()).subList(from, sec.getComponentCount()));
+        return next;
+    }
+
+    /**
+     * Medinis slenkstis – rodomas jo aukštis ir tarpas iki jo; be slenksčio ar su nuleidžiamu –
+     * tarpas iki grindų. Paslėptų laukų reikšmės nekeičiamos.
+     */
+    private void showThresholdRows() {
+        boolean wood = spec.threshold() == lt.duru.braizytojas.model.Options.Threshold.WOOD;
+        setRowVisible(Param.GAP_FLOOR, !wood);
+        setRowVisible(Param.THRESHOLD_H, wood);
+        setRowVisible(Param.THRESHOLD_GAP, wood);
+        revalidate();
+        repaint();
+    }
+
+    private void setRowVisible(Param p, boolean visible) {
+        for (Component c : rows.getOrDefault(p, List.of())) c.setVisible(visible);
+    }
+
     private int spinner(JPanel sec, int row, Param p) {
-        JSpinner sp = new JSpinner(new SpinnerNumberModel(p.defaultValue, p.min, p.max, p.step));
+        // Staktos plotis rodomas kaip mazge B (lygiai varčiai – su išlaida), ne vidinis profilis
+        boolean frame = p == Param.PROFILE;
+        JSpinner sp = new JSpinner(new SpinnerNumberModel(p.defaultValue, p.min, frame ? p.max + 40 : p.max, p.step));
         sp.setEditor(new JSpinner.NumberEditor(sp, p.step < 1 ? "0.0" : "0"));
         sp.setPreferredSize(new Dimension(80, sp.getPreferredSize().height));
         sp.setMinimumSize(sp.getPreferredSize());
         sp.setToolTipText(p.label + " (" + Fmt.mm(p.min) + "–" + Fmt.mm(p.max) + " " + p.unit() + ")");
         sp.addChangeListener(e -> {
             if (updating) return;
-            spec.set(p, ((Number) sp.getValue()).doubleValue());
+            double v = ((Number) sp.getValue()).doubleValue();
+            if (frame) {
+                spec.setShownFrameWidth(v);
+            } else if (p == Param.STOP_W) {
+                // Keičiant išlaidą staktos plotis lieka – keičiasi tik išfrezavimas
+                double w = spec.shownFrameWidth();
+                spec.set(p, v);
+                spec.setShownFrameWidth(w);
+            } else {
+                spec.set(p, v);
+            }
             if (p == Param.HINGE_COUNT) {
                 updating = true;
                 try {
@@ -287,7 +374,7 @@ final class ParameterPanel extends JPanel {
             changed();
         });
         spinners.put(p, sp);
-        return stacked(sec, row, label(p.label), sp, p.unit());
+        return stacked(sec, row, label(frame ? "Staktos plotis (kaip mazge B)" : p.label), sp, p.unit());
     }
 
     /** Atskiros vyrių padėtys: žymimasis langelis ir aukščių sąrašas (vyrio apačia nuo varčios apačios). */

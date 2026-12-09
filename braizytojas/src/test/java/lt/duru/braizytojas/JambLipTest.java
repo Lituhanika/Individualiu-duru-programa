@@ -73,4 +73,13 @@ class JambLipTest {
         s.changeLeafType(LeafType.STAKTOS_FALCAS);
         assertEquals(45, s.get(Param.PROFILE), 1e-9);
     }
+    @Test
+    void staktosPlotisKaipMazgeB() {
+        DoorSpec s = new DoorSpec();
+        assertEquals(40, s.shownFrameWidth(), 1e-9, "lygi: 28 + išlaida 12");
+        s.setShownFrameWidth(45);
+        assertEquals(33, s.get(Param.PROFILE), 1e-9);
+        s.changeLeafType(LeafType.FALCINE);
+        assertEquals(s.get(Param.PROFILE), s.shownFrameWidth(), 1e-9, "užlaida: visas plotis su falcu");
+    }
 }

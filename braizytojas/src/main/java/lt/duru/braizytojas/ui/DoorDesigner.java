@@ -777,20 +777,30 @@ final class DoorDesigner extends JFrame {
             }
         }
         for (Param q : pt.params) {
-            JSpinner sp = new JSpinner(new SpinnerNumberModel(q.defaultValue, q.min, q.max, q.step));
+            // Staktos plotis – kaip mazge B (lygiai varčiai su išlaida), ne vidinis profilis
+            boolean frame = q == Param.PROFILE;
+            JSpinner sp = new JSpinner(new SpinnerNumberModel(q.defaultValue, q.min, frame ? q.max + 40 : q.max, q.step));
             sp.setEditor(new JSpinner.NumberEditor(sp, "0.#"));
             sp.setPreferredSize(new Dimension(80, sp.getPreferredSize().height));
             sp.setToolTipText(q.label + (q == Param.HINGE_COUNT ? ", vnt." : ", mm"));
             sp.addChangeListener(e -> {
                 if (partUpdating || spec == null) return;
                 double v = ((Number) sp.getValue()).doubleValue();
-                if (v == spec.get(q)) return;
+                if (v == (frame ? spec.shownFrameWidth() : spec.get(q))) return;
                 State before = State.of(spec);
-                spec.set(q, v);
+                if (frame) {
+                    spec.setShownFrameWidth(v);
+                } else if (q == Param.STOP_W) {
+                    double w = spec.shownFrameWidth(); // staktos plotis lieka – keičiasi tik išfrezavimas
+                    spec.set(q, v);
+                    spec.setShownFrameWidth(w);
+                } else {
+                    spec.set(q, v);
+                }
                 pushed(before);
             });
-            partLoaders.add(() -> sp.setValue(spec.get(q)));
-            String l = q.label;
+            partLoaders.add(() -> sp.setValue(frame ? spec.shownFrameWidth() : spec.get(q)));
+            String l = frame ? "Staktos plotis (kaip mazge B)" : q.label;
             int k = l.indexOf(" (");
             if (k > 0) l = l.substring(0, k);
             JLabel lab = new JLabel(l);

@@ -2,6 +2,7 @@ package lt.duru.braizytojas.views;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.List;
 
@@ -24,10 +25,22 @@ class DimensionEditTest {
             DoorSpec s = new DoorSpec();
             s.changeLeafType(type);
             List<Param> params = editable(s).stream().map(t -> t.edit().param()).toList();
-            // Anga (priekinis vaizdas), staktos plotis, siena, varčios storis, apvado plotis – po vieną
-            assertEquals(List.of(Param.ARCH_W, Param.LEAF_T, Param.OPENING_H, Param.OPENING_W, Param.PROFILE, Param.WALL),
+            // Anga (priekinis vaizdas), staktos plotis, siena, varčios storis, apvado plotis, tarpas iki grindų – po vieną
+            assertEquals(List.of(Param.ARCH_W, Param.GAP_FLOOR, Param.LEAF_T, Param.OPENING_H, Param.OPENING_W,
+                    Param.PROFILE, Param.WALL),
                     params.stream().sorted(java.util.Comparator.comparing(Enum::name)).toList(), type.name());
         }
+    }
+
+    @Test
+    void mazgoCMatmenysPagalSlenkstį() {
+        DoorSpec s = new DoorSpec();
+        s.setThreshold(lt.duru.braizytojas.model.Options.Threshold.DROP);
+        assertTrue(editable(s).stream().anyMatch(t -> t.edit().param() == Param.GAP_FLOOR));
+        s.setThreshold(lt.duru.braizytojas.model.Options.Threshold.WOOD);
+        List<Param> wood = editable(s).stream().map(t -> t.edit().param()).toList();
+        assertTrue(wood.contains(Param.THRESHOLD_H) && wood.contains(Param.THRESHOLD_GAP), wood.toString());
+        assertFalse(wood.contains(Param.GAP_FLOOR), wood.toString());
     }
 
     @Test

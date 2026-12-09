@@ -15,9 +15,6 @@ import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.drawing.Prim.Align;
 import lt.duru.braizytojas.drawing.Prim.Xf;
 import lt.duru.braizytojas.drawing.Sheet;
-import lt.duru.braizytojas.model.Options.Threshold;
-import lt.duru.braizytojas.model.Param;
-import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Info;
 import lt.duru.braizytojas.util.Fmt;
@@ -43,7 +40,6 @@ public final class SheetLayout {
     static final double FRAME_L = 20, FRAME_B = 5, FRAME_R = 415, FRAME_T = 292;
     static final double LEFT_X0 = 25, LEFT_X1 = 225, TOP = 287;
     static final double RIGHT_X0 = 232, RIGHT_X1 = 413;
-    static final double TB_X = 230, TB_W = 185, TB_H = 55;
 
     private SheetLayout() {
     }
@@ -61,7 +57,6 @@ public final class SheetLayout {
     }
 
     public static Layout build(DoorSpec s) {
-        DoorGeometry g = DoorGeometry.of(s);
         List<Item> items = CutList.build(s);
         Drawing paper = new Drawing(1);
         List<Prim> prims = new ArrayList<>();
@@ -69,9 +64,9 @@ public final class SheetLayout {
         paper.rect(FRAME_L, FRAME_B, FRAME_R - FRAME_L, FRAME_T - FRAME_B, FRAME);
         paper.rect(1, 1, Sheet.A3_W - 2, Sheet.A3_H - 2, THIN);
 
-        // Pastabos kairės kolonos apačioje, vaizdai – virš jų.
-        double notesTop = notes(paper, notesFor(s, g), LEFT_X0, FRAME_B + 4, LEFT_X1 - LEFT_X0);
-        double viewsBottom = notesTop + 4;
+        // Specifikacija – apatiniame kairiajame kampe, vaizdai – virš jos (pastabų ir spaudo 1 lape nėra).
+        double specTop = specTable(paper, sheetSpec(s, items), FRAME_L, FRAME_B);
+        double viewsBottom = specTop + 4;
 
         // Pagrindiniai vaizdai: priekinis vaizdas ir po juo pjūvis A–A, sulygiuoti projekcijoje.
         int k = SCALES[SCALES.length - 1];
@@ -100,26 +95,29 @@ public final class SheetLayout {
         prims.addAll(section.transformed(new Xf(k, ox, oyS)));
         paper.text(cx, sectionTitle, TITLE_H, "PJŪVIS A–A   M 1:" + k, Align.CENTER, 0, true);
 
-        // Dešinė kolona: spaudas, specifikacija, pastabos, mazgas B.
-        titleBlock(paper, s, TB_X, FRAME_B, "Gamybos brėžinys", "1:" + k, 1);
-        // Furnitūra 1 lape sutraukiama į vieną eilutę – išsamiai ji pateikta 3 lape.
-        // Rėminės varčios ruošiniai pateikiami detalių sąraše (2 lapas), specifikacijoje – surinkta varčia.
-        java.util.function.Predicate<Item> leafPart = i -> i.kind() == CutList.Kind.LEAF_PART && i.name().startsWith("Varčios");
-        List<Item> spec = new ArrayList<>(items.stream().filter(i -> i.hasSize() && !leafPart.test(i)).toList());
-        // Praleistų ruošinių numeriai nurodomi prie varčios, kad numeracija nešokinėtų be paaiškinimo
-        int[] parts = items.stream().filter(i -> i.hasSize() && leafPart.test(i)).mapToInt(Item::pos).sorted().toArray();
-        if (parts.length > 0) {
-            String range = parts.length == 1 ? String.valueOf(parts[0]) : parts[0] + "–" + parts[parts.length - 1];
-            spec.replaceAll(i -> i.kind() != CutList.Kind.LEAF ? i : new Item(i.pos(), i.name() + " (detalės " + range
-                    + " – žr. 2 lapą)", i.qty(), i.length(), i.width(), i.thickness(), i.material(), i.note(), i.kind()));
+        // Dešinė kolona: viršuje mazgas B, apačioje mazgas C (varčios apačia); brėžinio Nr. ir data – viršutiniame kampe.
+        paper.text(FRAME_R - 2, FRAME_T - 4, TEXT_H, "Brėžinio Nr. " + s.info(Info.DRAWING_NO) + "   " + s.info(Info.DATE)
+                + "   Lapas 1 / " + SHEETS, Align.RIGHT);
+        // Dešinė kolona padalinta: apatinė dalis – mazgui C, viršutinė – mazgui B
+        double split = FRAME_B + (TOP - FRAME_B) * 0.42;
+        double cTop = split - TITLE_H - 2;
+        double cBoxH = cTop - 4 - (FRAME_B + 3);
+        double kc = DETAIL_SCALES[DETAIL_SCALES.length - 1];
+        Drawing bottomC = null;
+        for (double sc : DETAIL_SCALES) {
+            Drawing dc = BottomDetail.build(s, sc);
+            Bounds cb = dc.bounds();
+            bottomC = dc;
+            kc = sc;
+            if (cb.width() / sc <= RIGHT_X1 - RIGHT_X0 && cb.height() / sc <= cBoxH) break;
         }
-        int firstHardware = items.stream().filter(i -> i.kind() == CutList.Kind.HARDWARE).mapToInt(Item::pos).min()
-                .orElse(items.size() + 1);
-        spec.add(new Item(firstHardware, "Furnitūra (vyriai, rankena, spyna)", 0, 0, 0, 0,
-                s.info(Info.FITTINGS_FINISH), "žr. 3 lapą", CutList.Kind.HARDWARE));
-        double specTop = specTable(paper, spec, TB_X, FRAME_B + TB_H);
+        Bounds cbd = bottomC.bounds();
+        double rcxC = (RIGHT_X0 + RIGHT_X1) / 2;
+        prims.addAll(bottomC.transformed(new Xf(kc, rcxC - (cbd.minX + cbd.maxX) / 2 / kc,
+                FRAME_B + 3 + Math.max(0, cBoxH - cbd.height() / kc) / 2 - cbd.minY / kc)));
+        paper.text(rcxC, cTop, TITLE_H, "MAZGAS C   M 1:" + Fmt.mm(kc), Align.CENTER, 0, true);
 
-        double boxBottom = specTop + 4;
+        double boxBottom = split + 4;
         double boxH = TOP - TITLE_H - 6 - boxBottom;
         double boxW = RIGHT_X1 - RIGHT_X0;
         double kd = DETAIL_SCALES[DETAIL_SCALES.length - 1];
@@ -143,38 +141,25 @@ public final class SheetLayout {
         return new Layout(drawingSheet, cutListSheet(s, items), HardwareSheet.build(s, items), k, kd);
     }
 
-    static List<String> notesFor(DoorSpec s, DoorGeometry g) {
-        List<String> n = new ArrayList<>();
-        n.add("Matmenys nurodyti milimetrais.");
-        boolean wood = s.threshold() == Threshold.WOOD;
-        n.add("Tarpai tarp varčios ir staktos: šonuose " + Fmt.mm(g.gapSide()) + ", viršuje " + Fmt.mm(g.gapTop())
-                + (wood ? ", iki slenksčio " + Fmt.mm(s.get(Param.THRESHOLD_GAP)) + " mm; medinis slenkstis "
-                        + Fmt.mm(s.get(Param.THRESHOLD_H)) + " mm aukščio."
-                        : ", iki grindų " + Fmt.mm(g.gapFloor()) + " mm."));
-        if (s.threshold() == Threshold.DROP) {
-            n.add("Varčios apačioje įfrezuojamas nuleidžiamas (automatinis) slenkstis.");
+    /** 1 lapo specifikacija: be varčios ruošinių (jie 2 lape), furnitūra – viena eilutė (išsamiai 3 lape). */
+    static List<Item> sheetSpec(DoorSpec s, List<Item> items) {
+        // Furnitūra 1 lape sutraukiama į vieną eilutę – išsamiai ji pateikta 3 lape.
+        // Rėminės varčios ruošiniai pateikiami detalių sąraše (2 lapas), specifikacijoje – surinkta varčia.
+        java.util.function.Predicate<Item> leafPart = i -> i.kind() == CutList.Kind.LEAF_PART && i.name().startsWith("Varčios");
+        List<Item> spec = new ArrayList<>(items.stream().filter(i -> i.hasSize() && !leafPart.test(i)).toList());
+        // Praleistų ruošinių numeriai nurodomi prie varčios, kad numeracija nešokinėtų be paaiškinimo
+        int[] parts = items.stream().filter(i -> i.hasSize() && leafPart.test(i)).mapToInt(Item::pos).sorted().toArray();
+        if (parts.length > 0) {
+            String range = parts.length == 1 ? String.valueOf(parts[0]) : parts[0] + "–" + parts[parts.length - 1];
+            spec.replaceAll(i -> i.kind() != CutList.Kind.LEAF ? i : new Item(i.pos(), i.name() + " (detalės " + range
+                    + " – žr. 2 lapą)", i.qty(), i.length(), i.width(), i.thickness(), i.material(), i.note(), i.kind()));
         }
-        n.add("Varstymo trikampio viršūnė rodo rankenos pusę, pagrindas – vyrių pusę.");
-        n.add("Laisvas praėjimo plotis atidarius varčią 90°: " + Fmt.mm(g.clearWidth()) + " mm.");
-        n.add("Varčia: " + s.construction().label.toLowerCase() + (s.freeDesign() && s.designFrame() ? " su karkaso lentomis" : "")
-                + ", apdaila – " + s.info(Info.FINISH) + ".");
-        return n;
+        int firstHardware = items.stream().filter(i -> i.kind() == CutList.Kind.HARDWARE).mapToInt(Item::pos).min()
+                .orElse(items.size() + 1);
+        spec.add(new Item(firstHardware, "Furnitūra (vyriai, rankena, spyna)", 0, 0, 0, 0,
+                s.info(Info.FITTINGS_FINISH), "žr. 3 lapą", CutList.Kind.HARDWARE));
+        return spec;
     }
-
-    /** Pastabų blokas; grąžina viršutinę bloko ribą. */
-    static double notes(Drawing d, List<String> lines, double x, double bottom, double width) {
-        List<String> wrapped = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) {
-            List<String> parts = wrap((i + 1) + ". " + lines.get(i), width - 4, TEXT_H);
-            for (int j = 0; j < parts.size(); j++) wrapped.add(j == 0 ? parts.get(j) : "    " + parts.get(j));
-        }
-        double lh = TEXT_H * 1.6;
-        double top = bottom + wrapped.size() * lh + 7;
-        d.text(x, top - 4, 3.5, "PASTABOS", Align.LEFT, 0, true);
-        for (int i = 0; i < wrapped.size(); i++) d.text(x, top - 8 - lh * i - TEXT_H, TEXT_H, wrapped.get(i), Align.LEFT);
-        return top;
-    }
-
     /** Specifikacija virš spaudo; grąžina viršutinę lentelės ribą. */
     static double specTable(Drawing d, List<Item> items, double x0, double y0) {
         double[] cols = {10, 68, 14, 52, 41};
@@ -209,46 +194,6 @@ public final class SheetLayout {
         d.text(x0, top + 2, 3.5, "SPECIFIKACIJA", Align.LEFT, 0, true);
         return top + 6;
     }
-
-    /** Brėžinio spaudas (185 × 55 mm). */
-    static void titleBlock(Drawing d, DoorSpec s, double x0, double y0, String sheetName, String scale, int sheetNo) {
-        double w = TB_W, h = TB_H;
-        LineStyle c = LineStyle.CONTOUR;
-        d.rect(x0, y0, w, h, c);
-        double[] rows = {y0 + 10, y0 + 20, y0 + 30, y0 + 40};
-        for (double r : rows) d.line(x0, r, x0 + w, r, c);
-        double c1 = x0 + 25, c2 = x0 + 100, c3 = x0 + 142;
-        d.line(c1, y0, c1, y0 + 20, c);
-        d.line(c2, y0, c2, y0 + 40, c);
-        d.line(c3, y0, c3, y0 + 30, c);
-
-        // Pavadinimas ir projektas
-        d.text(x0 + w / 2, y0 + 49, 4, "INDIVIDUALIŲ DURŲ " + sheetName.toUpperCase(), Align.CENTER, 0, true);
-        double ph = shrink(s.info(Info.PROJECT), w - 4, 3, 2.2);
-        d.text(x0 + w / 2, y0 + 42.5, ph, fit(s.info(Info.PROJECT), w - 4, ph), Align.CENTER);
-        // 4 eilutė: užsakovas, brėžinio Nr.
-        label(d, x0 + 1.5, y0 + 37, "Užsakovas");
-        value(d, x0 + 1.5, y0 + 32, s.info(Info.CLIENT), c2 - x0 - 3);
-        label(d, c2 + 1.5, y0 + 37, "Brėžinio Nr.");
-        value(d, c2 + 1.5, y0 + 32, s.info(Info.DRAWING_NO), x0 + w - c2 - 3);
-        // 3 eilutė: apdaila, mastelis, lapas
-        label(d, x0 + 1.5, y0 + 27, "Varčios apdaila / staktos medžiaga");
-        value(d, x0 + 1.5, y0 + 22, s.info(Info.FINISH) + " / " + s.info(Info.FRAME_MATERIAL), c2 - x0 - 3);
-        label(d, c2 + 1.5, y0 + 27, "Mastelis");
-        value(d, c2 + 1.5, y0 + 22, scale, c3 - c2 - 3);
-        label(d, c3 + 1.5, y0 + 27, "Lapas / lapų");
-        value(d, c3 + 1.5, y0 + 22, sheetNo + " / " + SHEETS, x0 + w - c3 - 3);
-        // 2 ir 1 eilutės: braižė, tikrino
-        label(d, x0 + 1.5, y0 + 13.5, "Braižė");
-        value(d, c1 + 1.5, y0 + 13.5, s.info(Info.DRAFTER), c2 - c1 - 3);
-        label(d, x0 + 1.5, y0 + 3.5, "Tikrino");
-        value(d, c1 + 1.5, y0 + 3.5, s.info(Info.CHECKER), c2 - c1 - 3);
-        label(d, c2 + 1.5, y0 + 17, "Data");
-        value(d, c2 + 1.5, y0 + 12, s.info(Info.DATE), c3 - c2 - 3);
-        label(d, c3 + 1.5, y0 + 17, "Lapas");
-        value(d, c3 + 1.5, y0 + 12, sheetName, x0 + w - c3 - 3);
-    }
-
     private static void label(Drawing d, double x, double y, String t) {
         d.text(x, y, 1.8, t, Align.LEFT);
     }

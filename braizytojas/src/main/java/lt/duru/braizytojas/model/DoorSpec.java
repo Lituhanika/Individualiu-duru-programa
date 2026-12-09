@@ -204,6 +204,19 @@ public final class DoorSpec {
     }
 
     /**
+     * Staktos plotis, kaip jis rodomas ir keičiamas formoje bei mazge B: lygiai varčiai – visas su išlaida,
+     * užlaidai ant staktos – visas su falcu, staktos falcui – profilis (falcas į varčią – papildomai).
+     */
+    public double shownFrameWidth() {
+        return get(Param.PROFILE) + (leafType == LeafType.LYGI ? get(Param.STOP_W) : 0);
+    }
+
+    /** Nustato staktos plotį, kaip jis rodomas formoje ir mazge B (žr. {@link #shownFrameWidth()}). */
+    public void setShownFrameWidth(double w) {
+        set(Param.PROFILE, w - (leafType == LeafType.LYGI ? get(Param.STOP_W) : 0));
+    }
+
+    /**
      * Vartotojo keičiamas varčios kraštas: mazge B rodomas staktos plotis išlaikomas (pvz. lygi 40 = 28 + išlaida 12 →
      * užlaida ant staktos 40 + falcas 12 → staktos falcas 40 + falcas 12).
      */

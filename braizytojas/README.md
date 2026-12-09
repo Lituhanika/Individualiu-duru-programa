@@ -85,6 +85,8 @@ Parametras „Varčios tipas“:
 
 Numatytasis staktos plotis: lygiai varčiai visas plotis 40 mm (profilis 28 + išlaida 12); užlaidai ant staktos 52 mm (40 + falcas 12); staktos falcui, įeinančiam į varčią, 52 mm (profilis 40 + falcas 12). Pakeitus varčios kraštą, mazge B rodomas staktos plotis išlieka toks pat (pvz. įvedus 45, kitam tipui irgi 45 – užlaidai ir staktos falcui prie jo pridedamas falcas 12).
 
+**Parametrų formoje** (kairėje) nerodomi išlaidos plotis, staktos falco plotis ir storis bei skiltis „Tarpai“ (šoniniai, viršutinis tarpai ir tarpas tarpinei). Jų reikšmės lieka projekte ir naudojamos skaičiavimuose; juos galima keisti „Durų dalių“ skydeliuose. Skiltyje „Stakta“ po „Slenksčio“ pasirinkimu rodomas tik tam slenksčiui tinkantis laukas: be slenksčio ar su nuleidžiamu slenksčiu – „Tarpas iki grindų“, su mediniu slenksčiu – „Medinio slenksčio aukštis“ ir „Tarpas tarp varčios ir slenksčio“. Skiltyje „Varčia“ nerodomi užlaidos storis, filingų skaičius, stiklo įleidimas į falcą ir stiklajuostės plotis bei aukštis (jų reikšmės irgi lieka). Filingo storis ten pasirenkamas iš sąrašo: 6, 8, 10, 12, 16, 18, 19, 22, 25 mm; jei projekte įrašytas kitoks storis, jis pridedamas prie sąrašo ir nepasikeičia.
+
 **Apvadai** visada užeina 20 mm ant staktos nuo jos krašto sienos pusėje, abiejose pusėse vienodai; apvado storis visada 16 mm. Abu dydžiai fiksuoti ir formoje nerodomi; keičiamas tik apvado plotis.
 
 Ankstesnis tipas „Užlaidinė (stakta su užlaida)“ pašalintas. Seni projektai su juo atidaromi kaip „užlaida ant staktos“: užlaida ir varčios pusės apvado juosta perskaičiuojamos taip, kad varčios ir apvadų matmenys nepasikeistų (pvz. užlaida 21 → falcas 12, užlaida 12; apvado juosta 47 → 26 nuo užlaidos).
@@ -108,10 +110,11 @@ Atitiktį tikrina testas `SampleOrderTest`. Failo formatas leidžia bendrus viso
 
 - **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Rėminės varčios karkaso lentos matomos: statramsčiai per visą varčios aukštį, skersiniai tarp jų (arkinės ar laisvo kontūro varčios viršutinis skersinis seka kontūrą), filingai su profiliu (vidinis laukas ir įstrižos kampų linijos). Tos pačios lentos rodomos užsakymo lapo ir pasiūlymo eskizuose, furnitūros lape ir braižymo lange. Nematomos briaunos braižomos brūkšnine linija.
 - **Furnitūra ir žymės.** Pažymėti vyriai, rankena, cilindras ir spynos korpusas, varstymo trikampis ir pjūvio A–A žymė.
-- **Priekinio vaizdo matmenys:** varčia, stakta (statoma tiesiai į angą, be montavimo tarpo) ir vyrių padėtys.
-- **Pjūvis A–A.** Projekcijoje sulygiuotas su priekiniu vaizdu. Perpjautos detalės užbrūkšniuotos: siena 45°, mediena 135°. Taip pat rodomas varstymo lankas ir laisvo praėjimo plotis.
-- **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su visais smulkiais matmenimis ir nuorodomis į detales. Lygiai varčiai stakta yra L formos: išlaida išfrezuota pačioje staktoje (nuo varčios iki staktos galo), jos paviršiuje prie varčios – tarpinės griovelis (4×5 mm). Staktos sienos pusėje parodyta montavimo išėma, varčios kampai užapvalinti, o paslėpti vyriai nubraižomi kaip plokštelės staktoje ir varčios krašte. Apačioje – matmuo nuo staktos krašto iki varčios krašto.
-- **Specifikacija, pastabos ir spaudas.** Spaude yra projektas, užsakovas, brėžinio Nr., apdaila, mastelis, lapas, „Braižė“ ir „Tikrino“.
+- **Priekinio vaizdo matmenys:** angos plotis ir aukštis (stakta statoma tiesiai į angą, be montavimo tarpo).
+- **Pjūvis A–A.** Projekcijoje sulygiuotas su priekiniu vaizdu. Perpjautos detalės užbrūkšniuotos: siena 45°, mediena 135°. Taip pat rodomas varstymo lankas; matmenys – angos plotis ir sienos storis.
+- **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su pagrindiniais matmenimis (be nuorodų į detales). Lygiai varčiai stakta yra L formos: išlaida išfrezuota pačioje staktoje (nuo varčios iki staktos galo), jos paviršiuje prie varčios – tarpinės griovelis (4×5 mm). Staktos sienos pusėje parodyta montavimo išėma, varčios kampai užapvalinti, o paslėpti vyriai nubraižomi kaip plokštelės staktoje ir varčios krašte.
+- **Mazgas C** (apačioje dešinėje) – vertikalus pjūvis per varčios apačią: tarpas iki grindų arba medinio slenksčio (ir slenksčio aukštis), nuleidžiamo slenksčio išfrezavimas. Priekiniame vaizde pažymėtas apskritimu „C“. Matmenis galima keisti brėžinyje: tarpą iki grindų (be slenksčio ar su nuleidžiamu), su mediniu slenksčiu – tarpą iki slenksčio ir slenksčio aukštį.
+- **Specifikacija** – apatiniame kairiajame kampe. Pastabų ir spaudo 1 lape nėra; brėžinio Nr., data ir lapo numeris – viena eilute viršutiniame dešiniajame kampe.
 
 Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automatiškai, kad viskas tilptų lape.
 
@@ -123,6 +126,7 @@ Gamybos brėžinyje (1 lapas) paliekami tik pagrindiniai matmenys: priekiniame v
 | --- | --- |
 | Priekinis vaizdas: 900 ir 2080 | Angos plotį ir aukštį |
 | Mazgas B | Staktos plotį (lygiai varčiai – visą su išlaida, kitoms – profilį), apvado plotį, varčios storį, sienos storį |
+| Mazgas C | Tarpą iki grindų (be slenksčio ar su nuleidžiamu); su mediniu slenksčiu – tarpą tarp varčios ir slenksčio bei slenksčio aukštį |
 
 Furnitūros lapo (3 lapas) matmenys – tik peržiūrai. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
 

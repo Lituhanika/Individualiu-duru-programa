@@ -140,6 +140,11 @@ public final class FrontView {
         d.text(markL + d.paper(1), sy + d.paper(1.5), 5, "A", Align.CENTER, 0, true);
         d.text(markR - d.paper(1), sy + d.paper(1.5), 5, "A", Align.CENTER, 0, true);
 
+        // Mazgo C (pjūvis per varčios apačią) žymė varčios viduryje prie grindų
+        double cr = d.paper(5), ccx = (g.leafLeft() + g.leafRight()) / 2;
+        d.circle(ccx, g.leafBottom(), cr, THIN);
+        d.text(ccx + cr * 0.8, g.leafBottom() + cr * 0.8, 5, "C", Align.LEFT, 0, true);
+
         // Matmenys – tik angos plotis ir aukštis (keičiami spustelėjus)
         double t = d.paper(TIER);
         d.edit(Param.OPENING_W).dimH(0, w, 0, -t * 1.3);
