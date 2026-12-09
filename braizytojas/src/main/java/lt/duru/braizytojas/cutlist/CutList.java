@@ -82,7 +82,7 @@ public final class CutList {
         String stopNote = s.jambLip() ? "Falcas priekyje " + Fmt.mm(lipW) + "×" + Fmt.mm(lipD) + " mm, toliau nufrezuoti iki "
                 + Fmt.mm(p) + " mm"
                 : s.falc() ? "Falcas " + Fmt.mm(s.get(Param.FALC_W)) + "×" + Fmt.mm(g.leafT() - g.lipT() + s.get(Param.SEAL_GAP)) + " mm" + seal
-                : "Išlaida išfrezuota: falcas " + Fmt.mm(g.stopW()) + "×" + Fmt.mm(g.leafT()) + " mm" + seal;
+                : "Išlaida išfrezuota: falcas " + Fmt.mm(g.stopW()) + "×" + Fmt.mm(g.stopFrontY()) + " mm" + seal;
         if (!stopNote.isEmpty()) {
             hingeNote += "; " + stopNote;
             lockNote += "; " + stopNote;
@@ -250,7 +250,7 @@ public final class CutList {
         double aw = s.get(Param.ARCH_W);
         double at = s.get(Param.ARCH_T);
         double p = g.profile();
-        double[] rv = {DoorGeometry.leafSideReveal(s), s.get(Param.ARCH_REVEAL_B)};
+        double[] rv = {DoorGeometry.archReveal(s), DoorGeometry.archReveal(s)};
         ArchJoint[] joint = {s.jointA(), s.jointB()};
         int sides = s.architraves() == Architraves.BOTH ? 2 : 1;
         boolean same = sides == 2 && rv[0] == rv[1] && joint[0] == joint[1];

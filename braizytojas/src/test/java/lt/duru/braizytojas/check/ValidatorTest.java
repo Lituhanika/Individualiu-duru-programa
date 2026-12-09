@@ -21,6 +21,7 @@ class ValidatorTest {
         DoorSpec s = new DoorSpec();
         s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
         s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
+        s.set(Param.PROFILE, 30);
         return s;
     }
 
@@ -59,12 +60,12 @@ class ValidatorTest {
     }
 
     @Test
-    void apvadasTuriUzdengtiMontavimoTarpa() {
+    void apvadasTuriTilptiAntStaktos() {
         DoorSpec s = std();
-        s.set(Param.ARCH_W, 30);
-        assertTrue(hasError(Validator.validate(s), Param.ARCH_W));
+        s.set(Param.PROFILE, 16); // apvadas užeina 20 mm – stakta per siaura
+        assertTrue(hasError(Validator.validate(s), Param.PROFILE));
         s.setArchitraves(Architraves.NONE);
-        assertFalse(hasError(Validator.validate(s), Param.ARCH_W));
+        assertFalse(hasError(Validator.validate(s), Param.PROFILE));
     }
 
     @Test

@@ -11,21 +11,21 @@ public enum Param {
     WALL(Group.ANGA, "Sienos storis (staktos gylis)", 120, 50, 400, 1),
     ARCH_RISE(Group.ANGA, "Arkos pakilimas (0 – stačiakampės durys)", 0, 0, 1000, 1),
 
-    PROFILE(Group.STAKTA, "Staktos profilio plotis", 30, 15, 80, 1),
-    STOP_W(Group.STAKTA, "Išlaidos plotis (išfrezuota staktoje)", 15, 5, 40, 1),
+    PROFILE(Group.STAKTA, "Staktos profilio plotis", 28, 15, 80, 1),
+    STOP_W(Group.STAKTA, "Išlaidos plotis (išfrezuota staktoje)", 12, 5, 40, 1),
     THRESHOLD_H(Group.STAKTA, "Medinio slenksčio aukštis", 20, 5, 80, 1),
     THRESHOLD_GAP(Group.STAKTA, "Tarpas tarp varčios ir slenksčio", 3, 0, 20, 0.5),
-    FALC_W(Group.STAKTA, "Falco gylis staktoje (užlaida ant staktos)", 12, 3, 40, 0.5),
+    FALC_W(Group.STAKTA, "Falco gylis staktoje (užlaida ant staktos, fiksuotas)", 12, 12, 12, 0.5),
     JAMB_LIP_W(Group.STAKTA, "Staktos falco plotis (įeina į varčią)", 12, 3, 40, 0.5),
     JAMB_LIP_T(Group.STAKTA, "Staktos falco storis nuo priekio (įeina į varčią)", 15, 5, 40, 0.5),
 
     GAP_SIDE(Group.TARPAI, "Tarpas šonuose", 3, 0, 10, 0.5),
     GAP_TOP(Group.TARPAI, "Tarpas viršuje", 3, 0, 10, 0.5),
     GAP_FLOOR(Group.TARPAI, "Tarpas iki grindų", 10, 0, 30, 0.5),
-    SEAL_GAP(Group.TARPAI, "Tarpas tarpinei už varčios (užlaida ant staktos)", 5, 0, 15, 0.5),
+    SEAL_GAP(Group.TARPAI, "Tarpas tarpinei už varčios (iki išlaidos / falco)", 5, 0, 15, 0.5),
 
     LEAF_T(Group.VARCIA, "Varčios storis", 40, 25, 80, 1),
-    LEAF_LAP(Group.VARCIA, "Užlaida (varčia užeina ant staktos)", 21, 0, 40, 0.5),
+    LEAF_LAP(Group.VARCIA, "Užlaida (varčia užeina ant staktos, fiksuota)", 12, 12, 12, 0.5),
     LIP_T(Group.VARCIA, "Užlaidos storis", 15, 5, 30, 0.5),
     PANEL_COUNT(Group.VARCIA, "Filingų skaičius", 2, 1, 2, 1),
     PANEL_T(Group.VARCIA, "Filingo storis", 12, 4, 60, 1),
@@ -48,9 +48,9 @@ public enum Param {
     LOCK_OFFSET(Group.FURNITURA, "Atstumas tarp rankenos ir cilindro", 72, 0, 150, 1),
 
     ARCH_W(Group.APVADAI, "Apvado plotis", 70, 30, 150, 1),
-    ARCH_T(Group.APVADAI, "Apvado storis", 12, 5, 30, 1),
-    ARCH_REVEAL(Group.APVADAI, "Matoma staktos juosta (varčios pusėje)", 5, 0, 80, 1),
-    ARCH_REVEAL_B(Group.APVADAI, "Matoma staktos juosta (kitoje pusėje)", 5, 0, 80, 1),
+    ARCH_T(Group.APVADAI, "Apvado storis (fiksuotas)", 16, 16, 16, 1),
+    ARCH_REVEAL(Group.APVADAI, "Matoma staktos juosta (varčios pusėje, nenaudojama – apvadas 20 mm ant staktos)", 0, 0, 0, 1),
+    ARCH_REVEAL_B(Group.APVADAI, "Matoma staktos juosta (kitoje pusėje, nenaudojama – apvadas 20 mm ant staktos)", 0, 0, 0, 1),
 
     FRAME_JOINT(Group.GAMYBA, "Statramsčio įleidimas į staktos skersinį", 12, 0, 40, 1),
     STILE_ALLOW(Group.GAMYBA, "Varčios statramsčio ruošinio priedas", 5, 0, 30, 0.5),
@@ -100,6 +100,11 @@ public enum Param {
 
     public String unit() {
         return isCount() ? "vnt." : "mm";
+    }
+
+    /** Ar parametras fiksuotas (nekeičiamas – formoje nerodomas). */
+    public boolean fixed() {
+        return min == max;
     }
 
     /** Raktas projekto faile. */

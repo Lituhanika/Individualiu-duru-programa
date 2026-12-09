@@ -19,6 +19,8 @@ class CutListTest {
     /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
     static DoorSpec std() {
         DoorSpec s = new DoorSpec();
+        s.set(Param.PROFILE, 30);
+        s.set(Param.STOP_W, 15);
         s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
         s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
         return s;
@@ -60,10 +62,11 @@ class CutListTest {
         List<Item> items = CutList.build(std());
         Item v = find(items, "Apvadas vertikalus");
         assertEquals(4, v.qty());
-        assertEquals(2065 - 30 + 5 + 70, v.length());
+        // Apvadas užeina 20 mm ant staktos (profilis 30 – juosta 10)
+        assertEquals(2065 - 30 + 10 + 70, v.length());
         Item h = find(items, "Apvadas horizontalus");
         assertEquals(2, h.qty());
-        assertEquals(810 + 10 + 140, h.length());
+        assertEquals(810 + 20 + 140, h.length());
     }
 
     @Test
@@ -96,16 +99,15 @@ class CutListTest {
     }
 
     @Test
-    void apvadai90LaipsniuIrSkirtingosJuostos() {
+    void apvadai90IrKitojePusėje45Laipsniu() {
         DoorSpec s = std();
         s.setJointA(lt.duru.braizytojas.model.Options.ArchJoint.BUTT_90);
-        s.set(Param.ARCH_REVEAL_B, 15);
         List<Item> items = CutList.build(s);
-        // 90°: horizontalus tarp vertikalių – 870 − 60 + 2·5 = 820
-        assertEquals(820, find(items, "Apvadas horizontalus (varčios pusė)").length());
-        // 45° su 15 mm juosta: 870 − 60 + 30 + 140 = 980
-        assertEquals(980, find(items, "Apvadas horizontalus (kita pusė)").length());
-        assertEquals(2065 - 30 + 15 + 70, find(items, "Apvadas vertikalus (kita pusė)").length());
+        // 90°: horizontalus tarp vertikalių – 870 − 60 + 2·10 = 830
+        assertEquals(830, find(items, "Apvadas horizontalus (varčios pusė)").length());
+        // 45°: 870 − 60 + 20 + 140 = 970
+        assertEquals(970, find(items, "Apvadas horizontalus (kita pusė)").length());
+        assertEquals(2065 - 30 + 10 + 70, find(items, "Apvadas vertikalus (kita pusė)").length());
     }
 
     @Test

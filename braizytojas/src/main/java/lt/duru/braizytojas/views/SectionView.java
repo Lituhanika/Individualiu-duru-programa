@@ -37,7 +37,7 @@ public final class SectionView {
         boolean both = s.architraves() == Architraves.BOTH;
         boolean one = s.architraves() == Architraves.ONE;
         // Trečias elementas – matoma staktos juosta toje pusėje (varčios pusė – A, kita – B).
-        double rvA = DoorGeometry.leafSideReveal(s), rvB = s.get(Param.ARCH_REVEAL_B);
+        double rvA = DoorGeometry.archReveal(s), rvB = rvA;
         if (both || (one && !g.reverse())) rows.add(new double[] {-at, 0, g.reverse() ? rvB : rvA});
         if (both || (one && g.reverse())) rows.add(new double[] {g.depth(), g.depth() + at, g.reverse() ? rvA : rvB});
         return rows;
@@ -164,8 +164,8 @@ public final class SectionView {
         double w = g.frameW(), p = g.profile(), dep = g.depth(), sw = g.stopW();
         // y intervalas, kurį užima varčia, ir išlaidos paviršius prie varčios
         double ly0 = g.leafFrontY(), ly1 = ly0 + g.leafT();
-        double face = g.reverse() ? ly0 : ly1;      // išlaidos plokštuma, į kurią užsidaro varčia
-        double sy0 = g.reverse() ? 0 : ly1, sy1 = g.reverse() ? ly0 : dep;
+        double face = g.reverse() ? ly0 : g.stopFrontY(); // išlaidos plokštuma už varčios (su tarpu tarpinei)
+        double sy0 = g.reverse() ? 0 : face, sy1 = g.reverse() ? ly0 : dep;
         double dir = g.reverse() ? -1 : 1;          // griovelio kryptis į išlaidą
         double[] rc = mountRecess(g);
         java.util.function.DoubleUnaryOperator X = x -> left ? x : w - x;
@@ -424,12 +424,9 @@ public final class SectionView {
                 : -(architraveRows(s, g).stream().anyMatch(r -> r[1] <= 0) ? at : 0) - d.paper(2);
         double dirY = above ? 1 : -1;
         double featY = above ? dep : 0;
-        double sw = s.falc() ? 0 : g.stopW();
-        double clearA = g.hingeLeft() ? Math.max(g.leafLeft() + g.leafT(), p + sw) : p + sw;
-        double clearB = g.hingeLeft() ? w - p - sw : Math.min(g.leafRight() - g.leafT(), w - p - sw);
-        d.dimH(clearA, featY, clearB, featY, edge + dirY * t, Fmt.mm(clearB - clearA) + " praėjimas");
-        d.edit(Param.OPENING_W).dimH(0, featY, w, featY, edge + dirY * t * 2, null);
-        d.edit(Param.WALL).dimV(-WALL_EXT, 0, -WALL_EXT, dep, -WALL_EXT - d.paper(4), null);
+        // Tik rodomi (keičiami priekiniame vaizde ir mazge B); laisvas praėjimas – pastabose
+        d.dimH(0, featY, w, featY, edge + dirY * t, null);
+        d.dimV(-WALL_EXT, 0, -WALL_EXT, dep, -WALL_EXT - d.paper(4), null);
 
         // Mazgo B žymė aplink kairįjį staktos statramstį.
         double r = Math.max(dep, s.get(Param.ARCH_W) + p) * 0.75;

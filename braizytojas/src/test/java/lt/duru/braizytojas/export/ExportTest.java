@@ -25,6 +25,8 @@ class ExportTest {
     /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
     static DoorSpec std() {
         DoorSpec s = new DoorSpec();
+        s.set(lt.duru.braizytojas.model.Param.PROFILE, 30);
+        s.set(lt.duru.braizytojas.model.Param.STOP_W, 15);
         s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
         s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
         return s;

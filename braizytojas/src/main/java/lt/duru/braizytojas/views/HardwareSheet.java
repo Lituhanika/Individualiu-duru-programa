@@ -19,7 +19,6 @@ import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorGeometry.Rect;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Info;
-import lt.duru.braizytojas.model.Param;
 import lt.duru.braizytojas.util.Fmt;
 
 /**
@@ -92,12 +91,9 @@ final class HardwareSheet {
         d.hatch(-d.paper(8), -d.paper(1.5), t + d.paper(16), d.paper(1.5), 1, 45);
         double len = g.hingeLen();
         List<Double> chain = new ArrayList<>();
-        // Kiekvieno grandinės matmens parametras (null – nekeičiamas spustelėjus)
-        List<Param> edits = new ArrayList<>();
-        boolean uniform = s.hingeHeights().isEmpty();
+        // Furnitūros lapo matmenys – tik peržiūrai (keičiami parametruose ir braižymo lange)
         chain.add(0.0);
         chain.add(bottom);
-        edits.add(Param.GAP_FLOOR);
         for (double c : g.hingeCenters()) {
             double y0 = c - len / 2;
             if (s.hingeType().visible) {
@@ -106,19 +102,15 @@ final class HardwareSheet {
                 d.rect(t * 0.2, y0, t * 0.6, len, HIDDEN);
             }
             d.line(-d.paper(3), c, t + d.paper(3), c, LineStyle.CENTER);
-            edits.add(chain.size() == 2 && uniform ? Param.HINGE_BOTTOM : null); // iki šio vyrio apačios
-            edits.add(Param.HINGE_LEN);
             chain.add(y0);
             chain.add(y0 + len);
         }
         chain.add(top);
-        edits.add(uniform ? Param.HINGE_TOP : null);
         double xd = t + d.paper(10);
         for (int i = 0; i + 1 < chain.size(); i++) {
-            if (edits.get(i) != null) d.edit(edits.get(i));
             d.dimV(t, chain.get(i), t, chain.get(i + 1), xd, null);
         }
-        d.edit(Param.OPENING_H).dimV(t, bottom, t, top, xd + d.paper(9), null);
+        d.dimV(t, bottom, t, top, xd + d.paper(9), null);
         d.text(t / 2, bottom - d.paper(9), 2.5, "grindys", Align.CENTER);
         return d;
     }
@@ -148,12 +140,12 @@ final class HardwareSheet {
         // Matmenys
         double hx = g.handleX(), hy = g.handleY(), ly = g.lockY();
         double tier = d.paper(7);
-        d.edit(Param.LOCK_BACKSET).dimH(edge, hy, hx, hy, ymax + tier, null);
+        d.dimH(edge, hy, hx, hy, ymax + tier, null);
         d.dimH(body.x(), body.top(), body.right(), body.top(), ymax + tier * 2, null);
         double side = right ? xmin - tier : xmax + tier;
         double side2 = right ? xmin - tier * 2 : xmax + tier * 2;
         double fx = right ? body.x() : body.right();
-        if (s.lockType().hasCylinder()) d.edit(Param.LOCK_OFFSET).dimV(hx, ly, hx, hy, side, null);
+        if (s.lockType().hasCylinder()) d.dimV(hx, ly, hx, hy, side, null);
         d.dimV(fx, body.y(), fx, body.top(), side2, null);
         d.text((xmin + xmax) / 2, ymin - d.paper(6), 2.5,
                 "Rankenos ašis – " + Fmt.mm(hy) + " mm nuo grindų", Align.CENTER);

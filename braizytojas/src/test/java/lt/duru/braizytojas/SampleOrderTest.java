@@ -48,19 +48,18 @@ class SampleOrderTest {
         assertEquals("Impregnatorius AA1955", order.impregnantName());
     }
 
-    /** Užsakymo lapo reikšmės: staktos plotis ir aukštis, staktos šonas, varčia, varčios šonas ir skersinis, filingas, apvadai. */
+    /** Užsakymo lapo reikšmės: staktos plotis ir aukštis, staktos šonas, varčia, varčios šonas ir skersinis, filingas (apvadai dabar visada 20 mm ant staktos – lapo apvadų ilgiai netikrinami). */
     @ParameterizedTest(name = "{0}")
     @CsvSource({
-        "VD1, 860, 2160, 2112, 2111, 782, 2116, 707, 1906, 577, 2217, 834, 2203, 806",
-        "VD2, 770, 2160, 2112, 2111, 692, 2116, 617, 1906, 487, 2217, 744, 2203, 716",
-        "VD3, 840, 2080, 2032, 2031, 762, 2036, 687, 1826, 557, 2137, 814, 2123, 786",
-        "VD4, 840, 2080, 2032, 2031, 762, 2036, 687, 1826, 557, 2137, 814, 2123, 786",
-        "VD5, 760, 2080, 2032, 2031, 682, 2036, 607, 1826, 477, 2137, 734, 2123, 706",
-        "VD6, 840, 2080, 2032, 2031, 762, 2036, 687, 1826, 557, 2137, 814, 2123, 786",
+        "VD1, 860, 2160, 2112, 2111, 782, 2116, 707, 1906, 577",
+        "VD2, 770, 2160, 2112, 2111, 692, 2116, 617, 1906, 487",
+        "VD3, 840, 2080, 2032, 2031, 762, 2036, 687, 1826, 557",
+        "VD4, 840, 2080, 2032, 2031, 762, 2036, 687, 1826, 557",
+        "VD5, 760, 2080, 2032, 2031, 682, 2036, 607, 1826, 477",
+        "VD6, 840, 2080, 2032, 2031, 762, 2036, 687, 1826, 557",
     })
     void matmenysSutampaSuUzsakymoLapu(String mark, double w, double h, double side, double leafH, double leafW,
-                                        double stile, double rail, double panelH, double panelW,
-                                        double archV1, double archH1, double archV2, double archH2) {
+                                        double stile, double rail, double panelH, double panelW) {
         Order.Position p = order.positions().stream().filter(x -> x.mark().equals(mark)).findFirst().orElseThrow();
         DoorGeometry g = DoorGeometry.of(p.spec());
         List<Item> items = CutList.build(p.spec());
@@ -76,10 +75,6 @@ class SampleOrderTest {
         Item panel = items.stream().filter(i -> i.name().equals("Filingas")).findFirst().orElseThrow();
         assertEquals(panelH, panel.length());
         assertEquals(panelW, panel.width());
-        assertEquals(archV1, len(items, "Apvadas vertikalus (varčios pusė)"));
-        assertEquals(archH1, len(items, "Apvadas horizontalus (varčios pusė)"));
-        assertEquals(archV2, len(items, "Apvadas vertikalus (kita pusė)"));
-        assertEquals(archH2, len(items, "Apvadas horizontalus (kita pusė)"));
         assertFalse(Validator.hasErrors(Validator.validate(p.spec())), mark);
     }
 

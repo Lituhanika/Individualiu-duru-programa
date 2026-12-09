@@ -85,7 +85,15 @@ final class ParameterPanel extends JPanel {
             int row = 0;
             if (g == Group.VARCIA) {
                 row = combo(sec, row, "Konstrukcija", construction, v -> spec().setConstruction(v));
-                row = combo(sec, row, "Varčios kraštas", leafType, v -> spec().setLeafType(v));
+                row = combo(sec, row, "Varčios kraštas", leafType, v -> {
+                    spec().changeLeafType(v);
+                    updating = true;
+                    try {
+                        spinners.get(Param.PROFILE).setValue(spec().get(Param.PROFILE));
+                    } finally {
+                        updating = false;
+                    }
+                });
                 row = combo(sec, row, "Vyrių pusė", hinge, v -> spec().setHingeSide(v));
             }
             if (g == Group.STAKTA) {
@@ -102,7 +110,7 @@ final class ParameterPanel extends JPanel {
                 row = combo(sec, row, "Spyna", lockType, v -> spec().setLockType(v));
             }
             for (Param p : Param.values()) {
-                if (p.group == g) row = spinner(sec, row, p);
+                if (p.group == g && !p.fixed()) row = spinner(sec, row, p);
             }
             if (g == Group.FURNITURA) row = hingeRows(sec, row);
             add(sec);

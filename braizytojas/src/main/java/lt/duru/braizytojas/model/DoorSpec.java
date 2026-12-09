@@ -194,6 +194,25 @@ public final class DoorSpec {
         leafType = t;
     }
 
+    /**
+     * Staktos plotis, rodomas mazge B: lygiai varčiai – visas su išlaida, užlaidai ant staktos – be falco,
+     * staktos falcui – profilis (falcas prie jo).
+     */
+    public double frameWidth(LeafType t) {
+        double p = get(Param.PROFILE);
+        return t == LeafType.LYGI ? p + get(Param.STOP_W) : t == LeafType.FALCINE ? p - get(Param.FALC_W) : p;
+    }
+
+    /**
+     * Vartotojo keičiamas varčios kraštas: mazge B rodomas staktos plotis išlaikomas (pvz. lygi 40 = 28 + išlaida 12 →
+     * užlaida ant staktos 40 + falcas 12 → staktos falcas 40 + falcas 12).
+     */
+    public void changeLeafType(LeafType t) {
+        double w = frameWidth(leafType);
+        leafType = t;
+        set(Param.PROFILE, w - (frameWidth(t) - get(Param.PROFILE)));
+    }
+
     /** Užlaidinė varčia, kurios užlaida guli ant staktos priekio, o varčia įeina į staktos falcą. */
     public boolean falc() {
         return leafType == LeafType.FALCINE;

@@ -80,8 +80,12 @@ Parametras „Varčios tipas“:
 | Tipas | Kaip įrengta |
 | --- | --- |
 | **Lygi** | Varčia lygi su staktos plokštuma; už jos staktoje išfrezuota išlaida (atrama) su tarpinės grioveliu. Staktos ruošinys = profilis + išlaidos plotis |
-| **Užlaidinė, užlaida ant staktos (falcas staktoje)** | Varčia (be užlaidos) įeina į staktoje išfrezuotą falcą, užlaida guli ant staktos priekio ir išsikiša prieš ją per užlaidos storį. Parametrai: falco gylis (`FALC_W`), tarpas tarpinei už varčios (`SEAL_GAP`), užlaida ir jos storis, šoninis tarpas falce. Matoma staktos juosta = profilis − falcas + tarpas − užlaida (pvz. 60 − 12 + 3 − 12 = 39). Apvadas varčios pusėje statomas automatiškai už užlaidos krašto: „Matoma staktos juosta (varčios pusėje)“ matuojama nuo užlaidos, todėl užlaida visada guli ant staktos |
+| **Užlaidinė, užlaida ant staktos (falcas staktoje)** | Varčia (be užlaidos) įeina į staktoje išfrezuotą falcą, užlaida guli ant staktos priekio ir išsikiša prieš ją per užlaidos storį. Falco gylis staktoje ir užlaida (varčia užeina ant staktos) fiksuoti – po 12 mm (formoje nerodomi). Parametrai: tarpas tarpinei už varčios (`SEAL_GAP`), užlaidos storis, šoninis tarpas falce. Matoma staktos juosta = profilis − falcas + tarpas − užlaida (pvz. 60 − 12 + 3 − 12 = 39). Užlaida turi prasidėti už apvado (apvadas užima 20 mm staktos), kitaip rodoma klaida |
 | **Lygi, staktos falcas įeina į varčią** | Varčia lygi su staktos priekiu. Staktos priekyje paliekamas falcas (`JAMB_LIP_W` pločio, `JAMB_LIP_T` storio), kuris įeina į varčios krašto išpjovą; atramos už varčios nėra. Varčios kraštas – profilis + šoninis tarpas nuo staktos išorės (pvz. 40 + 3 = 43). Staktos ruošinys = profilis + falco plotis (40 + 12 = 52), likusi dalis nufrezuojama |
+
+Numatytasis staktos plotis: lygiai varčiai visas plotis 40 mm (profilis 28 + išlaida 12); užlaidai ant staktos 52 mm (40 + falcas 12); staktos falcui, įeinančiam į varčią, 52 mm (profilis 40 + falcas 12). Pakeitus varčios kraštą, mazge B rodomas staktos plotis išlieka toks pat (pvz. įvedus 45, kitam tipui irgi 45 – užlaidai ir staktos falcui prie jo pridedamas falcas 12).
+
+**Apvadai** visada užeina 20 mm ant staktos nuo jos krašto sienos pusėje, abiejose pusėse vienodai; apvado storis visada 16 mm. Abu dydžiai fiksuoti ir formoje nerodomi; keičiamas tik apvado plotis.
 
 Ankstesnis tipas „Užlaidinė (stakta su užlaida)“ pašalintas. Seni projektai su juo atidaromi kaip „užlaida ant staktos“: užlaida ir varčios pusės apvado juosta perskaičiuojamos taip, kad varčios ir apvadų matmenys nepasikeistų (pvz. užlaida 21 → falcas 12, užlaida 12; apvado juosta 47 → 26 nuo užlaidos).
 
@@ -113,14 +117,14 @@ Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automati
 
 **Matmenų keitimas tiesiai brėžinyje.** Programos lange užvedus pelę ant gamybos brėžinio matmens, jis paryškinamas mėlynai. Spustelėjus jo vietoje atsiranda įvedimo laukas: įrašykite naują reikšmę ir spauskite Enter (Esc – atšaukti). Pasikeičia susietas parametras, parametrų forma ir visi lapai.
 
+Gamybos brėžinyje (1 lapas) paliekami tik pagrindiniai matmenys: priekiniame vaizde angos plotis ir aukštis, pjūvyje A–A – angos plotis ir sienos storis (tik rodomi), mazge B – staktos plotis, apvado plotis, varčios ir sienos storis. Lygiai varčiai tarp varčios ir išlaidos paliekamas 5 mm tarpas tarpinei („Tarpas tarpinei už varčios“).
+
 | Matmuo brėžinyje | Ką keičia |
 | --- | --- |
-| Angos, staktos ar varčios plotis / aukštis (priekinis vaizdas, pjūvis A–A) | Angos plotį / aukštį tiek pat – tarpai išlieka |
-| Vyrių grandinė | Apatinio vyrio atstumą, vyrio aukštį, viršutinio vyrio atstumą (kai vyriai išdėstyti tolygiai; atskiros padėtys keičiamos braižymo lange) |
-| Mazgas B | Staktos profilį, falcą, užlaidą arba išlaidos plotį, tarpą tarpinei, apvado plotį ir storį, matomą staktos juostą abiejose pusėse, tarpą prie varčios, atstumą nuo staktos krašto iki varčios (keičia profilį), varčios ir užlaidos storį, sienos storį |
-| Furnitūros lapas (3 lapas) | Tarpą iki grindų, vyrių grandinę, varčios aukštį (anga keičiama tiek pat), spynos atstumą iki ašies, atstumą tarp rankenos ir cilindro |
+| Priekinis vaizdas: 900 ir 2080 | Angos plotį ir aukštį |
+| Mazgas B | Staktos plotį (lygiai varčiai – visą su išlaida, kitoms – profilį), apvado plotį, varčios storį, sienos storį |
 
-Taip pat keičiami ir furnitūros lapo matmenys. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
+Furnitūros lapo (3 lapas) matmenys – tik peržiūrai. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
 
 **2 lapas (A4, stačias) – detalių sąrašas.** Jame yra visos staktos dalys (lygiai varčiai – su išfrezuota išlaida: ruošinio storis = profilis + išlaidos plotis, atskirų išlaidos juostų nėra), varčia, filingai arba stiklas, apvadai ir furnitūra su kiekiais, galutiniais matmenimis, medžiaga ir pastabomis.
 
@@ -275,7 +279,7 @@ Bandymų failai ornamentams ir fonui – aplanke `pavyzdziai/bandymai` (DXF, SVG
 - „Įkelti paveikslėlį…“ – kliento eskizas, nuotrauka ar paveikslėlis (PNG, JPG, BMP, GIF) uždedamas ant varčios pusiau permatomas ir pritaikomas prie jos;
 - „Tempti ir keisti dydį“ – fonas tempiamas pele, dydis keičiamas tempiant už kampo kvadratėlio (proporcijos išlieka, priešingas kampas vietoje) arba ratuku (Shift – smulkiau); Esc – baigti;
 - „Kalibruoti pagal du taškus…“ – spustelėkite du paveikslėlio taškus ir įveskite tikrą atstumą tarp jų (pvz. durų plotį) – fonas tampa tikro mastelio;
-- „Pritaikyti prie varčios“, permatomumas (25 / 50 / 75 %), „Rodyti“, „Pašalinti foną“.
+- „Pritaikyti prie varčios“, permatomumas (matomumas 25 / 50 / 75 / 100 %), „Rodyti“, „Pašalinti foną“.
 
 Ant fono braižomi elementai įprastai. Fonas – tik pagalba braižant: brėžiniuose ir pasiūlyme jo nėra. Projekte įrašomas kelias iki paveikslėlio ir jo vieta (perkėlus failą – fonas nerodomas).
 

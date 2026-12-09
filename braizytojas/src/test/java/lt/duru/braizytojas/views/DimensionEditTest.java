@@ -4,13 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
 import lt.duru.braizytojas.drawing.Prim;
-import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Param;
 
@@ -22,12 +19,14 @@ class DimensionEditTest {
     }
 
     @Test
-    void pagrindiniaiMatmenysSusieti() {
-        DoorSpec s = new DoorSpec();
-        Set<Param> params = editable(s).stream().map(t -> t.edit().param()).collect(Collectors.toSet());
-        for (Param p : List.of(Param.OPENING_W, Param.OPENING_H, Param.HINGE_BOTTOM, Param.HINGE_TOP,
-                Param.HINGE_LEN, Param.PROFILE, Param.LEAF_T, Param.WALL, Param.ARCH_W)) {
-            assertTrue(params.contains(p), "nesusietas " + p + ": " + params);
+    void pirmameLapeSusietiTikPagrindiniai() {
+        for (lt.duru.braizytojas.model.Options.LeafType type : lt.duru.braizytojas.model.Options.LeafType.values()) {
+            DoorSpec s = new DoorSpec();
+            s.changeLeafType(type);
+            List<Param> params = editable(s).stream().map(t -> t.edit().param()).toList();
+            // Anga (priekinis vaizdas), staktos plotis, siena, varčios storis, apvado plotis – po vieną
+            assertEquals(List.of(Param.ARCH_W, Param.LEAF_T, Param.OPENING_H, Param.OPENING_W, Param.PROFILE, Param.WALL),
+                    params.stream().sorted(java.util.Comparator.comparing(Enum::name)).toList(), type.name());
         }
     }
 
@@ -40,36 +39,17 @@ class DimensionEditTest {
     }
 
     @Test
-    void išvestinisMatmuoKeičiaAngąTiekPat() {
-        DoorSpec s = new DoorSpec();
-        DoorGeometry g = DoorGeometry.of(s);
-        Prim.Text leaf = editable(s).stream()
-                .filter(t -> t.edit().param() == Param.OPENING_W && Math.abs(t.edit().shown() - g.leafW()) < 0.01)
-                .findFirst().orElseThrow();
-        double want = s.get(Param.OPENING_W) - 40;
-        assertEquals(want, leaf.edit().apply(s.get(Param.OPENING_W), g.leafW() - 40), 1e-9);
-        s.set(Param.OPENING_W, want);
-        assertEquals(g.leafW() - 40, DoorGeometry.of(s).leafW(), 0.01);
+    void visasStaktosPlotisKeičiaProfilįTiekPat() {
+        DoorSpec s = new DoorSpec(); // lygi: profilis 28 + išlaida 12 = 40
+        Prim.Text whole = editable(s).stream().filter(t -> t.edit().param() == Param.PROFILE).findFirst().orElseThrow();
+        assertEquals(40, whole.edit().shown(), 1e-9);
+        assertEquals(33, whole.edit().apply(s.get(Param.PROFILE), 45), 1e-9);
     }
 
     @Test
-    void staktosJuostaAbiejosePusėseIrFurnitūrosLapas() {
+    void furnitūrosLapoMatmenysTikPeržiūrai() {
         DoorSpec s = new DoorSpec();
-        Set<Param> params = editable(s).stream().map(t -> t.edit().param()).collect(Collectors.toSet());
-        assertTrue(params.contains(Param.ARCH_REVEAL) && params.contains(Param.ARCH_REVEAL_B), params.toString());
-        Set<Param> hw = SheetLayout.build(s).hardware().prims().stream()
-                .filter(p -> p instanceof Prim.Text t && t.edit() != null).map(p -> ((Prim.Text) p).edit().param())
-                .collect(Collectors.toSet());
-        for (Param p : List.of(Param.GAP_FLOOR, Param.HINGE_LEN, Param.LOCK_BACKSET, Param.OPENING_H)) {
-            assertTrue(hw.contains(p), "furnitūros lape nesusietas " + p + ": " + hw);
-        }
-    }
-
-    @Test
-    void atskiriVyriaiNesiejamiSuTolygiaisParametrais() {
-        DoorSpec s = new DoorSpec();
-        s.setHingeHeights(List.of(250.0, 1000.0, 1700.0));
-        assertTrue(editable(s).stream().noneMatch(t -> t.edit().param() == Param.HINGE_BOTTOM
-                || t.edit().param() == Param.HINGE_TOP));
+        assertTrue(SheetLayout.build(s).hardware().prims().stream()
+                .noneMatch(p -> p instanceof Prim.Text t && t.edit() != null));
     }
 }

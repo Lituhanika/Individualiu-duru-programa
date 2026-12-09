@@ -35,6 +35,7 @@ class DesignTest {
     /** Pavyzdys: varčia 804 × 2024 su stiklu su arka, filingu ir grioveliu. */
     static DoorSpec design() {
         DoorSpec s = new DoorSpec();
+        s.set(Param.PROFILE, 30);
         s.setConstruction(Construction.DIZAINAS);
         s.setDesign(List.of(
                 new DesignElement(Kind.GLASS, Shape.ARCH, 120, 1150, 500, 700, 0, 150, 8, 4),
@@ -143,6 +144,7 @@ class DesignTest {
         DoorSpec s = new DoorSpec();
         s.set(Param.OPENING_W, 870);
         s.set(Param.OPENING_H, 2065);
+        s.set(Param.PROFILE, 30);
         s.set(Param.ARCH_RISE, 300);
         DoorGeometry g = DoorGeometry.of(s);
         // Stakta 870 pločio: spindulys (435² + 300²) / 600 = 465,375

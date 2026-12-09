@@ -17,6 +17,8 @@ class DoorGeometryTest {
     /** Projektas su stakta 870 × 2065 (anga be montavimo tarpo). */
     static DoorSpec std() {
         DoorSpec s = new DoorSpec();
+        s.set(Param.PROFILE, 30);
+        s.set(Param.STOP_W, 15);
         s.set(lt.duru.braizytojas.model.Param.OPENING_W, 870);
         s.set(lt.duru.braizytojas.model.Param.OPENING_H, 2065);
         return s;
@@ -95,7 +97,7 @@ class DoorGeometryTest {
         DoorSpec s = std();
         DoorGeometry std = DoorGeometry.of(s);
         assertEquals(0, std.leafFrontY());
-        assertEquals(40, std.stopFrontY());
+        assertEquals(45, std.stopFrontY(), "išlaida už varčios ir 5 mm tarpo tarpinei");
         assertEquals(33, std.pivotX());
 
         s.setHingeSide(HingeSide.DESININES);

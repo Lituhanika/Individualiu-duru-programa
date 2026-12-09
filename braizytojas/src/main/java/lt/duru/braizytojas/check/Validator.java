@@ -63,7 +63,7 @@ public final class Validator {
 
         // Stakta ir išlaida
         double needDepth = s.falc() ? g.leafT() - g.lipT() + s.get(Param.SEAL_GAP) + MIN_STOP_DEPTH
-                : s.jambLip() ? g.leafT() + 10 : g.leafT() + MIN_STOP_DEPTH + 10;
+                : s.jambLip() ? g.leafT() + 10 : g.leafT() + s.get(Param.SEAL_GAP) + MIN_STOP_DEPTH + 10;
         if (g.depth() < needDepth) {
             out.add(error(Param.WALL, "Staktos gylis " + Fmt.mm(g.depth()) + " mm per mažas varčiai"
                     + (s.jambLip() ? "" : " ir išlaidai") + " (reikia bent " + Fmt.mm(needDepth) + " mm)."));
@@ -80,11 +80,11 @@ public final class Validator {
         } else if (s.falc()) {
             double fw = s.get(Param.FALC_W);
             if (g.stopOverlap() < MIN_STOP_OVERLAP) {
-                out.add(error(Param.FALC_W, "Varčia į falcą įeina tik " + Fmt.mm(g.stopOverlap()) + " mm už tarpo – reikia bent "
-                        + Fmt.mm(MIN_STOP_OVERLAP) + " mm (gilesnis falcas arba mažesnis šoninis tarpas)."));
+                out.add(error(Param.GAP_SIDE, "Varčia į falcą įeina tik " + Fmt.mm(g.stopOverlap()) + " mm už tarpo – reikia bent "
+                        + Fmt.mm(MIN_STOP_OVERLAP) + " mm (mažesnis šoninis tarpas)."));
             }
             if (fw >= g.profile() - 10) {
-                out.add(error(Param.FALC_W, "Falcas per gilus – staktos profilyje turi likti bent 10 mm."));
+                out.add(error(Param.PROFILE, "Staktos profilis per siauras – be falco turi likti bent 10 mm."));
             }
             if (g.lap() <= g.gapSide()) {
                 out.add(error(Param.LEAF_LAP, "Užlaida turi būti platesnė už šoninį tarpą, kad uždengtų falcą."));
@@ -144,24 +144,20 @@ public final class Validator {
             checkPanel(out, g.glass(), "Stiklas");
         }
 
-        // Apvadai turi užeiti ant sienos bent 10 mm.
+        // Apvadai: visada užeina 20 mm ant staktos, ant sienos – bent 10 mm; užlaida neturi užeiti ant apvado.
         if (s.architraves() != Architraves.NONE) {
-            Param[] reveals = s.architraves() == Architraves.BOTH
-                    ? new Param[] {Param.ARCH_REVEAL, Param.ARCH_REVEAL_B} : new Param[] {Param.ARCH_REVEAL};
-            for (Param rv : reveals) {
-                double wallOverlap = s.get(Param.ARCH_W) - (g.profile() - DoorGeometry.reveal(s, rv));
-                if (wallOverlap < 10) {
-                    out.add(error(Param.ARCH_W, "Apvadas per siauras: ant sienos užeina tik "
-                            + Fmt.mm(wallOverlap) + " mm (reikia bent 10 mm)."));
-                    break;
-                }
+            double onFrame = Math.min(DoorGeometry.ARCH_ON_FRAME, g.profile());
+            double wallOverlap = s.get(Param.ARCH_W) - onFrame;
+            if (wallOverlap < 10) {
+                out.add(error(Param.ARCH_W, "Apvadas per siauras: ant sienos užeina tik "
+                        + Fmt.mm(wallOverlap) + " mm (reikia bent 10 mm)."));
             }
-            for (Param rv : reveals) {
-                if (DoorGeometry.reveal(s, rv) >= g.profile()) {
-                    out.add(error(rv, s.falc() && rv == Param.ARCH_REVEAL
-                            ? "Apvadas už užlaidos nebetelpa ant staktos – sumažinkite matomą staktos juostą arba užlaidą."
-                            : "Matoma staktos juosta turi būti siauresnė už staktos profilį."));
-                }
+            if (g.profile() < DoorGeometry.ARCH_ON_FRAME) {
+                out.add(error(Param.PROFILE, "Staktos profilis siauresnis už " + Fmt.mm(DoorGeometry.ARCH_ON_FRAME)
+                        + " mm – apvadas netelpa ant staktos."));
+            } else if (s.falc() && g.leafLeft() < DoorGeometry.ARCH_ON_FRAME) {
+                out.add(error(Param.PROFILE, "Užlaida užeina ant apvado: apvadas užima " + Fmt.mm(DoorGeometry.ARCH_ON_FRAME)
+                        + " mm staktos, užlaida prasideda " + Fmt.mm(g.leafLeft()) + " mm nuo krašto – platinkite staktą."));
             }
         }
 

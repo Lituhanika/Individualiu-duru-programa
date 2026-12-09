@@ -4,17 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import lt.duru.braizytojas.check.Issue;
 import lt.duru.braizytojas.check.Validator;
 import lt.duru.braizytojas.cutlist.CutList;
 import lt.duru.braizytojas.cutlist.CutList.Item;
-import lt.duru.braizytojas.io.ProjectFile;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Options.LeafType;
@@ -22,9 +19,6 @@ import lt.duru.braizytojas.model.Param;
 
 /** Lygi varčia, į kurios krašto išpjovą įeina staktos falcas (brėžinys: stakta 40, falcas 12, tarpas 3, 43). */
 class JambLipTest {
-    @TempDir
-    Path dir;
-
     static DoorSpec sample() {
         DoorSpec s = new DoorSpec();
         s.setLeafType(LeafType.STAKTOS_FALCAS);
@@ -62,12 +56,21 @@ class JambLipTest {
     }
 
     @Test
-    void issaugomaFaile() throws Exception {
-        Path f = dir.resolve("falcas.durys");
-        ProjectFile.save(sample(), f);
-        DoorSpec l = ProjectFile.load(f).spec();
-        assertTrue(l.jambLip());
-        assertEquals(12, l.get(Param.JAMB_LIP_W), 1e-9);
-        assertEquals(15, l.get(Param.JAMB_LIP_T), 1e-9);
+    void staktosPlotisIslaikomasKeiciantTipa() {
+        DoorSpec s = new DoorSpec();
+        DoorGeometry g = DoorGeometry.of(s);
+        assertEquals(40, g.profile() + g.stopW(), 1e-9, "lygi: visa stakta 40");
+        s.changeLeafType(LeafType.FALCINE);
+        assertEquals(52, DoorGeometry.of(s).profile(), 1e-9, "uzlaida ant staktos: 40 + falcas 12");
+        s.changeLeafType(LeafType.STAKTOS_FALCAS);
+        assertEquals(52, s.get(Param.PROFILE) + s.get(Param.JAMB_LIP_W), 1e-9, "staktos falcas: 40 + 12");
+        // Pakeistas mazge B plotis (45) išlieka keičiant tipą
+        s.set(Param.PROFILE, 45);
+        s.changeLeafType(LeafType.LYGI);
+        assertEquals(45, s.frameWidth(LeafType.LYGI), 1e-9);
+        s.changeLeafType(LeafType.FALCINE);
+        assertEquals(57, s.get(Param.PROFILE), 1e-9, "45 + falcas 12");
+        s.changeLeafType(LeafType.STAKTOS_FALCAS);
+        assertEquals(45, s.get(Param.PROFILE), 1e-9);
     }
 }

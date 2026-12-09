@@ -13,13 +13,11 @@ import org.junit.jupiter.api.io.TempDir;
 import lt.duru.braizytojas.check.HingeRule;
 import lt.duru.braizytojas.check.Issue;
 import lt.duru.braizytojas.check.Validator;
-import lt.duru.braizytojas.drawing.Drawing;
 import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.io.ProjectFile;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
 import lt.duru.braizytojas.model.Param;
-import lt.duru.braizytojas.views.FrontView;
 
 /** Kiekvieno vyrio atskiras aukštis. */
 class HingeTest {
@@ -117,9 +115,9 @@ class HingeTest {
 
     @Test
     void brėžinyjeMatmuoKiekvienamVyriui() {
-        Drawing d = FrontView.build(custom(), 20);
-        List<String> texts = d.prims().stream().filter(p -> p instanceof Prim.Text).map(p -> ((Prim.Text) p).text()).toList();
-        // Grandinė: 250 iki pirmo, 650 ir 850 tarp vyrių apačių
-        for (String t : new String[] {"250", "650", "850"}) assertTrue(texts.contains(t), t + " " + texts);
+        // Vyrių matmenys – furnitūros lape (1 lape tik anga)
+        List<String> texts = lt.duru.braizytojas.views.SheetLayout.build(custom()).hardware().prims().stream().filter(p -> p instanceof Prim.Text).map(p -> ((Prim.Text) p).text()).toList();
+        // Grandinė: 250 iki pirmo, 550 ir 750 tarp vyrių (be jų aukščio)
+        for (String t : new String[] {"250", "550", "750"}) assertTrue(texts.contains(t), t + " " + texts);
     }
 }

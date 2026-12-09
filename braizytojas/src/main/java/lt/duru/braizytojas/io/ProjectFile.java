@@ -158,17 +158,11 @@ public final class ProjectFile {
     }
 
     /**
-     * Ankstesnis tipas „Užlaidinė (stakta su užlaida)“ pašalintas: tokios durys perkeliamos į „užlaida ant staktos“
-     * taip, kad varčios ir apvadų matmenys nepasikeistų. Varčios kraštas lieka per tiek pat nuo staktos išorės
-     * (profilis − falcas + tarpas − nauja užlaida = profilis − sena užlaida), o apvado juosta matuojama nuo užlaidos.
+     * Ankstesnis tipas „Užlaidinė (stakta su užlaida)“ pašalintas: tokios durys atidaromos kaip „užlaida ant staktos“
+     * (falcas ir užlaida dabar fiksuoti – po 12 mm, staktos profilis lieka koks buvo).
      */
     static void migrateRebated(DoorSpec s) {
-        double oldLap = s.get(Param.LEAF_LAP), gs = s.get(Param.GAP_SIDE);
-        double fw = Math.min(s.get(Param.FALC_W), Math.max(Param.FALC_W.min, oldLap - 1));
         s.setLeafType(LeafType.FALCINE);
-        s.set(Param.FALC_W, fw);
-        s.set(Param.LEAF_LAP, oldLap - fw + gs);
-        s.set(Param.ARCH_REVEAL, Math.max(0, s.get(Param.ARCH_REVEAL) - oldLap));
     }
 
     private static void put(Properties p, String prefix, DoorSpec s) {
@@ -234,7 +228,7 @@ public final class ProjectFile {
         double mountGap = Math.max(0, number(p.getProperty(prefix + "mount_gap", "0"), 0, "Montavimo tarpas", warnings));
         for (Param param : Param.values()) {
             String v = p.getProperty(prefix + param.key());
-            if (v == null) continue;
+            if (v == null || param.fixed()) continue;
             try {
                 double d = Double.parseDouble(v.trim().replace(',', '.'));
                 if (param.clamp(d) != d) warnings.add(param.label + ": reikšmė " + v + " pataisyta iki " + param.clamp(d) + ".");

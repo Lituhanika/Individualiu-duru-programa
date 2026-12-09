@@ -36,7 +36,7 @@ public final class FrontView {
 
     /** Matoma staktos juosta žiūrovo (priekinėje) pusėje. */
     static double frontReveal(DoorSpec s, DoorGeometry g) {
-        return g.reverse() ? s.get(Param.ARCH_REVEAL_B) : DoorGeometry.leafSideReveal(s);
+        return DoorGeometry.archReveal(s);
     }
 
     public static Drawing build(DoorSpec s, double k) {
@@ -140,27 +140,10 @@ public final class FrontView {
         d.text(markL + d.paper(1), sy + d.paper(1.5), 5, "A", Align.CENTER, 0, true);
         d.text(markR - d.paper(1), sy + d.paper(1.5), 5, "A", Align.CENTER, 0, true);
 
-        // Matmenys apačioje: varčia, stakta, anga
+        // Matmenys – tik angos plotis ir aukštis (keičiami spustelėjus)
         double t = d.paper(TIER);
-        // Spustelėjus matmenį keičiama anga tiek pat (tarpai išlieka)
-        d.edit(Param.OPENING_W).dimH(g.leafLeft(), g.leafRight(), g.leafBottom(), -t * 1.3);
-        d.edit(Param.OPENING_W).dimH(0, w, 0, -t * 2.3);
-
-        // Dešinėje: varčios, staktos ir angos aukščiai
-        double right = edgeR + d.paper(5);
-        int tier = 1;
-        if (!g.hingeLeft()) {
-            // Rankena kairėje – jos aukštis kairėje pusėje; vyriai – dešinėje.
-            hingeDims(d, s, g, right + t * tier++, w - p);
-        }
-        d.edit(Param.OPENING_H).dimV(g.leafBottom(), g.leafApex(), g.leafRight(), right + t * tier++);
-        d.edit(Param.OPENING_H).dimV(0, h, w, right + t * tier++);
-
-        // Kairėje: vyrių padėtys arba rankenos aukštis
-        double leftEdge = edgeL - d.paper(5);
-        if (g.hingeLeft()) {
-            hingeDims(d, s, g, leftEdge - t, p);
-        }
+        d.edit(Param.OPENING_W).dimH(0, w, 0, -t * 1.3);
+        d.edit(Param.OPENING_H).dimV(0, h, w, markR + d.paper(5));
         return d;
     }
 
@@ -196,27 +179,6 @@ public final class FrontView {
         }
     }
 
-    /**
-     * Vyrių padėčių matmenų grandinė: nuo varčios apačios iki kiekvieno vyrio apačios, viršutinio vyrio
-     * aukštis ir atstumas iki varčios viršaus.
-     */
-    private static void hingeDims(Drawing d, DoorSpec s, DoorGeometry g, double x, double featureX) {
-        List<Double> hc = g.hingeCenters();
-        double half = g.hingeLen() / 2;
-        double prev = g.leafBottom();
-        // Tolygiai išdėstytų vyrių atstumai nuo varčios kraštų keičiami spustelėjus (atskiros padėtys – braižymo lange)
-        boolean uniform = s.hingeHeights().isEmpty();
-        for (int i = 0; i < hc.size(); i++) {
-            double c = hc.get(i);
-            if (i == 0 && uniform) d.edit(Param.HINGE_BOTTOM);
-            d.dimV(featureX, prev, featureX, c - half, x, null);
-            prev = c - half;
-        }
-        double topHinge = hc.get(hc.size() - 1) + half;
-        d.edit(Param.HINGE_LEN).dimV(featureX, prev, featureX, topHinge, x, null);
-        if (uniform) d.edit(Param.HINGE_TOP);
-        d.dimV(featureX, topHinge, featureX, g.leafTop(), x, null);
-    }
 
     /** Žiūrėjimo krypties rodyklė (žemyn – į pjūvio plokštumą iš viršaus). */
     private static void sectionArrow(Drawing d, double x, double y) {

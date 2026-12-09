@@ -51,20 +51,20 @@ public record DoorGeometry(
         }
     }
 
+    /** Kiek apvadas visada užeina ant staktos nuo jos krašto sienos pusėje, mm. */
+    public static final double ARCH_ON_FRAME = 20;
+
     /**
-     * Apvado atitraukimas nuo staktos vidinio krašto varčios pusėje. Užlaidai ant staktos apvadas statomas už užlaidos
-     * krašto: parametras „Matoma staktos juosta (varčios pusėje)“ tada matuojamas nuo užlaidos, todėl užlaida visada
-     * guli ant staktos, o apvadas – šalia jos.
+     * Apvado atitraukimas nuo staktos vidinio krašto (abiejose pusėse vienodas): apvadas visada užeina
+     * {@link #ARCH_ON_FRAME} mm ant staktos nuo jos krašto sienos pusėje.
      */
-    public static double leafSideReveal(DoorSpec s) {
-        double rv = s.get(Param.ARCH_REVEAL);
-        if (!s.falc()) return rv;
-        return rv + s.get(Param.FALC_W) - s.get(Param.GAP_SIDE) + s.get(Param.LEAF_LAP);
+    public static double archReveal(DoorSpec s) {
+        return Math.max(0, s.get(Param.PROFILE) - ARCH_ON_FRAME);
     }
 
-    /** Apvado atitraukimas pagal parametrą: varčios pusė – {@link #leafSideReveal}, kita – tiesiogiai. */
-    public static double reveal(DoorSpec s, Param p) {
-        return p == Param.ARCH_REVEAL ? leafSideReveal(s) : s.get(p);
+    /** Apvado atitraukimas varčios pusėje – {@link #archReveal}. */
+    public static double leafSideReveal(DoorSpec s) {
+        return archReveal(s);
     }
 
     /** Vidurinio skersinio centras nuo grindų: nurodytas parametru arba (0) – rankenos aukštyje. */
@@ -91,7 +91,7 @@ public record DoorGeometry(
         // Staktos falcas, įeinantis į varčią: atrama – pats falcas staktos priekyje
         boolean jambLip = s.jambLip();
         double lipW = s.get(Param.JAMB_LIP_W), lipD = s.get(Param.JAMB_LIP_T);
-        double stopT = jambLip ? lipD : falc ? d - (t - lipTf + seal) : d - t;
+        double stopT = jambLip ? lipD : falc ? d - (t - lipTf + seal) : d - t - seal; // už varčios – tarpas tarpinei
 
         double frameW = s.get(Param.OPENING_W);
         double frameH = s.get(Param.OPENING_H);
@@ -162,7 +162,7 @@ public record DoorGeometry(
         // Užlaida ant staktos išsikiša prieš staktos plokštumą per užlaidos storį
         // Staktos falcui varčia ir falcas – priešingoje varstymui pusėje (falcas – atrama, varčia atsidaro nuo jo)
         double leafFrontY = falc ? (reverse ? d - t + lipT : -lipT) : jambLip ? (reverse ? 0 : d - t) : reverse ? d - t : 0;
-        double stopFrontY = jambLip ? (reverse ? 0 : d - lipD) : reverse ? 0 : falc ? t - lipT + seal : t;
+        double stopFrontY = jambLip ? (reverse ? 0 : d - lipD) : reverse ? 0 : falc ? t - lipT + seal : t + seal;
         double pivotX = hingeLeft ? leafLeft : leafRight;
         double pivotY = falc ? (reverse ? d + lipT : -lipT) : jambLip ? (reverse ? t : d - t) : reverse ? d : 0;
 

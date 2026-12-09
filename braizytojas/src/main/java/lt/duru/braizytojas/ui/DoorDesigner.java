@@ -284,11 +284,11 @@ final class DoorDesigner extends JFrame {
     /** Durų dalis, kurią galima pasirinkti braižymo lange; matmenys – projekto parametrai. */
     private enum Part {
         ANGA("Anga ir siena", Param.OPENING_W, Param.OPENING_H, Param.WALL, Param.ARCH_RISE),
-        STAKTA("Stakta", Param.PROFILE, Param.WALL, Param.STOP_W, Param.FALC_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
+        STAKTA("Stakta", Param.PROFILE, Param.WALL, Param.STOP_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
                 Param.THRESHOLD_H, Param.THRESHOLD_GAP),
-        VARCIA("Varčia", Param.LEAF_T, Param.GAP_SIDE, Param.GAP_TOP, Param.GAP_FLOOR, Param.SEAL_GAP, Param.LEAF_LAP,
+        VARCIA("Varčia", Param.LEAF_T, Param.GAP_SIDE, Param.GAP_TOP, Param.GAP_FLOOR, Param.SEAL_GAP,
                 Param.LIP_T, Param.PANEL_T, Param.BOARD_BEVEL),
-        APVADAI("Apvadai", Param.ARCH_W, Param.ARCH_T, Param.ARCH_REVEAL, Param.ARCH_REVEAL_B),
+        APVADAI("Apvadai", Param.ARCH_W),
         FURNITURA("Furnitūra", Param.HANDLE_H, Param.LOCK_BACKSET, Param.LOCK_OFFSET, Param.HINGE_COUNT, Param.HINGE_LEN,
                 Param.HINGE_TOP, Param.HINGE_BOTTOM);
 
@@ -757,7 +757,7 @@ final class DoorDesigner extends JFrame {
         switch (pt) {
             case VARCIA -> {
                 rows.add(new Object[] {"Varčios tipas", optCombo(lt.duru.braizytojas.model.Options.LeafType.values(),
-                        () -> spec.leafType(), v -> spec.setLeafType(v))});
+                        () -> spec.leafType(), v -> spec.changeLeafType(v))});
                 rows.add(new Object[] {"Vyriai", optCombo(lt.duru.braizytojas.model.Options.HingeSide.values(),
                         () -> spec.hingeSide(), v -> spec.setHingeSide(v))});
             }
@@ -2331,7 +2331,7 @@ final class DoorDesigner extends JFrame {
         });
         javax.swing.JMenu op = new javax.swing.JMenu("Permatomumas");
         javax.swing.ButtonGroup grp = new javax.swing.ButtonGroup();
-        for (int pct : new int[] {25, 50, 75}) {
+        for (int pct : new int[] {25, 50, 75, 100}) {
             javax.swing.JRadioButtonMenuItem it = new javax.swing.JRadioButtonMenuItem("Matomumas " + pct + " %",
                     b != null && Math.abs(b.opacity() * 100 - pct) < 1);
             it.addActionListener(e -> applyBackground(spec.background().withOpacity(pct / 100.0)));

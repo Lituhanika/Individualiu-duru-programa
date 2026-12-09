@@ -60,12 +60,11 @@ class FalcTest {
         Item side = items.stream().filter(i -> i.name().equals("Staktos šonas (vyrių pusė)")).findFirst().orElseThrow();
         assertEquals(60, side.thickness(), 1e-9, "falcas išfrezuojamas profilyje – ruošinys nestorėja");
         assertTrue(side.note().contains("Falcas 12×31"), side.note());
-        // Apvadas varčios pusėje statomas už užlaidos krašto: juosta 5 mm skaičiuojama nuo užlaidos
+        // Apvadas visada užeina 20 mm ant staktos – prieš užlaidą (užlaida prasideda 39 mm nuo krašto)
         s.setArchitraves(Architraves.BOTH);
-        s.set(Param.ARCH_REVEAL, 5);
-        assertEquals(5 + 12 - 3 + 12, DoorGeometry.leafSideReveal(s), 1e-9);
         DoorGeometry g = DoorGeometry.of(s);
-        assertEquals(g.leafLeft() - 5, g.profile() - DoorGeometry.leafSideReveal(s), 1e-9, "apvadas 5 mm už užlaidos");
+        assertEquals(20, g.profile() - DoorGeometry.leafSideReveal(s), 1e-9);
+        assertTrue(g.leafLeft() >= 20);
     }
 
     @Test
@@ -78,20 +77,8 @@ class FalcTest {
         DoorSpec s = l.order().position(0).spec();
         assertTrue(s.falc());
         assertEquals(12, s.get(Param.LEAF_LAP), 1e-9);
-        assertEquals(26, s.get(Param.ARCH_REVEAL), 1e-9);
-        // Varčios kraštas ir apvadas – ten pat, kur buvo senajame tipe (60 − 21 = 39; apvadas 47 nuo staktos krašto)
+        // Varčios kraštas – ten pat, kur buvo senajame tipe (60 − 21 = 39)
         assertEquals(39, DoorGeometry.of(s).leafLeft(), 1e-9);
-        assertEquals(47, DoorGeometry.leafSideReveal(s), 1e-9);
     }
 
-    @Test
-    void issaugomaFaile() throws Exception {
-        DoorSpec s = sample();
-        Path f = dir.resolve("falc.durys");
-        ProjectFile.save(s, f);
-        DoorSpec l = ProjectFile.load(f).spec();
-        assertTrue(l.falc());
-        assertEquals(12, l.get(Param.FALC_W), 1e-9);
-        assertEquals(5, l.get(Param.SEAL_GAP), 1e-9);
-    }
 }

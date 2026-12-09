@@ -104,9 +104,15 @@ public final class SheetLayout {
         titleBlock(paper, s, TB_X, FRAME_B, "Gamybos brėžinys", "1:" + k, 1);
         // Furnitūra 1 lape sutraukiama į vieną eilutę – išsamiai ji pateikta 3 lape.
         // Rėminės varčios ruošiniai pateikiami detalių sąraše (2 lapas), specifikacijoje – surinkta varčia.
-        List<Item> spec = new ArrayList<>(items.stream()
-                .filter(i -> i.hasSize() && !(i.kind() == CutList.Kind.LEAF_PART && i.name().startsWith("Varčios")))
-                .toList());
+        java.util.function.Predicate<Item> leafPart = i -> i.kind() == CutList.Kind.LEAF_PART && i.name().startsWith("Varčios");
+        List<Item> spec = new ArrayList<>(items.stream().filter(i -> i.hasSize() && !leafPart.test(i)).toList());
+        // Praleistų ruošinių numeriai nurodomi prie varčios, kad numeracija nešokinėtų be paaiškinimo
+        int[] parts = items.stream().filter(i -> i.hasSize() && leafPart.test(i)).mapToInt(Item::pos).sorted().toArray();
+        if (parts.length > 0) {
+            String range = parts.length == 1 ? String.valueOf(parts[0]) : parts[0] + "–" + parts[parts.length - 1];
+            spec.replaceAll(i -> i.kind() != CutList.Kind.LEAF ? i : new Item(i.pos(), i.name() + " (detalės " + range
+                    + " – žr. 2 lapą)", i.qty(), i.length(), i.width(), i.thickness(), i.material(), i.note(), i.kind()));
+        }
         int firstHardware = items.stream().filter(i -> i.kind() == CutList.Kind.HARDWARE).mapToInt(Item::pos).min()
                 .orElse(items.size() + 1);
         spec.add(new Item(firstHardware, "Furnitūra (vyriai, rankena, spyna)", 0, 0, 0, 0,

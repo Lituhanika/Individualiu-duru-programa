@@ -119,7 +119,7 @@ Failas: `fonas-1-eskizas-arka.png` – kliento eskizas: durys su arkiniu stiklu 
 7. Ant eskizo nubraižykite elementus, sekdami jo linijas:
    - **„Stiklas“ su arka** – ant mėlyno arkinio stiklo;
    - du **„Filingus“** – ant rudų stačiakampių.
-8. **„Fonas“ → „Permatomumas“** – išbandykite 25 %, 50 % ir 75 %.
+8. **„Fonas“ → „Permatomumas“** – išbandykite 25 %, 50 %, 75 % ir 100 % (100 % – visiškai nepermatomas).
 9. **„Fonas“ → „Rodyti“** – fonas pasislepia, o elementai lieka.
 
 ### 8 bandymas – nuotrauka su matuokle
