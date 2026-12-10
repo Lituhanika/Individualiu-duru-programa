@@ -104,10 +104,17 @@ public final class CutList {
                     + (stopNote.isEmpty() ? "" : (joint > 0 ? "; " : "") + stopNote);
             add(items, "Staktos viršus", 1, g.frameW(), d, ft, frameMat, topNote, Kind.FRAME);
         }
-        if (s.threshold() == Threshold.WOOD) {
+        if (s.threshold().wood()) {
             // Medinis slenkstis – tarp staktos šonų, per visą sienos gylį
+            String rebate = s.threshold().rebated()
+                    ? "; išlaida " + Fmt.mm(s.get(Param.THRESHOLD_REBATE)) + " mm gylio, tarpas iki atramos "
+                            + Fmt.mm(s.get(Param.THRESHOLD_STEP_GAP)) + " mm"
+                            + (s.get(Param.SEAL_GROOVE_W) > 0 && s.get(Param.SEAL_GROOVE_D) > 0
+                                    ? ", atramos šone griovelis tarpinei " + Fmt.mm(s.get(Param.SEAL_GROOVE_W)) + "×"
+                                            + Fmt.mm(s.get(Param.SEAL_GROOVE_D)) + " mm" : "")
+                    : "";
             add(items, "Slenkstis (medinis)", 1, innerW, d, s.get(Param.THRESHOLD_H), frameMat,
-                    "Tarp staktos šonų; tarpas iki varčios " + Fmt.mm(s.get(Param.THRESHOLD_GAP)) + " mm", Kind.FRAME);
+                    "Tarp staktos šonų; tarpas iki varčios " + Fmt.mm(s.get(Param.THRESHOLD_GAP)) + " mm" + rebate, Kind.FRAME);
         }
 
         // Varčia

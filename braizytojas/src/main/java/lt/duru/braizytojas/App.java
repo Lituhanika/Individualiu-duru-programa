@@ -116,7 +116,7 @@ public final class App {
                 case "--pdf" -> PdfExporter.export(OrderSheets.allSheets(order), "Užsakymas " + order.number(), out);
                 case "--png-order" -> SimpleExporters.png(orderSheets.get(0), 150, out);
                 case "--png-summary" -> SimpleExporters.png(orderSheets.get(orderSheets.size() - 1), 150, out);
-                case "--dxf" -> DxfExporter.export(spec, layout.scale(), out);
+                case "--dxf" -> DxfExporter.export(order, layout.scale(), out);
                 case "--png" -> SimpleExporters.png(layout.drawing(), 150, out);
                 case "--png2" -> SimpleExporters.png(layout.cutList(), 150, out);
                 case "--png3" -> SimpleExporters.png(layout.hardware(), 150, out);

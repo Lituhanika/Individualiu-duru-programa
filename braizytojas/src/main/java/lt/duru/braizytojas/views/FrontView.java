@@ -40,6 +40,11 @@ public final class FrontView {
     }
 
     public static Drawing build(DoorSpec s, double k) {
+        return build(s, k, true);
+    }
+
+    /** {@code detailMarks} – rodyti mazgo C žymę (DXF eksporte mazgų nėra). */
+    public static Drawing build(DoorSpec s, double k, boolean detailMarks) {
         DoorGeometry g = DoorGeometry.of(s);
         Drawing d = new Drawing(k);
         double w = g.frameW();
@@ -90,7 +95,7 @@ public final class FrontView {
         }
 
         // Slenkstis: medinis – tarp staktos šonų grindų lygyje, nuleidžiamas – varčios apačioje (nematomas)
-        if (s.threshold() == Threshold.WOOD) {
+        if (s.threshold().wood()) {
             d.rect(g.profile(), 0, g.frameW() - 2 * g.profile(), s.get(Param.THRESHOLD_H), CONTOUR);
         } else if (s.threshold() == Threshold.DROP) {
             d.rect(g.leafLeft() + 10, g.leafBottom() + 4, g.leafW() - 20, 26, HIDDEN);
@@ -142,8 +147,10 @@ public final class FrontView {
 
         // Mazgo C (pjūvis per varčios apačią) žymė varčios viduryje prie grindų
         double cr = d.paper(5), ccx = (g.leafLeft() + g.leafRight()) / 2;
-        d.circle(ccx, g.leafBottom(), cr, THIN);
-        d.text(ccx + cr * 0.8, g.leafBottom() + cr * 0.8, 5, "C", Align.LEFT, 0, true);
+        if (detailMarks) {
+            d.circle(ccx, g.leafBottom(), cr, THIN);
+            d.text(ccx + cr * 0.8, g.leafBottom() + cr * 0.8, 5, "C", Align.LEFT, 0, true);
+        }
 
         // Matmenys – tik angos plotis ir aukštis (keičiami spustelėjus)
         double t = d.paper(TIER);

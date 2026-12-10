@@ -20,11 +20,13 @@ import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.drawing.Prim.Align;
 import lt.duru.braizytojas.drawing.Prim.Xf;
 import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Order;
 import lt.duru.braizytojas.views.FrontView;
 import lt.duru.braizytojas.views.SectionView;
+import lt.duru.braizytojas.views.VerticalSection;
 
 /**
- * DXF eksportas (AutoCAD R12, ASCII). Priekinis vaizdas ir pjūvis A–A įrašomi tikru dydžiu (1:1, mm),
+ * DXF eksportas (AutoCAD R12, ASCII). Viso užsakymo pozicijos: priekinis vaizdas, pjūviai A–A ir B–B tikru dydžiu (1:1, mm),
  * užrašų aukščiai parinkti braižymui masteliu 1:k ({@code $LTSCALE = k}). Kiekvienas linijų tipas –
  * atskiras sluoksnis. Tekstas koduojamas Windows-1257 (Baltijos) kodų lentele.
  */
@@ -46,24 +48,72 @@ public final class DxfExporter {
         Files.write(file, encode(build(s, k)));
     }
 
-    /** DXF turinys kaip tekstas (koduojamas {@link #encode}). */
+    public static void export(Order o, int k, Path file) throws IOException {
+        Files.write(file, encode(build(o, k)));
+    }
+
+    /** Vienos pozicijos DXF (kaip vienos pozicijos užsakymas). */
     public static String build(DoorSpec s, int k) {
-        Drawing front = FrontView.build(s, k);
-        Drawing section = SectionView.build(s, k);
-        Bounds fb = front.bounds();
-        Bounds sb = section.bounds();
-        double gap = 25.0 * k;
-        double dy = fb.minY - gap - sb.maxY;
+        return build(Order.single(s), k);
+    }
 
-        List<Prim> prims = new ArrayList<>(front.prims());
-        prims.addAll(section.transformed(new Xf(1, 0, dy)));
+    /**
+     * Viso užsakymo DXF: kiekviena pozicija – atskira eilutė (priekinis vaizdas, pjūvis A–A, pjūvis B–B per
+     * durų vidurį), virš jos – pozicijos žymė ir kiekis. Vaizdai 1:1 (mm), grindų lygis eilutėje bendras.
+     */
+    public static String build(Order o, int k) {
+        return fromPrims(prims(o, k), k);
+    }
+
+    /** Užsakymo DXF primityvai (modelio mm). */
+    public static List<Prim> prims(Order o, int k) {
+        List<Prim> prims = new ArrayList<>();
         Drawing titles = new Drawing(k);
-        double cx = (fb.minX + fb.maxX) / 2;
-        titles.text(cx, fb.maxY + titles.paper(4), 5, "PRIEKINIS VAIZDAS (braižyti M 1:" + k + ")", Align.CENTER, 0, true);
-        titles.text(cx, sb.maxY + dy + titles.paper(4), 5, "PJŪVIS A–A (braižyti M 1:" + k + ")", Align.CENTER, 0, true);
-        prims.addAll(titles.prims());
+        double gap = 25.0 * k, titleGap = titles.paper(4), rowTitle = titles.paper(12);
+        double base = 0;
+        boolean first = true;
+        for (Order.Position pos : o.positions()) {
+            DoorSpec s = pos.spec();
+            Drawing front = FrontView.build(s, k, false);
+            VerticalSection.markOnFront(front, s);
+            Drawing a = SectionView.build(s, k, false);
+            Drawing b = VerticalSection.build(s, k);
+            Bounds fb = front.bounds(), ab = a.bounds(), bb = b.bounds();
+            double th = titles.paper(5);
+            double above = Math.max(fb.maxY, bb.maxY) + titleGap + th + rowTitle;
+            if (!first) base -= above;
+            first = false;
 
-        return fromPrims(prims, k);
+            // Priekinis vaizdas ir po juo pjūvis A–A – tos pačios x koordinatės (projekcinis ryšys)
+            double left = Math.min(fb.minX, ab.minX);
+            double dx = -left;
+            double fc = (fb.minX + fb.maxX) / 2 + dx;
+            double twF = titleW(titles, "PRIEKINIS VAIZDAS"), twB = titleW(titles, "PJŪVIS B–B");
+            prims.addAll(front.transformed(new Xf(1, dx, base)));
+            double aTop = base + fb.minY - gap - titleGap - th;
+            double dyA = aTop - ab.maxY;
+            prims.addAll(a.transformed(new Xf(1, dx, dyA)));
+            // Pjūvis B–B – priekinio vaizdo dešinėje, grindys tame pačiame lygyje
+            double bw = bb.maxX - bb.minX, slotB = Math.max(bw, twB);
+            double xB = Math.max(fb.maxX + dx, fc + twF / 2) + gap;
+            prims.addAll(b.transformed(new Xf(1, xB + (slotB - bw) / 2 - bb.minX, base)));
+
+            double titleY = base + Math.max(fb.maxY, bb.maxY) + titleGap;
+            titles.text(fc, titleY, 5, "PRIEKINIS VAIZDAS", Align.CENTER, 0, true);
+            titles.text(xB + slotB / 2, titleY, 5, "PJŪVIS B–B", Align.CENTER, 0, true);
+            titles.text((ab.minX + ab.maxX) / 2 + dx, aTop + titleGap, 5, "PJŪVIS A–A", Align.CENTER, 0, true);
+            double rowTop = base + above - rowTitle;
+            titles.text(0, rowTop + titles.paper(4), 7, pos.mark() + " – " + pos.qty() + " vnt. (braižyti M 1:" + k + ")",
+                    Align.LEFT, 0, true);
+            base = dyA + ab.minY - gap;
+        }
+        prims.addAll(titles.prims());
+        return prims;
+    }
+
+    /** Pavadinimo (5 mm raidžių) plotis modelio mm. */
+    private static double titleW(Drawing d, String s) {
+        return s.length() * d.paper(5) * Prim.Text.CHAR_W * 1.1;
     }
 
     /** DXF failas iš primityvų (modelio mm); {@code ltscale} – brūkšninių linijų mastelis. */

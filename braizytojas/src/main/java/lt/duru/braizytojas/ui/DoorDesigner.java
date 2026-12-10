@@ -285,7 +285,8 @@ final class DoorDesigner extends JFrame {
     private enum Part {
         ANGA("Anga ir siena", Param.OPENING_W, Param.OPENING_H, Param.WALL, Param.ARCH_RISE),
         STAKTA("Stakta", Param.PROFILE, Param.WALL, Param.STOP_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
-                Param.THRESHOLD_H, Param.THRESHOLD_GAP),
+                Param.THRESHOLD_H, Param.THRESHOLD_GAP, Param.THRESHOLD_REBATE, Param.THRESHOLD_STEP_GAP,
+                Param.SEAL_GROOVE_W, Param.SEAL_GROOVE_D),
         VARCIA("Varčia", Param.LEAF_T, Param.GAP_SIDE, Param.GAP_TOP, Param.GAP_FLOOR, Param.SEAL_GAP,
                 Param.LIP_T, Param.PANEL_T, Param.BOARD_BEVEL),
         APVADAI("Apvadai", Param.ARCH_W),
@@ -3655,6 +3656,14 @@ final class DoorDesigner extends JFrame {
             labels.add(new ValueLabel(box, value, title, allowZero, apply));
         }
 
+        /**
+         * Kontūro taškas, lanko rankenėlė ar elemento rankenėlė po pele svarbesnė už skaičių: išlenkus staktą jos
+         * ilgio ar spindulio užrašas atsiduria ant taško, o taškas turi likti tempiamas.
+         */
+        private boolean grabsBeforeLabel(Hit h) {
+            return h.kind() == HitKind.VERTEX || h.kind() == HitKind.MID || h.kind() == HitKind.HANDLE;
+        }
+
         private ValueLabel labelAt(int x, int y) {
             if (tool != Tool.SELECT) return null;
             for (int i = labels.size() - 1; i >= 0; i--) {
@@ -3943,7 +3952,7 @@ final class DoorDesigner extends JFrame {
                 if (bgCalib > 0) repaint(); // kryželis seka pelę
                 return;
             }
-            boolean onLabel = labelAt(x, y) != null && doorHandleAt(x, y) < 0;
+            boolean onLabel = labelAt(x, y) != null && doorHandleAt(x, y) < 0 && !grabsBeforeLabel(hitAt(x, y));
             if (onLabel != overLabel) {
                 overLabel = onLabel;
                 repaint();
@@ -4025,8 +4034,8 @@ final class DoorDesigner extends JFrame {
                 cy0 = cy1 = snapLeafY(p.y);
                 return;
             }
-            ValueLabel vl = doorHandleAt(e.getX(), e.getY()) >= 0 ? null : labelAt(e.getX(), e.getY());
             Hit h = hitAt(e.getX(), e.getY());
+            ValueLabel vl = doorHandleAt(e.getX(), e.getY()) >= 0 || grabsBeforeLabel(h) ? null : labelAt(e.getX(), e.getY());
             // Pasirinkto elemento atstumo užrašas ant lentos: tempiant – tempiama lenta, spustelėjus – įvedamas atstumas
             pendingLabel = vl != null && h.kind() == HitKind.BOARD && vl.title().startsWith("Atstumas") ? vl : null;
             if (vl != null && pendingLabel == null) {
@@ -5807,7 +5816,7 @@ final class DoorDesigner extends JFrame {
             // Stakta
             Area frame = new Area(geo.frameOutline().path());
             frame.subtract(new Area(geo.frameOffset(geo.profile()).path()));
-            if (spec.threshold() == lt.duru.braizytojas.model.Options.Threshold.WOOD) {
+            if (spec.threshold().wood()) {
                 // Medinis slenkstis tarp staktos šonų
                 frame.add(new Area(new Rectangle2D.Double(geo.profile(), 0, geo.frameW() - 2 * geo.profile(),
                         spec.get(Param.THRESHOLD_H))));

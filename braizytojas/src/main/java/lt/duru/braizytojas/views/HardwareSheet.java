@@ -41,12 +41,11 @@ final class HardwareSheet {
                 SheetLayout.FRAME_T - SheetLayout.FRAME_B, LineStyle.FRAME);
         paper.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
         paper.text(x0 + w / 2, 280, SheetLayout.TITLE_H, "FURNITŪROS IŠDĖSTYMAS", Align.CENTER, 0, true);
-        paper.text(x0 + w / 2, 273, 3, SheetLayout.fit("Projektas: " + s.info(Info.PROJECT) + "   Brėžinio Nr.: "
-                + s.info(Info.DRAWING_NO), w - 4, 3), Align.CENTER);
+        paper.text(x0 + w / 2, 273, 3, SheetLayout.fit("Projektas: " + s.info(Info.PROJECT), w - 4, 3), Align.CENTER);
+        SheetLayout.sheetHeader(paper, s, SheetLayout.A4_FRAME_R, SheetLayout.FRAME_T, 3);
 
-        // Apačioje: spaudas ir furnitūros specifikacija
-        SheetLayout.smallTitleBlock(paper, s, "Individualių durų furnitūra", 3);
-        double tableTop = table(paper, s, g, items, x0, 30, w);
+        // Apačioje: furnitūros specifikacija
+        double tableTop = table(paper, s, g, items, x0, SheetLayout.FRAME_B + 5, w);
 
         // Kairėje: varčios kraštas vyrių pusėje
         double viewTop = 262, viewBottom = tableTop + 14;

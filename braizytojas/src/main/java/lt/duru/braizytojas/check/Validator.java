@@ -37,6 +37,8 @@ public final class Validator {
     /** Rekomenduojamas medienos plotis tarp išpjovų, mm (elementai iki varčios krašto neribojami). */
     public static final double DESIGN_EDGE = 40;
     public static final double MIN_CUTOUT = 80;
+    /** Mažiausias slenksčio storis po išlaidos frezavimu, mm. */
+    public static final double MIN_REBATE_REST = 8;
 
     private Validator() {
     }
@@ -59,6 +61,21 @@ public final class Validator {
         } else if (g.leafH() > MAX_LEAF_H) {
             out.add(warning(Param.OPENING_H, "Aukšta varčia (" + Fmt.mm(g.leafH())
                     + " mm) – rekomenduojamas trečias vyris ir stabilizuota šerdis."));
+        }
+
+        // Slenksčio išlaida: po frezavimo slenkstyje turi likti medienos
+        if (s.threshold().rebated()) {
+            double rb = s.get(Param.THRESHOLD_REBATE);
+            if (s.get(Param.THRESHOLD_H) - rb < MIN_REBATE_REST) {
+                out.add(error(Param.THRESHOLD_H, "Slenkstis per žemas išlaidai: po " + Fmt.mm(rb)
+                        + " mm frezavimo turi likti bent " + Fmt.mm(MIN_REBATE_REST) + " mm (slenksčio aukštis bent "
+                        + Fmt.mm(rb + MIN_REBATE_REST) + " mm)."));
+            }
+            double gw = s.get(Param.SEAL_GROOVE_W);
+            if (gw > 0 && s.get(Param.SEAL_GROOVE_D) > 0 && gw >= rb) {
+                out.add(error(Param.SEAL_GROOVE_W, "Griovelis tarpinei per platus: jis turi tilpti atramos šone ("
+                        + Fmt.mm(rb) + " mm)."));
+            }
         }
 
         // Stakta ir išlaida

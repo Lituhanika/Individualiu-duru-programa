@@ -58,6 +58,44 @@ class ThresholdTest {
     }
 
     @Test
+    void slenkstisSuIslaidaPailginaVarcia() throws Exception {
+        DoorSpec s = new DoorSpec();
+        s.set(Param.OPENING_H, 2080);
+        s.set(Param.PROFILE, 48);
+        s.set(Param.THRESHOLD_H, 20);
+        s.set(Param.THRESHOLD_GAP, 3);
+        s.setThreshold(Threshold.WOOD);
+        DoorGeometry wood = DoorGeometry.of(s);
+        s.setThreshold(Threshold.WOOD_REBATE);
+        DoorGeometry g = DoorGeometry.of(s);
+        // 3 mm tarpas nuo nufrezuoto paviršiaus: 20 − 12 + 3
+        assertEquals(11, g.leafBottom(), 1e-9);
+        assertEquals(wood.leafH() + 12, g.leafH(), 1e-9);
+        Item th = find(CutList.build(s), "Slenkstis (medinis)");
+        assertEquals(20, th.thickness(), 1e-9);
+        assertTrue(th.note().contains("išlaida 12 mm"), th.note());
+        assertFalse(Validator.hasErrors(Validator.validate(s)), Validator.validate(s).toString());
+        // Varčia lygi; atrama 5 mm už jos, atramos šone – griovelis tarpinei 4×6 jos viduryje
+        assertFalse(find(CutList.build(s), "Varčia").note().contains("išpjova slenksčio"));
+        assertTrue(th.note().contains("griovelis tarpinei 4×6 mm"), th.note());
+        double[] r = lt.duru.braizytojas.views.BottomDetail.rebateSpan(g, s);
+        assertEquals(g.leafFrontY() + g.leafT() + 5, r[1], 1e-9);
+        assertEquals(20 - 6 - 2, lt.duru.braizytojas.views.BottomDetail.grooveY(s), 1e-9);
+        // Per platus griovelis netelpa atramos šone
+        s.set(Param.SEAL_GROOVE_W, 10);
+        s.set(Param.THRESHOLD_REBATE, 10);
+        assertTrue(Validator.hasErrors(Validator.validate(s)));
+        s.set(Param.SEAL_GROOVE_W, 4);
+        s.set(Param.THRESHOLD_REBATE, 12);
+        // Per žemas slenkstis išlaidai – klaida
+        s.set(Param.THRESHOLD_H, 15);
+        assertTrue(Validator.hasErrors(Validator.validate(s)));
+        Path f = dir.resolve("r.durys");
+        ProjectFile.save(s, f);
+        assertEquals(Threshold.WOOD_REBATE, ProjectFile.load(f).spec().threshold());
+    }
+
+    @Test
     void nuleidziamasSlenkstisFurnituroje() {
         DoorSpec s = new DoorSpec();
         s.setThreshold(Threshold.DROP);

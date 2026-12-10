@@ -19,7 +19,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
-import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
@@ -60,12 +59,18 @@ final class ParameterPanel extends JPanel {
     /** Šiame lange nerodomi laukai – jų reikšmės lieka ir naudojamos skaičiavimuose. */
     private static final Set<Param> HIDDEN = Set.of(Param.STOP_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
             Param.GAP_SIDE, Param.GAP_TOP, Param.SEAL_GAP,
-            Param.LIP_T, Param.PANEL_COUNT, Param.GLASS_REBATE, Param.BEAD_W, Param.BEAD_H);
+            Param.LIP_T, Param.PANEL_COUNT, Param.GLASS_REBATE, Param.BEAD_W, Param.BEAD_H,
+            Param.BOARD_BEVEL, Param.MID_RAIL_Y,
+            Param.HINGE_COUNT, Param.HINGE_LEN, Param.HINGE_TOP, Param.HINGE_BOTTOM, Param.HANDLE_H,
+            Param.LOCK_BACKSET, Param.LOCK_OFFSET);
+    /** Šiame lange visai nerodomos skiltys (gamybos ruošiniai, brėžinio nustatymai). */
+    private static final Set<Group> HIDDEN_GROUPS = Set.of(Group.TARPAI, Group.GAMYBA, Group.BREZINYS);
     /** Filingo storiai, iš kurių renkamasi (įprasti plokščių storiai), mm. */
     static final double[] PANEL_THICKNESSES = {6, 8, 10, 12, 16, 18, 19, 22, 25};
     private final JComboBox<String> panelT = new JComboBox<>();
     /** Laukai po „Slenksčio“ pasirinkimu: rodomi pagal slenksčio tipą. */
-    private static final List<Param> THRESHOLD_ROWS = List.of(Param.GAP_FLOOR, Param.THRESHOLD_H, Param.THRESHOLD_GAP);
+    private static final List<Param> THRESHOLD_ROWS = List.of(Param.GAP_FLOOR, Param.THRESHOLD_H, Param.THRESHOLD_GAP,
+            Param.THRESHOLD_REBATE, Param.THRESHOLD_STEP_GAP,             Param.SEAL_GROOVE_W, Param.SEAL_GROOVE_D);
     private final JComboBox<Construction> construction = new JComboBox<>(Construction.values());
     private final JComboBox<HingeSide> hinge = new JComboBox<>(HingeSide.values());
     private final JComboBox<Architraves> architraves = new JComboBox<>(Architraves.values());
@@ -77,8 +82,6 @@ final class ParameterPanel extends JPanel {
     private final JComboBox<ArchJoint> jointA = new JComboBox<>(ArchJoint.values());
     private final JComboBox<ArchJoint> jointB = new JComboBox<>(ArchJoint.values());
     private final JLabel derived = new JLabel();
-    private final javax.swing.JCheckBox hingeCustom = new javax.swing.JCheckBox("Kiekvienas vyris atskirai");
-    private final JTextField hingeField = new JTextField(14);
 
     ParameterPanel(DoorSpec spec, Runnable onChange) {
         this.spec = spec;
@@ -92,7 +95,8 @@ final class ParameterPanel extends JPanel {
         add(calc);
 
         for (Group g : Group.values()) {
-            if (g == Group.TARPAI) continue; // tarpo iki grindų laukas perkeltas į „Staktos“ skiltį
+            // Tarpo iki grindų laukas perkeltas į „Staktos“ skiltį; anga ir siena – irgi „Staktoje“
+            if (HIDDEN_GROUPS.contains(g) || g == Group.ANGA) continue;
             JPanel sec = section(g.label);
             int row = 0;
             if (g == Group.VARCIA) {
@@ -103,6 +107,9 @@ final class ParameterPanel extends JPanel {
                 row = combo(sec, row, "Vyrių pusė", hinge, v -> spec().setHingeSide(v));
             }
             if (g == Group.STAKTA) {
+                for (Param p : Param.values()) {
+                    if (p.group == Group.ANGA && !p.fixed() && !HIDDEN.contains(p)) row = trackedSpinner(sec, row, p);
+                }
                 row = combo(sec, row, "Slenkstis", threshold, v -> {
                     spec().setThreshold(v);
                     showThresholdRows();
@@ -124,7 +131,6 @@ final class ParameterPanel extends JPanel {
                 if (p.group != g || p.fixed() || HIDDEN.contains(p) || THRESHOLD_ROWS.contains(p)) continue;
                 row = p == Param.PANEL_T ? panelThickness(sec, row) : trackedSpinner(sec, row, p);
             }
-            if (g == Group.FURNITURA) row = hingeRows(sec, row);
             add(sec);
         }
 
@@ -156,7 +162,6 @@ final class ParameterPanel extends JPanel {
             threshold.setSelectedItem(s.threshold());
             jointA.setSelectedItem(s.jointA());
             jointB.setSelectedItem(s.jointB());
-            loadHinges(s);
             loadPanelThickness(s);
         } finally {
             updating = false;
@@ -330,10 +335,14 @@ final class ParameterPanel extends JPanel {
      * tarpas iki grindų. Paslėptų laukų reikšmės nekeičiamos.
      */
     private void showThresholdRows() {
-        boolean wood = spec.threshold() == lt.duru.braizytojas.model.Options.Threshold.WOOD;
+        boolean wood = spec.threshold().wood();
         setRowVisible(Param.GAP_FLOOR, !wood);
         setRowVisible(Param.THRESHOLD_H, wood);
         setRowVisible(Param.THRESHOLD_GAP, wood);
+        boolean reb = spec.threshold().rebated();
+        for (Param p : List.of(Param.THRESHOLD_REBATE, Param.THRESHOLD_STEP_GAP,                 Param.SEAL_GROOVE_W, Param.SEAL_GROOVE_D)) {
+            setRowVisible(p, reb);
+        }
         revalidate();
         repaint();
     }
@@ -363,122 +372,10 @@ final class ParameterPanel extends JPanel {
             } else {
                 spec.set(p, v);
             }
-            if (p == Param.HINGE_COUNT) {
-                updating = true;
-                try {
-                    loadHinges(spec);
-                } finally {
-                    updating = false;
-                }
-            }
             changed();
         });
         spinners.put(p, sp);
         return stacked(sec, row, label(frame ? "Staktos plotis (kaip mazge B)" : p.label), sp, p.unit());
-    }
-
-    /** Atskiros vyrių padėtys: žymimasis langelis ir aukščių sąrašas (vyrio apačia nuo varčios apačios). */
-    private int hingeRows(JPanel sec, int row) {
-        GridBagConstraints c = at(0, row);
-        c.gridwidth = 3;
-        sec.add(hingeCustom, c);
-        hingeCustom.setToolTipText("Įjungus kiekvieno vyrio aukštis nurodomas atskirai (galima ir tempti braižymo lange)");
-        hingeCustom.addActionListener(e -> {
-            if (updating) return;
-            if (hingeCustom.isSelected()) {
-                // Pradžiai – dabartinės (tolygios) padėtys
-                DoorGeometry g = DoorGeometry.of(spec);
-                List<Double> h = new java.util.ArrayList<>();
-                for (double ctr : g.hingeCenters()) h.add((double) Math.round(ctr - g.hingeLen() / 2 - g.leafBottom()));
-                spec.setHingeHeights(h);
-            } else {
-                spec.setHingeHeights(List.of());
-            }
-            loadHinges(spec);
-            changed();
-        });
-        JLabel l = label("Vyrių apačios nuo varčios apačios");
-        l.setToolTipText("Pvz. „250; 1000; 1750“ – po vieną reikšmę kiekvienam vyriui, mm");
-        int next = stacked(sec, row + 1, l, hingeField, "mm");
-        hingeField.setToolTipText(l.getToolTipText());
-        hingeField.getDocument().addDocumentListener(new DocumentListener() {
-            private void update() {
-                if (updating || !hingeCustom.isSelected()) return;
-                List<Double> h = parseHeights(hingeField.getText());
-                hingeField.setBackground(h == null ? ERROR_BG : UIManager.getColor("TextField.background"));
-                if (h == null) return;
-                spec.setHingeHeights(h);
-                updating = true;
-                try {
-                    spinners.get(Param.HINGE_COUNT).setValue(spec.get(Param.HINGE_COUNT));
-                } finally {
-                    updating = false;
-                }
-                changed();
-            }
-
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                update();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                update();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                update();
-            }
-        });
-        return next;
-    }
-
-    /** „250; 1000; 1750“ → sąrašas; netinkamas tekstas ar mažiau nei 2 vyriai – {@code null}. */
-    static List<Double> parseHeights(String text) {
-        List<Double> out = new java.util.ArrayList<>();
-        for (String part : text.split("[;\\s]+")) {
-            if (part.isBlank()) continue;
-            try {
-                out.add(Double.parseDouble(part.trim().replace(',', '.')));
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
-        return out.size() >= 2 && out.size() <= Param.HINGE_COUNT.max ? out : null;
-    }
-
-    /** Vartotojas šiuo metu rašo vyrių aukščius. */
-    boolean editingHinges() {
-        return hingeField.isFocusOwner();
-    }
-
-    /** Atnaujina vyrių laukus pagal duris (pvz., automatiškai pridėjus vyrį). */
-    void syncHinges() {
-        updating = true;
-        try {
-            spinners.get(Param.HINGE_COUNT).setValue(spec.get(Param.HINGE_COUNT));
-            loadHinges(spec);
-        } finally {
-            updating = false;
-        }
-    }
-
-    private void loadHinges(DoorSpec s) {
-        boolean custom = !s.hingeHeights().isEmpty();
-        hingeCustom.setSelected(custom);
-        hingeField.setEnabled(custom);
-        hingeField.setBackground(UIManager.getColor("TextField.background"));
-        if (custom) {
-            String t = String.join("; ", s.hingeHeights().stream().map(Fmt::mm).toList());
-            if (!s.hingeHeights().equals(parseHeights(hingeField.getText()))) hingeField.setText(t);
-        } else {
-            hingeField.setText("");
-        }
-        // Tolygaus išdėstymo atstumai netaikomi, kai kiekvienas vyris nurodytas atskirai
-        spinners.get(Param.HINGE_TOP).setEnabled(!custom);
-        spinners.get(Param.HINGE_BOTTOM).setEnabled(!custom);
     }
 
     private <E> int combo(JPanel sec, int row, String label, JComboBox<E> box, Consumer<E> set) {

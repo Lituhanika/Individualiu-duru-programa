@@ -132,12 +132,23 @@ public final class Options {
     public enum Threshold {
         NONE("Be slenksčio"),
         WOOD("Medinis slenkstis"),
+        WOOD_REBATE("Medinis slenkstis su išlaida"),
         DROP("Nuleidžiamas slenkstis (automatinis)");
 
         public final String label;
 
         Threshold(String label) {
             this.label = label;
+        }
+
+        /** Medinis slenkstis (su išlaida ar be jos). */
+        public boolean wood() {
+            return this == WOOD || this == WOOD_REBATE;
+        }
+
+        /** Slenksčio viršus po varčia nufrezuotas žemiau, varčios apačioje – išpjova atramai. */
+        public boolean rebated() {
+            return this == WOOD_REBATE;
         }
 
         @Override

@@ -85,7 +85,7 @@ Parametras „Varčios tipas“:
 
 Numatytasis staktos plotis: lygiai varčiai visas plotis 40 mm (profilis 28 + išlaida 12); užlaidai ant staktos 52 mm (40 + falcas 12); staktos falcui, įeinančiam į varčią, 52 mm (profilis 40 + falcas 12). Pakeitus varčios kraštą, mazge B rodomas staktos plotis išlieka toks pat (pvz. įvedus 45, kitam tipui irgi 45 – užlaidai ir staktos falcui prie jo pridedamas falcas 12).
 
-**Parametrų formoje** (kairėje) nerodomi išlaidos plotis, staktos falco plotis ir storis bei skiltis „Tarpai“ (šoniniai, viršutinis tarpai ir tarpas tarpinei). Jų reikšmės lieka projekte ir naudojamos skaičiavimuose; juos galima keisti „Durų dalių“ skydeliuose. Skiltyje „Stakta“ po „Slenksčio“ pasirinkimu rodomas tik tam slenksčiui tinkantis laukas: be slenksčio ar su nuleidžiamu slenksčiu – „Tarpas iki grindų“, su mediniu slenksčiu – „Medinio slenksčio aukštis“ ir „Tarpas tarp varčios ir slenksčio“. Skiltyje „Varčia“ nerodomi užlaidos storis, filingų skaičius, stiklo įleidimas į falcą ir stiklajuostės plotis bei aukštis (jų reikšmės irgi lieka). Filingo storis ten pasirenkamas iš sąrašo: 6, 8, 10, 12, 16, 18, 19, 22, 25 mm; jei projekte įrašytas kitoks storis, jis pridedamas prie sąrašo ir nepasikeičia.
+**Parametrų formoje** (kairėje) nerodomi išlaidos plotis, staktos falco plotis ir storis bei skiltis „Tarpai“ (šoniniai, viršutinis tarpai ir tarpas tarpinei). Jų reikšmės lieka projekte ir naudojamos skaičiavimuose; juos galima keisti „Durų dalių“ skydeliuose. Atskiros skilties „Anga ir siena“ nėra: angos plotis, aukštis, sienos storis ir arkos pakilimas yra skilties „Stakta“ viršuje. Skiltyje „Stakta“ po „Slenksčio“ pasirinkimu rodomas tik tam slenksčiui tinkantis laukas: be slenksčio ar su nuleidžiamu slenksčiu – „Tarpas iki grindų“, su mediniu slenksčiu – „Medinio slenksčio aukštis“ ir „Tarpas tarp varčios ir slenksčio“, su išlaida dar „Slenksčio išlaidos gylis“, „Tarpas iki slenksčio atramos“ ir griovelio tarpinei plotis bei gylis. Skiltyje „Varčia“ nerodomi užlaidos storis, filingų skaičius, stiklo įleidimas į falcą ir stiklajuostės plotis bei aukštis (jų reikšmės irgi lieka). Taip pat nerodomi lentų nuožulnumo plotis ir vidurinio skersinio centras nuo grindų. Filingo storis ten pasirenkamas iš sąrašo: 6, 8, 10, 12, 16, 18, 19, 22, 25 mm; jei projekte įrašytas kitoks storis, jis pridedamas prie sąrašo ir nepasikeičia. Skiltyje „Furnitūra“ liko tik vyrių tipas, rankena ir spyna: vyrių skaičius, aukštis ir padėtys, rankenos aukštis, spynos atstumas iki ašies ir atstumas tarp rankenos ir cilindro keičiami braižymo lange („Durų dalys → Furnitūra“, vyrius galima tempti). Skilčių „Gamyba (ruošiniai)“ ir „Brėžinys“ formoje nėra – naudojamos projekto (numatytosios) reikšmės.
 
 **Apvadai** visada užeina 20 mm ant staktos nuo jos krašto sienos pusėje, abiejose pusėse vienodai; apvado storis visada 16 mm. Abu dydžiai fiksuoti ir formoje nerodomi; keičiamas tik apvado plotis.
 
@@ -106,15 +106,15 @@ Atitiktį tikrina testas `SampleOrderTest`. Failo formatas leidžia bendrus viso
 
 ## Ką sudaro brėžinys
 
-**1 lapas (A3, gulsčias) – gamybos brėžinys**
+**1 lapas (A4, gulsčias) – gamybos brėžinys**
 
 - **Priekinis vaizdas.** Rodo staktą, apvadus su 45° sandūromis ir varčią su filingais arba stiklu. Rėminės varčios karkaso lentos matomos: statramsčiai per visą varčios aukštį, skersiniai tarp jų (arkinės ar laisvo kontūro varčios viršutinis skersinis seka kontūrą), filingai su profiliu (vidinis laukas ir įstrižos kampų linijos). Tos pačios lentos rodomos užsakymo lapo ir pasiūlymo eskizuose, furnitūros lape ir braižymo lange. Nematomos briaunos braižomos brūkšnine linija.
 - **Furnitūra ir žymės.** Pažymėti vyriai, rankena, cilindras ir spynos korpusas, varstymo trikampis ir pjūvio A–A žymė.
 - **Priekinio vaizdo matmenys:** angos plotis ir aukštis (stakta statoma tiesiai į angą, be montavimo tarpo).
 - **Pjūvis A–A.** Projekcijoje sulygiuotas su priekiniu vaizdu. Perpjautos detalės užbrūkšniuotos: siena 45°, mediena 135°. Taip pat rodomas varstymo lankas; matmenys – angos plotis ir sienos storis.
 - **Mazgas B** – staktos, išlaidos, apvadų ir varčios krašto pjūvis stambesniu masteliu su pagrindiniais matmenimis (be nuorodų į detales). Lygiai varčiai stakta yra L formos: išlaida išfrezuota pačioje staktoje (nuo varčios iki staktos galo), jos paviršiuje prie varčios – tarpinės griovelis (4×5 mm). Staktos sienos pusėje parodyta montavimo išėma, varčios kampai užapvalinti, o paslėpti vyriai nubraižomi kaip plokštelės staktoje ir varčios krašte.
-- **Mazgas C** (apačioje dešinėje) – vertikalus pjūvis per varčios apačią: tarpas iki grindų arba medinio slenksčio (ir slenksčio aukštis), nuleidžiamo slenksčio išfrezavimas. Priekiniame vaizde pažymėtas apskritimu „C“. Matmenis galima keisti brėžinyje: tarpą iki grindų (be slenksčio ar su nuleidžiamu), su mediniu slenksčiu – tarpą iki slenksčio ir slenksčio aukštį.
-- **Specifikacija** – apatiniame kairiajame kampe. Pastabų ir spaudo 1 lape nėra; brėžinio Nr., data ir lapo numeris – viena eilute viršutiniame dešiniajame kampe.
+- **Mazgas C** (apačioje dešinėje) – vertikalus pjūvis per varčios apačią: tarpas iki grindų arba medinio slenksčio (ir slenksčio aukštis), slenksčio išlaida (laiptelis už varčios), nuleidžiamo slenksčio išfrezavimas. Priekiniame vaizde pažymėtas apskritimu „C“. Matmenis galima keisti brėžinyje: tarpą iki grindų (be slenksčio ar su nuleidžiamu), su mediniu slenksčiu – tarpą iki slenksčio ir slenksčio aukštį; su išlaida – tik slenksčio aukštį (kiti išlaidos dydžiai keičiami formoje).
+- **Specifikacijos** 1 lape nėra – visos detalės pateiktos 2 lape (detalių sąraše). Pastabų ir spaudo nėra nė viename lape; brėžinio Nr., data ir lapo numeris (pvz. „Lapas 2 / 3“) visuose trijuose lapuose rašomi viena eilute viršutiniame dešiniajame rėmelio kampe.
 
 Vaizdų mastelis (1:10–1:50) ir mazgo mastelis (1:1–1:10) parenkami automatiškai, kad viskas tilptų lape.
 
@@ -126,7 +126,7 @@ Gamybos brėžinyje (1 lapas) paliekami tik pagrindiniai matmenys: priekiniame v
 | --- | --- |
 | Priekinis vaizdas: 900 ir 2080 | Angos plotį ir aukštį |
 | Mazgas B | Staktos plotį (lygiai varčiai – visą su išlaida, kitoms – profilį), apvado plotį, varčios storį, sienos storį |
-| Mazgas C | Tarpą iki grindų (be slenksčio ar su nuleidžiamu); su mediniu slenksčiu – tarpą tarp varčios ir slenksčio bei slenksčio aukštį |
+| Mazgas C | Tarpą iki grindų (be slenksčio ar su nuleidžiamu); su mediniu slenksčiu – tarpą tarp varčios ir slenksčio bei slenksčio aukštį; su išlaida – tik slenksčio aukštį |
 
 Furnitūros lapo (3 lapas) matmenys – tik peržiūrai. Jei reikšmė už parametro ribų, ji apribojama, o būsenos juostoje parašoma leistina sritis. Laisvas praėjimas ir spynos korpuso matmenys nekeičiami (jie apskaičiuojami arba priklauso nuo spynos).
 
@@ -143,7 +143,7 @@ Furnitūros lapo (3 lapas) matmenys – tik peržiūrai. Jei reikšmė už param
 | Grupė | Pasirinkimai | Ką keičia |
 | --- | --- | --- |
 | Vyriai | Įsukami (cilindriniai), kortiniai (užlaidiniai), paslėpti (3D reguliuojami); skaičius, aukštis, padėtys | Brėžinio žymėjimą (paslėpti – brūkšnine linija), leistiną apkrovą, mažiausią varčios storį |
-| Slenkstis | Be slenksčio, medinis (aukštis ir tarpas iki varčios – varčia prasideda virš slenksčio), nuleidžiamas automatinis (varčios apačioje) | Varčios aukštį, slenkstį detalių sąraše ar furnitūroje, kainą, brėžinį ir pastabas |
+| Slenkstis | Be slenksčio, medinis (aukštis ir tarpas iki varčios – varčia prasideda virš slenksčio), medinis su išlaida (po varčia slenkstis nufrezuotas 12 mm žemiau, tarpas iki varčios matuojamas nuo nufrezuoto paviršiaus, todėl varčia 12 mm aukštesnė; už varčios ir 5 mm tarpo – atrama per visą slenksčio aukštį, jos šone, atsuktame į varčią, viduryje – 4×6 mm griovelis tarpinei; visi šie dydžiai keičiami; po frezavimo slenkstyje turi likti bent 8 mm, griovelis turi tilpti atramos šone), nuleidžiamas automatinis (varčios apačioje) | Varčios aukštį, slenkstį detalių sąraše ar furnitūroje, kainą, brėžinį ir pastabas |
 | Rankena | Ant rozetės (cilindras po rankena) arba „Spyna virš rankenos“ (rankenos aukštis tas pats, cilindras – virš jos); aukštis nuo grindų | Brėžinio žymėjimą, spynos korpuso vietą, tikrinimą, ar rozetė neužlips ant filingo ar stiklo |
 | Spyna | Tik skląstis, su raktu (BB), cilindrinė (PZ), sanmazgo (WC), magnetinė; atstumas iki ašies, atstumas tarp ašių | Cilindrą, rakto angą ar WC fiksatorių brėžinyje; korpuso dydį; detalių sąrašą (pvz., cilindro ilgis pagal varčios storį, sklendės plokštelė) |
 
@@ -168,7 +168,7 @@ Langas valdomas pele, režimų ir įrankių perjungti nereikia. Įrankių juosto
 | Karkaso lentų tempimas | Rėminėje ir įstiklintoje varčioje: statramsčio vidinis kraštas – statramsčių plotis (abiejų), viršutinio / apatinio skersinio kraštas – jo plotis, vidurinio skersinio kraštas – plotis (kitas kraštas lieka), visas vidurinis skersinis – perkeliamas aukštyn / žemyn (parametras „Vidurinio skersinio centras nuo grindų“, 0 – rankenos aukštyje). Pločiai ir vidurinio skersinio aukštis (↕) rodomi ant lentų ir keičiami spustelėjus; dešinio mygtuko meniu – grąžinti skersinį į rankenos aukštį arba numatytuosius lentų dydžius |
 | Dvigubas spustelėjimas | Kraštinėje – įterpia tašką, ant taško – jį pašalina, ant elemento – pereina į jo matmenų laukus |
 | Dešinys spustelėjimas | Meniu pagal objektą: taškas (šalinti, koordinatės), kraštinė (įterpti tašką, tiesi / lenkta, stačiakampė forma), elementas (kopijuoti, veidrodiškai, centruoti, šalinti), vyris (pridėti, pašalinti, išdėstyti tolygiai), tuščia varčios vieta – **„Pridėti čia“** (filingas, stiklas, griovelis) |
-| Spustelėjimas ant skaičiaus | Jo vietoje atsiranda įvedimo laukas: įrašykite naują reikšmę ir spauskite Enter (Esc – atšaukti). Keičiami kraštinių ilgiai (apačia – angos plotis, šonai – aukštis, lenkta kraštinė – spindulys), vyrių aukščiai, pasirinkto elemento atstumai iki varčios kraštų, plotis ir aukštis |
+| Spustelėjimas ant skaičiaus | Jo vietoje atsiranda įvedimo laukas: įrašykite naują reikšmę ir spauskite Enter (Esc – atšaukti). Jei skaičius užlipa ant kontūro taško, lanko ar elemento rankenėlės (pvz. išlenkus staktą ar sumažinus mastelį), spustelėjus imamas taškas – jį galima tempti. Keičiami kraštinių ilgiai (apačia – angos plotis, šonai – aukštis, lenkta kraštinė – spindulys), vyrių aukščiai, pasirinkto elemento atstumai iki varčios kraštų, plotis ir aukštis |
 | Ratukas | Mastelis ties žymekliu |
 | Vidurinio arba dešinio mygtuko tempimas, tarpas + kairysis | Vaizdo stumdymas; dvigubas vidurinio spustelėjimas – visas vaizdas |
 | **F**, **Esc**, **Delete**, rodyklės | Visas vaizdas; nuimti pasirinkimą; šalinti pasirinktą; pastumti (su Shift – 10 kartų toliau) |
@@ -342,9 +342,8 @@ Pavyzdžiai:
 
 ### Vyrių padėtys
 
-Vyriai nebūtinai išdėstomi tolygiai. Kiekvieno vyrio aukštį galima nurodyti dviem būdais:
+Vyriai nebūtinai išdėstomi tolygiai. Kiekvieno vyrio aukštis nurodomas braižymo lange:
 
-- **Parametrų formoje.** Grupėje „Furnitūra“ pažymėkite **„Kiekvienas vyris atskirai“** ir įrašykite aukščius, pvz. `250; 900; 1750`. Kiekviena reikšmė – atstumas nuo varčios apačios iki vyrio apačios, mm. Vyrių skaičius tampa įrašytų reikšmių skaičiumi (iki 6).
 - **Braižymo lange.** Vyrį galima tempti pele aukštyn ar žemyn. Šalia jo rodomas aukštis, o būsenos juostoje – atstumai iki gretimų vyrių.
 
 Gamybos brėžinyje matmenys pateikiami grandine: nuo varčios apačios iki kiekvieno vyrio, toliau vyrio aukštis ir atstumas iki varčios viršaus. Tie patys aukščiai įrašomi ir užsakymo lape. Pakeitus vyrių skaičių, grįžtama prie tolygaus išdėstymo.
@@ -381,8 +380,8 @@ Failų pasirinkimo langai atsidaro paskutiniame naudotame aplanke – atskirai p
 
 | Formatas | Turinys |
 | --- | --- |
-| **PDF** | Visi trys lapai tikru dydžiu (A3 ir A4), vektorinis. Lietuviškoms raidėms įterpiamas sistemos šriftas (Arial arba DejaVu Sans). |
-| **DXF** | Priekinis vaizdas ir pjūvis A–A tikru dydžiu (1:1, mm), AutoCAD R12 formatu. Kiekvienas linijų tipas yra atskirame sluoksnyje: KONTURAS, PLONOS, NEMATOMOS, ASYS, MATMENYS, BRUKSNIUOTE, REMELIS, TEKSTAS. Koduotė – ANSI_1257. |
+| **PDF** | Visi trys lapai tikru dydžiu (A4: 1 lapas gulsčias, 2 ir 3 – statūs), vektorinis. Lietuviškoms raidėms įterpiamas sistemos šriftas (Arial arba DejaVu Sans). |
+| **DXF** | Viso užsakymo durys viename faile: kiekviena pozicija – atskira eilutė su žyme ir kiekiu (pvz., „VD1 – 2 vnt.“), joje priekinis vaizdas, po juo pjūvis A–A (sulygiuotas su priekiniu vaizdu), o dešinėje – vertikalus pjūvis B–B per durų vidurį (siena virš angos, staktos viršus, varčia per visą aukštį su skersiniais ir filingais ar stiklu – griovelyje arba falce su stiklajuostėmis, slenkstis ir grindys; priekiniame vaizde – pjūvio B–B žymė). Mazgų B ir C, kitų lapų, rėmelio ir antraštės faile nėra. Vaizdai tikru dydžiu (1:1, mm), AutoCAD R12 formatu. Kiekvienas linijų tipas yra atskirame sluoksnyje: KONTURAS, PLONOS, NEMATOMOS, ASYS, MATMENYS, BRUKSNIUOTE, REMELIS, TEKSTAS. Koduotė – ANSI_1257. |
 | **PNG** | Rodomas lapas (1, 2 arba 3), 200 dpi. |
 | **SVG** | Rodomas lapas kaip vektorinis paveikslas: matmenys milimetrais, linijų storiai ir brūkšniai kaip spausdinant. Atidaromas naršyklėje, tinka maketavimo programoms. |
 | **Word (.docx)** | Komercinis pasiūlymas taisomu Word dokumentu: tas pats turinys kaip PDF (logotipas, sertifikatai, šūkis, QR, data, numeris, įmonės pristatymas, pozicijos su durų eskizais, sumos, sąlygos, svetainės lapo apačioje). Meniu „Failas → Eksportuoti → Komercinis pasiūlymas (Word)…“. |
@@ -403,7 +402,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-145 JUnit testai tikrina:
+150 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);

@@ -25,9 +25,11 @@ class SheetLayoutTest {
     @Test
     void numatytiejiMasteliaiIrLapuDydziai() {
         SheetLayout.Layout l = SheetLayout.build(new DoorSpec());
-        assertEquals(20, l.scale());
-        assertEquals(2, l.detailScale());
-        assertEquals(Sheet.A3_W, l.drawing().width());
+        // Gamybos brėžinys – gulsčias A4
+        assertEquals(25, l.scale());
+        assertEquals(2.5, l.detailScale());
+        assertEquals(Sheet.A4_H, l.drawing().width());
+        assertEquals(Sheet.A4_W, l.drawing().height());
         assertTrue(l.drawing().landscape());
         assertEquals(Sheet.A4_H, l.cutList().height());
     }
@@ -68,13 +70,13 @@ class SheetLayoutTest {
             for (Prim p : sheet.prims()) p.extend(b);
             assertTrue(b.minX >= 0 && b.minY >= 0 && b.maxX <= sheet.width() && b.maxY <= sheet.height(),
                     name + ": " + sheet.title() + " ribos " + b);
-            double frameRight = sheet.width() - 5;
+            double frameRight = sheet.width() - 5, frameTop = sheet.height() - 5;
             for (Prim p : sheet.prims()) {
                 if (!(p instanceof Prim.Text t)) continue;
                 Bounds tb = new Bounds();
                 t.extend(tb);
                 assertTrue(tb.minX >= SheetLayout.FRAME_L && tb.maxX <= frameRight
-                        && tb.minY >= SheetLayout.FRAME_B && tb.maxY <= SheetLayout.FRAME_T,
+                        && tb.minY >= SheetLayout.FRAME_B && tb.maxY <= frameTop,
                         name + ": tekstas „" + t.text() + "“ už rėmelio " + tb);
             }
         }

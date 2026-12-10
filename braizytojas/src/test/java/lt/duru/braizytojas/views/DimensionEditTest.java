@@ -41,6 +41,13 @@ class DimensionEditTest {
         List<Param> wood = editable(s).stream().map(t -> t.edit().param()).toList();
         assertTrue(wood.contains(Param.THRESHOLD_H) && wood.contains(Param.THRESHOLD_GAP), wood.toString());
         assertFalse(wood.contains(Param.GAP_FLOOR), wood.toString());
+        s.setThreshold(lt.duru.braizytojas.model.Options.Threshold.WOOD_REBATE);
+        List<Param> reb = editable(s).stream().map(t -> t.edit().param()).toList();
+        assertTrue(reb.contains(Param.THRESHOLD_H), reb.toString());
+        for (Param p : List.of(Param.THRESHOLD_GAP, Param.THRESHOLD_REBATE, Param.THRESHOLD_STEP_GAP,
+                Param.SEAL_GROOVE_W, Param.SEAL_GROOVE_D, Param.GAP_FLOOR)) {
+            assertFalse(reb.contains(p), reb.toString());
+        }
     }
 
     @Test

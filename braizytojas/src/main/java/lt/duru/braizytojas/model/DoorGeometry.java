@@ -77,8 +77,11 @@ public record DoorGeometry(
         double p = s.get(Param.PROFILE);
         double gs = s.get(Param.GAP_SIDE);
         double gt = s.get(Param.GAP_TOP);
-        // Varčios apačia: tarpas iki grindų arba (medinis slenkstis) – slenksčio aukštis ir tarpas virš jo
-        double gf = s.threshold() == Options.Threshold.WOOD ? s.get(Param.THRESHOLD_H) + s.get(Param.THRESHOLD_GAP)
+        // Varčios apačia: tarpas iki grindų arba (medinis slenkstis) – slenksčio aukštis ir tarpas virš jo;
+        // su išlaida tarpas skaičiuojamas nuo nufrezuoto paviršiaus
+        double gf = s.threshold().wood()
+                ? s.get(Param.THRESHOLD_H) - (s.threshold().rebated() ? s.get(Param.THRESHOLD_REBATE) : 0)
+                        + s.get(Param.THRESHOLD_GAP)
                 : s.get(Param.GAP_FLOOR);
         double t = s.get(Param.LEAF_T);
         double d = s.get(Param.WALL);

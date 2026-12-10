@@ -192,7 +192,7 @@ public final class MainFrame extends JFrame {
     private final Action saveAsAction = action("Išsaugoti kaip…", 0, "Išsaugoti projektą nauju vardu", () -> save(true));
     private final Action pdfAction = action("PDF…", KeyEvent.VK_E,
             "Eksportuoti visą užsakymą į PDF: užsakymo lapai, medžiagų suvestinė ir visų pozicijų brėžiniai", this::exportPdf);
-    private final Action dxfAction = action("DXF…", 0, "Eksportuoti pasirinktos pozicijos vaizdus į DXF (1:1, mm)", this::exportDxf);
+    private final Action dxfAction = action("DXF…", 0, "Eksportuoti viso užsakymo duris į DXF: priekinis vaizdas, pjūviai A–A ir B–B (1:1, mm)", this::exportDxf);
     private final Action cncAction = action("DXF frezavimui…", 0,
             "Eksportuoti pasirinktos pozicijos varčią su išpjovomis ir grioveliais CNC staklėms (1:1, mm)", this::exportCnc);
     private final Action designAction = action("Braižyti duris…", KeyEvent.VK_D,
@@ -382,11 +382,10 @@ public final class MainFrame extends JFrame {
 
     private void recompute() {
         DoorSpec spec = spec();
-        // Vyriai pridedami automatiškai, kai jų nepakanka (ne tada, kai vartotojas rašo vyrių aukščius)
+        // Vyriai pridedami automatiškai, kai jų nepakanka
         String hingeNote = "";
-        int added = params.editingHinges() ? 0 : lt.duru.braizytojas.check.HingeRule.apply(spec);
+        int added = lt.duru.braizytojas.check.HingeRule.apply(spec);
         if (added > 0) {
-            javax.swing.SwingUtilities.invokeLater(params::syncHinges);
             DoorGeometry hg = DoorGeometry.of(spec);
             hingeNote = "   ·   Vyrių skaičius padidintas iki " + spec.hingeCount() + " (varčia ~" + Math.round(hg.leafMassKg())
                     + " kg, " + Fmt.mm(hg.leafH()) + " mm aukščio)";
@@ -571,11 +570,12 @@ public final class MainFrame extends JFrame {
 
     private void exportDxf() {
         if (!confirmErrors("eksportuoti")) return;
-        Path p = choose(true, "dxf", "DXF brėžinys (*.dxf)", suggestedName() + "_" + order.position(current).mark());
+        Path p = choose(true, "dxf", "DXF brėžinys (*.dxf)", suggestedName());
         if (p == null) return;
         try {
-            DxfExporter.export(spec(), layout.scale(), p);
-            status.setText("DXF eksportuotas (vaizdai 1:1, mm; užrašai braižymui M 1:" + layout.scale() + "): " + p);
+            DxfExporter.export(order, layout.scale(), p);
+            status.setText("DXF eksportuotas (" + order.positions().size() + " poz.: priekinis vaizdas, pjūviai A–A ir B–B; 1:1, mm; užrašai braižymui M 1:"
+                    + layout.scale() + "): " + p);
         } catch (IOException e) {
             error("Nepavyko eksportuoti DXF", e);
         }

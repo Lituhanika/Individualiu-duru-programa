@@ -21,7 +21,7 @@ import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.drawing.Sheet;
 
 /**
- * Vektorinis PDF eksportas: kiekvienas lapas – atskiras PDF puslapis tikru dydžiu (A3, A4), todėl
+ * Vektorinis PDF eksportas: kiekvienas lapas – atskiras PDF puslapis tikru dydžiu (A4), todėl
  * atspausdinus 100 % masteliu brėžinio mastelis išlieka. Lietuviškoms raidėms įterpiamas sistemos
  * TrueType šriftas (Arial arba DejaVu Sans); jei jo nėra – naudojamas Helvetica be diakritikos.
  */
