@@ -185,6 +185,12 @@ public final class ProjectFile {
         }
         if (s.contour() != null) p.setProperty(prefix + "contour", s.contour().encode());
         if (s.designFrame()) p.setProperty(prefix + "design_frame", "taip");
+        if (!s.windows().isEmpty()) {
+            p.setProperty(prefix + "window.count", String.valueOf(s.windows().size()));
+            for (int i = 0; i < s.windows().size(); i++) {
+                p.setProperty(prefix + "window." + (i + 1), s.windows().get(i).encode());
+            }
+        }
         if (!s.flatBoards().isEmpty()) {
             p.setProperty(prefix + "flat_boards", String.join(",", s.flatBoards().stream().map(Enum::name).toList()));
         }
@@ -269,6 +275,17 @@ public final class ProjectFile {
         if (mountGap > 0) {
             s.set(Param.OPENING_W, s.get(Param.OPENING_W) - 2 * mountGap);
             s.set(Param.OPENING_H, s.get(Param.OPENING_H) - mountGap);
+        }
+        int wc = (int) Math.max(0, number(p.getProperty(prefix + "window.count", "0"), 0, "Langų skaičius", warnings));
+        List<lt.duru.braizytojas.model.WindowUnit> wins = new ArrayList<>();
+        for (int i = 1; i <= wc; i++) {
+            String wv = p.getProperty(prefix + "window." + i);
+            if (wv == null) continue;
+            try {
+                wins.add(lt.duru.braizytojas.model.WindowUnit.decode(wv));
+            } catch (RuntimeException e) {
+                warnings.add("Langas " + i + ": neteisingas įrašas „" + wv + "“.");
+            }
         }
         String df = p.getProperty(prefix + "design_frame");
         s.setDesignFrame(df != null && !df.isBlank());
@@ -383,6 +400,7 @@ public final class ProjectFile {
                     lt.duru.braizytojas.model.DoorGeometry.midRailY(s, lt.duru.braizytojas.model.DoorGeometry.of(s).handleY()),
                     s.get(Param.MID_RAIL))));
         }
+        s.setWindows(wins); // po durų dydžio ir kontūro – langai nepasislenka
         return s;
     }
 

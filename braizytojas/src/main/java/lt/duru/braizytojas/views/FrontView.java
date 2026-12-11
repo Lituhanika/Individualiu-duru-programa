@@ -80,7 +80,13 @@ public final class FrontView {
         } else {
             d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
             d.polyline(s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
-            if (arch) {
+            if (arch && lt.duru.braizytojas.model.Trim.active(s)) {
+                // Durys su langais: apvadai visam gaminiui, siūlėse – vienas apvadas
+                for (lt.duru.braizytojas.model.Trim.Piece pc : lt.duru.braizytojas.model.Trim.pieces(s)) {
+                    d.outline(pc.shape(), CONTOUR, false);
+                    topY = Math.max(topY, pc.shape().bounds()[3]);
+                }
+            } else if (arch) {
                 double rv = frontReveal(s, g);
                 double aw = s.get(Param.ARCH_W);
                 double xli = p - rv, xlo = xli - aw, xri = w - p + rv, xro = xri + aw;
@@ -125,15 +131,22 @@ public final class FrontView {
         d.line(g.hingeEdgeX(), g.leafBottom(), g.handleEdgeX(), mid, tri);
         d.line(g.hingeEdgeX(), g.leafTop(), g.handleEdgeX(), mid, tri);
 
+        // Langai šalia durų – kiekvienas su savo stakta
+        double[] wb = windowsBounds(s, 0, 0, w, h);
+        boolean winArch = arch && lt.duru.braizytojas.model.Trim.active(s);
+        for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) window(d, u, winArch ? HIDDEN : CONTOUR);
+
         // Grindys
-        double fl = -250, fr = w + 250;
+        double fl = Math.min(-250, wb[0] - 250), fr = Math.max(w + 250, wb[2] + 250);
         d.line(fl, 0, fr, 0, CONTOUR);
         d.hatch(fl, -d.paper(1.5), fr - fl, d.paper(1.5), 1, 45);
 
         // Išoriniai vaizdo kraštai (anga arba apvadai)
         double rv = frontReveal(s, g), aw = s.get(Param.ARCH_W);
-        double edgeR = Math.max(w, arch ? w - p + rv + aw : 0);
-        double edgeL = Math.min(0, arch ? p - rv - aw : 0);
+        double t0 = d.paper(TIER);
+        boolean winL = wb[0] < -0.5, winR = wb[2] > w + 0.5;
+        double edgeR = Math.max(Math.max(w, arch ? w - p + rv + aw : 0), winR ? wb[2] + t0 * 1.6 : wb[2]);
+        double edgeL = Math.min(Math.min(0, arch ? p - rv - aw : 0), winL ? wb[0] - t0 * 1.6 : wb[0]);
 
         // Pjūvio A–A žymė iškart už vaizdo kraštų, matmenų eilės – toliau.
         double sy = s.get(Param.SECTION_Y);
@@ -156,7 +169,67 @@ public final class FrontView {
         double t = d.paper(TIER);
         d.edit(Param.OPENING_W).dimH(0, w, 0, -t * 1.3);
         d.edit(Param.OPENING_H).dimV(0, h, w, markR + d.paper(5));
+        windowDims(d, s, w, h, markR + d.paper(5), -t * 1.3);
         return d;
+    }
+
+    /** Visų gaminio dalių (durų staktos {@code x0..x1, y0..y1} ir langų) ribos {minX, minY, maxX, maxY}. */
+    public static double[] windowsBounds(DoorSpec s, double x0, double y0, double x1, double y1) {
+        double[] r = {x0, y0, x1, y1};
+        for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
+            double[] b = u.bounds();
+            r[0] = Math.min(r[0], b[0]);
+            r[1] = Math.min(r[1], b[1]);
+            r[2] = Math.max(r[2], b[2]);
+            r[3] = Math.max(r[3], b[3]);
+        }
+        return r;
+    }
+
+    /** Langas: staktos išorinis ir vidinis kontūrai, stiklajuostės ir stiklo žymėjimas. */
+    static void window(Drawing d, lt.duru.braizytojas.model.WindowUnit u, LineStyle outer) {
+        d.outline(u.outline(), outer, u.y() < 0.5);
+        lt.duru.braizytojas.model.Outline in = u.opening();
+        d.outline(in, THIN, false);
+        double[] ib = in.bounds();
+        // Stiklajuostė – staktos falce, lygiai su angos kraštu
+        double bw = lt.duru.braizytojas.model.WindowUnit.BEAD_W, rest = u.profile() - bw;
+        if (rest > 1) d.outline(u.outline().offset(rest, rest), THIN, false);
+        double cx = (ib[0] + ib[2]) / 2, cy = (ib[1] + ib[3]) / 2, a = Math.min(ib[2] - ib[0], ib[3] - ib[1]) * 0.18;
+        d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
+        d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
+    }
+
+    /**
+     * Langų matmenys: ant grindų stovinčių langų pločiai – grandinėje su durų pločiu ({@code yd}), aukščiai – prie
+     * išorinio šono; virš durų esančių langų aukščiai – grandinėje su durų aukščiu ({@code xd}), pločiai – virš jų.
+     * Jei langų yra – ir viso gaminio plotis bei aukštis.
+     */
+    static void windowDims(Drawing d, DoorSpec s, double w, double h, double xd, double yd) {
+        if (s.windows().isEmpty()) return;
+        double t = d.paper(TIER);
+        double[] all = windowsBounds(s, 0, 0, w, h);
+        boolean any = false;
+        for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
+            double[] b = u.bounds();
+            boolean above = b[1] >= h - 0.5;
+            if (above) {
+                // Virš durų: aukštis grandinėje su durų aukščiu, plotis – virš lango
+                d.dimV(b[2], b[1], b[2], b[3], xd, null);
+                d.dimH(b[0], b[3], b[2], b[3], b[3] + t * 0.8, null);
+            } else {
+                d.dimH(b[0], b[1], b[2], b[1], yd, null);
+                boolean left = b[2] <= 0.5;
+                double x = left ? b[0] - t * 0.8 : b[2] + t * 0.8;
+                if (!(left || b[0] >= w - 0.5)) x = b[2] + t * 0.8;
+                d.dimV(left ? b[0] : b[2], b[1], left ? b[0] : b[2], b[3], x, null);
+            }
+            any = true;
+        }
+        if (any) {
+            d.dimH(all[0], 0, all[2], 0, yd - t, null);
+            if (all[3] > h + 0.5) d.dimV(all[2], 0, all[2], all[3], xd + t, null);
+        }
     }
 
     /** Laisvo dizaino elementai priekiniame vaizde; (ox, oy) – varčios kairysis apatinis kampas. */

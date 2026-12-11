@@ -176,6 +176,25 @@ Langas valdomas pele, režimų ir įrankių perjungti nereikia. Įrankių juosto
 
 Pasirinkus elementą, prie jo rodomi atstumai iki varčios kairės, dešinės ir apačios. Dešinėje esantis savybių skydelis rodo pasirinkto objekto (kontūro ar elemento) laukus, o veiksmai su juo (tiesi / lenkta kraštinė, stačiakampė forma, kopijuoti, veidrodiškai, centruoti, šalinti, pašalinti visus elementus) – dešinio mygtuko meniu.
 
+### Langai šalia durų
+
+Mygtukas „Langas“ prideda langą kaip kaladėlę: viršdurį (virš durų, durų pločio) arba šoninį langą kairėje ar dešinėje (durų aukščio). Langų gali būti keli; kiekvienas turi savo staktą, kol kas – tik nevarstomas stiklas su stiklajuostėmis.
+
+- Langą galima tempti pele, o jo kraštus – keisti; kraštai prisitraukia prie durų ir kitų langų kraštų. Langai negali persidengti su durimis ar tarpusavyje.
+- Pasirinkto lango plotį, aukštį, padėtį, staktos profilį ir viršaus lenkimą (arką) galima įvesti dešinėje esančioje kortelėje arba spustelėjus matmenį brėžinyje. „Delete“ ištrina langą.
+- Pakeitus durų angos dydį, dešinėje ir viršuje esantys langai pasislenka, o durų aukščio šoniniai langai ir durų pločio viršdurys keičia dydį kartu.
+- Langai įrašomi projekto faile ir rodomi brėžinio priekiniame vaizde su matmenimis.
+- Langų stakta: stiklajuostės pusėje (varčios pusėje) išfrezuotas stiklajuostės pločio (15 mm) falcas, stiklas įeina į jį „Stiklo įleidimas į falcą“, kitoje pusėje remiasi į staktos atšaką. Priekiniame vaizde stiklajuostė matoma staktos falce, lygiai su angos kraštu.
+- Apvadai: durys ir kiekvienas langas turi savo apvadus (20 mm ant staktos, kaip durų). Kur dvi staktos susiglaudžia, dedamas vienas apvadas, centruotas per siūlę (po pusę pločio ant abiejų staktų). Išoriniuose kampuose – pagal durų apvadų sujungimą (45° ar 90°), kitur horizontalus apvadas eina per sandūrą, vertikalus baigiasi ties juo. Arkinio lango viršaus apvadas – lenktas.
+- Detalių sąraše kiekvienas langas (L1, L2, …) turi savo eilutes: staktos šonai per visą aukštį, viršus ir apačia įleidžiami tarp jų (kaip durų staktoje, „Statramsčio įleidimas“), gylis – kaip durų staktos (sienos storis), storis – lango profilis; stiklas – anga ir įleidimas į falcą („Stiklo įleidimas į falcą“) iš kiekvienos pusės; stiklajuostės 15 mm pločio. Arkinio lango viršus – lenkta detalė, stiklas ir stiklajuostė – pagal lanką.
+- Kai detalių sąrašas netelpa viename lape, jis tęsiamas kitame (lapų numeracija pasikeičia), programoje lapai rodomi vienas šalia kito.
+- Kainoje langų mediena, stiklas ir dažymas skaičiuojami iš detalių, darbas – kainyno eilute „Lango gamyba“ (valandos už langą), arkiniam langui pridedama arkos priemoka; apvadų darbo valandos skaičiuojamos durims ir kiekvienam langui.
+- Patikra: po stiklo falcu lango staktoje turi likti bent 15 mm.
+
+- Pjūvis A–A kerta šoninius langus (siena – už jų, matmenys – kiekvieno lango ir bendras), pjūvis B–B – langus virš durų. Langai patenka ir į viso užsakymo DXF.
+- Užsakymo lapo ir Word pasiūlymo eskize – langai su matmenimis (L1, L2, …) ir bendri gaminio matmenys; pasiūlymo aprašyme – langų sąrašas.
+- Patikra: po stiklo falcu staktoje turi likti bent 15 mm; stiklo įleidimas turi tilpti po stiklajuoste; siūlės apvadas neturi užeiti ant stiklo (pusė apvado pločio ne didesnė už lango profilį).
+
 ### Durų kontūras
 
 Durys nebūtinai stačiakampės: laisvai braižoma angos forma, o stakta, išlaida, varčia ir apvadai sudaromi lygiagrečiai jai.
@@ -402,7 +421,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-150 JUnit testai tikrina:
+166 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -418,7 +437,8 @@ mvnw.cmd test
 - ornamentų importą iš DXF (linijos, lankai, polilinijos su lankais, apskritimai) ir SVG (kreivės, lankai, transformacijos);
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
-- kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais.
+- kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais;
+- langus šalia durų: įrašymą projekte, matmenų ribas, persidengimą, langų sekimą durų dydžiu, lapo išdėstymą su langais, langų detales, kainą ir patikrą, bendrus apvadus (be tarpų sandūrose, siūlės apvadas centruotas) ir pjūvius per langus.
 
 ## Struktūra
 

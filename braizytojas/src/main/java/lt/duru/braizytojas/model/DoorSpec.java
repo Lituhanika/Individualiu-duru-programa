@@ -45,6 +45,8 @@ public final class DoorSpec {
     /** Kraštinės lentos be nuožulnumo prie užpildo. */
     private final java.util.EnumSet<FrameBoard> flatBoards = java.util.EnumSet.noneOf(FrameBoard.class);
     private String flatCells = "";
+    /** Langai šalia durų (viršduris, šoniniai) – kiekvienas su savo stakta; koordinatės – durų staktos sistemoje. */
+    private final List<WindowUnit> windows = new ArrayList<>();
 
     /** Naujas projektas su numatytosiomis reikšmėmis. */
     public DoorSpec() {
@@ -59,7 +61,9 @@ public final class DoorSpec {
     /** Nustato reikšmę, apribotą parametro įvesties ribomis. */
     public void set(Param p, double v) {
         double old = values.get(p);
+        double oldW = get(Param.OPENING_W), oldH = get(Param.OPENING_H);
         values.put(p, p.clamp(v));
+        if (p == Param.OPENING_W || p == Param.OPENING_H) followDoor(oldW, oldH);
         // Pakeitus vyrių skaičių, atskiros vyrių padėtys nebetinka – grįžtama prie tolygaus išdėstymo
         if (p == Param.HINGE_COUNT && !hingeHeights.isEmpty() && hingeHeights.size() != hingeCount()) hingeHeights.clear();
         // Laisvas kontūras seka angos matmenis
@@ -101,10 +105,40 @@ public final class DoorSpec {
             contour = null;
             return;
         }
+        double oldW = get(Param.OPENING_W), oldH = get(Param.OPENING_H);
         contour = o.translated(-o.vertex(0).x(), 0);
         values.put(Param.OPENING_W, contour.vertex(1).x());
         values.put(Param.OPENING_H, contour.bounds()[3]);
         values.put(Param.ARCH_RISE, 0.0);
+        followDoor(oldW, oldH);
+    }
+
+    /**
+     * Langai seka durų staktos dydį: dešinėje esantys pasislenka kartu su dešiniuoju kraštu, viršuje esantys – su
+     * viršumi; durų aukščio šoniniai langai ir durų pločio viršdurys keičia dydį kartu.
+     */
+    private void followDoor(double oldW, double oldH) {
+        double dw = get(Param.OPENING_W) - oldW, dh = get(Param.OPENING_H) - oldH;
+        if (windows.isEmpty() || Math.abs(dw) < 0.01 && Math.abs(dh) < 0.01) return;
+        for (int i = 0; i < windows.size(); i++) {
+            WindowUnit u = windows.get(i);
+            double x = u.x(), y = u.y(), w = u.w(), h = u.h();
+            if (x >= oldW - 0.5) x += dw;
+            else if (Math.abs(x) < 0.5 && Math.abs(w - oldW) < 0.5) w += dw;
+            if (y >= oldH - 0.5) y += dh;
+            else if (Math.abs(y) < 0.5 && Math.abs(h - oldH) < 0.5) h += dh;
+            windows.set(i, u.sized(x, y, w, h));
+        }
+    }
+
+    /** Langai šalia durų. */
+    public List<WindowUnit> windows() {
+        return Collections.unmodifiableList(windows);
+    }
+
+    public void setWindows(List<WindowUnit> list) {
+        windows.clear();
+        if (list != null) windows.addAll(list);
     }
 
     /** Ar durys nestačiakampės (arkinės arba laisvo kontūro). */
@@ -403,6 +437,7 @@ public final class DoorSpec {
         c.innerBoards.addAll(innerBoards);
         c.flatBoards.addAll(flatBoards);
         c.flatCells = flatCells;
+        c.windows.addAll(windows);
         c.hingeHeights.addAll(hingeHeights);
         return c;
     }
@@ -416,7 +451,7 @@ public final class DoorSpec {
                 && leafType == d.leafType && threshold == d.threshold && java.util.Objects.equals(background, d.background) && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
                 && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
                 && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards)
-                && flatCells.equals(d.flatCells);
+                && flatCells.equals(d.flatCells) && windows.equals(d.windows);
     }
 
     @Override

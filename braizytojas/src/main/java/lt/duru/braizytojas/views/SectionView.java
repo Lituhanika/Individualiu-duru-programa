@@ -43,6 +43,43 @@ public final class SectionView {
         return rows;
     }
 
+    /** Langai, kuriuos kerta pjūvis A–A (stačiakampėje lango dalyje). */
+    static List<lt.duru.braizytojas.model.WindowUnit> cutWindows(DoorSpec s) {
+        double sy = s.get(Param.SECTION_Y);
+        List<lt.duru.braizytojas.model.WindowUnit> r = new ArrayList<>();
+        for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
+            if (sy > u.y() + u.profile() && sy < u.y() + u.h() - u.rise() - u.profile()) r.add(u);
+        }
+        return r;
+    }
+
+    /** Pjūvio A–A gaminio ribos {kairė, dešinė}: durys ir pjaunami langai. */
+    static double[] cutSpan(DoorSpec s, double w) {
+        double l = 0, r = w;
+        for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
+            l = Math.min(l, u.x());
+            r = Math.max(r, u.x() + u.w());
+        }
+        return new double[] {l, r};
+    }
+
+    /** Apvadų x intervalai pjūvyje A–A: be langų – abipus durų; su langais – pjūvio aukštyje kertamos detalės. */
+    static List<double[]> architraveXs(DoorSpec s, DoorGeometry g, double rv) {
+        List<double[]> r = new ArrayList<>();
+        double aw = s.get(Param.ARCH_W), p = g.profile(), w = g.frameW();
+        if (!lt.duru.braizytojas.model.Trim.active(s)) {
+            r.add(new double[] {p - rv - aw, p - rv});
+            r.add(new double[] {w - p + rv, w - p + rv + aw});
+            return r;
+        }
+        double sy = s.get(Param.SECTION_Y);
+        for (lt.duru.braizytojas.model.Trim.Piece pc : lt.duru.braizytojas.model.Trim.pieces(s)) {
+            double[] b = pc.shape().bounds();
+            if (pc.vertical() && sy > b[1] && sy < b[3]) r.add(new double[] {b[0], b[2]});
+        }
+        return r;
+    }
+
     /** Tarpinės griovelio plotis ir gylis išlaidoje (atramoje), mm. */
     public static final double SEAL_W = 4, SEAL_D = 5;
     /** Paslėpto vyrio plokštelės storis ir aukštis (staktoje / varčioje) pjūvyje, mm. */
@@ -73,11 +110,16 @@ public final class SectionView {
         double w = g.frameW();
         double p = g.profile();
         double dep = g.depth();
+        // Langai, kuriuos kerta pjūvis A–A; siena – už kraštinių langų
+        double[] span = cutSpan(s, w);
+        for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
+            WindowSection.draw(d, s, g, u.x(), u.x() + u.w(), u.profile(), false);
+        }
         // Sienos su nutraukimo linijomis – stakta statoma tiesiai prie sienos
-        for (double x0 : new double[] {-WALL_EXT, w}) {
-            boolean left = x0 < 0;
-            double inner = left ? 0 : w;
-            double outer = left ? -WALL_EXT : w + WALL_EXT;
+        for (double x0 : new double[] {span[0] - WALL_EXT, span[1]}) {
+            boolean left = x0 < span[0];
+            double inner = left ? span[0] : span[1];
+            double outer = left ? span[0] - WALL_EXT : span[1] + WALL_EXT;
             d.hatch(Math.min(inner, outer), 0, WALL_EXT, dep, HATCH_WALL, 45);
             d.line(outer, 0, inner, 0, CONTOUR);
             d.line(outer, dep, inner, dep, CONTOUR);
@@ -98,9 +140,9 @@ public final class SectionView {
         double aw = s.get(Param.ARCH_W);
         for (double[] row : architraveRows(s, g)) {
             double rv = row[2];
-            for (double x0 : new double[] {p - rv - aw, w - p + rv}) {
-                d.hatch(x0, row[0], aw, row[1] - row[0], HATCH_WOOD, 135);
-                d.rect(x0, row[0], aw, row[1] - row[0], CONTOUR);
+            for (double[] xr : architraveXs(s, g, rv)) {
+                d.hatch(xr[0], row[0], xr[1] - xr[0], row[1] - row[0], HATCH_WOOD, 135);
+                d.rect(xr[0], row[0], xr[1] - xr[0], row[1] - row[0], CONTOUR);
             }
         }
 
@@ -456,7 +498,12 @@ public final class SectionView {
         double featY = above ? dep : 0;
         // Tik rodomi (keičiami priekiniame vaizde ir mazge B); laisvas praėjimas – pastabose
         d.dimH(0, featY, w, featY, edge + dirY * t, null);
-        d.dimV(-WALL_EXT, 0, -WALL_EXT, dep, -WALL_EXT - d.paper(4), null);
+        double[] span = cutSpan(s, w);
+        for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
+            d.dimH(u.x(), featY, u.x() + u.w(), featY, edge + dirY * t, null);
+        }
+        if (span[0] < -0.5 || span[1] > w + 0.5) d.dimH(span[0], featY, span[1], featY, edge + dirY * 2 * t, null);
+        d.dimV(span[0] - WALL_EXT, 0, span[0] - WALL_EXT, dep, span[0] - WALL_EXT - d.paper(4), null);
 
         // Mazgo B žymė aplink kairįjį staktos statramstį.
         if (!detailMarks) return d;

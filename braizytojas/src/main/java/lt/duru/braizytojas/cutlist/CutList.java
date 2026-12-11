@@ -16,6 +16,7 @@ import lt.duru.braizytojas.model.Options.Construction;
 import lt.duru.braizytojas.model.Options.HingeType;
 import lt.duru.braizytojas.model.Options.LockType;
 import lt.duru.braizytojas.model.Param;
+import lt.duru.braizytojas.model.WindowUnit;
 import lt.duru.braizytojas.util.Fmt;
 
 /** Gamybos detalių sąrašo sudarymas. Matmenys – galutiniai (po apdirbimo), mm. */
@@ -184,8 +185,58 @@ public final class CutList {
         }
 
         architraves(items, s, g, frameMat);
+        windows(items, s, g, frameMat);
         hardware(items, s, g);
         return items;
+    }
+
+    /** Lango pavadinimas sąrašuose: „Langas L1“. */
+    public static String windowName(int i) {
+        return "Langas L" + (i + 1);
+    }
+
+    /**
+     * Langai: stakta (gylis kaip durų staktos, plotis – lango profilis; stačios detalės per visą aukštį, gulsčios
+     * įleidžiamos tarp jų kaip durų staktoje), stiklas su įleidimu į falcą ir stiklajuostės.
+     */
+    private static void windows(List<Item> items, DoorSpec s, DoorGeometry g, String mat) {
+        double d = g.depth(), joint = s.get(Param.FRAME_JOINT), reb = s.get(Param.GLASS_REBATE);
+        String wood = s.info(Info.SPECIES).isBlank() ? "Mediena" : s.info(Info.SPECIES);
+        for (int i = 0; i < s.windows().size(); i++) {
+            WindowUnit u = s.windows().get(i);
+            String n = windowName(i) + ": ";
+            double p = u.profile();
+            String rebNote = "Stiklo falcas " + Fmt.mm(reb) + " mm";
+            String jointNote = joint > 0 ? "Įleidžiama į šonus po " + Fmt.mm(joint) + " mm; " : "";
+            double rail = u.w() - 2 * p + 2 * joint;
+            if (u.rise() > 0.5) {
+                Outline out = u.outline().translated(-u.x(), -u.y());
+                add(items, n + "staktos šonas", 2, out.seg(1).length(), d, p, mat, rebNote + "; viršus pjaunamas " + Fmt.mm(cutAngle(out, 2)) + "° kampu",
+                        Kind.FRAME);
+                tops(items, out, n + "staktos viršus", "lenktas", d, p, mat, Kind.FRAME, 1, "išorinio");
+                add(items, n + "staktos apačia", 1, rail, d, p, mat, jointNote + Fmt.lowerFirst(rebNote), Kind.FRAME);
+            } else {
+                add(items, n + "staktos šonas", 2, u.h(), d, p, mat, rebNote, Kind.FRAME);
+                add(items, n + "staktos viršus ir apačia", 2, rail, d, p, mat, jointNote + Fmt.lowerFirst(rebNote), Kind.FRAME);
+            }
+            double ow = u.w() - 2 * p, oh = u.h() - 2 * p;
+            double rise = openingRise(u);
+            add(items, n + "stiklas", 1, oh + 2 * reb, ow + 2 * reb, GLASS_T, "Grūdintas stiklas",
+                    "Įleidimas į falcą po " + Fmt.mm(reb) + " mm"
+                            + (rise > 0.5 ? "; viršus lenktas (pakilimas " + Fmt.mm(rise) + " mm), pjaunama pagal šabloną" : "")
+                            + "; tvirtinamas stiklajuostėmis", Kind.GLASS);
+            DesignElement e = DesignElement.of(DesignElement.Kind.GLASS, rise > 0.5 ? DesignElement.Shape.ARCH : DesignElement.Shape.RECT,
+                    0, 0, ow, oh);
+            if (rise > 0.5) e = e.with(e.kind(), e.shape(), 0, 0, ow, oh, 0, rise, e.tool(), e.depth());
+            beads(items, "(" + windowName(i) + ")", e, WindowUnit.BEAD_W, s.get(Param.BEAD_H), wood);
+        }
+    }
+
+    /** Stiklo angos (staktos vidinio kontūro) arkos pakilimas: lankas koncentriškas išoriniam. */
+    static double openingRise(WindowUnit u) {
+        if (u.rise() <= 0.5) return 0;
+        double r = (u.w() * u.w() / 4 + u.rise() * u.rise()) / (2 * u.rise()), ri = r - u.profile(), hw = u.w() / 2 - u.profile();
+        return ri > hw ? ri - Math.sqrt(ri * ri - hw * hw) : 0;
     }
 
     /**
@@ -260,6 +311,23 @@ public final class CutList {
         double[] rv = {DoorGeometry.archReveal(s), DoorGeometry.archReveal(s)};
         ArchJoint[] joint = {s.jointA(), s.jointB()};
         int sides = s.architraves() == Architraves.BOTH ? 2 : 1;
+        if (lt.duru.braizytojas.model.Trim.active(s)) {
+            // Durys su langais: apvadai visam gaminiui (abiejose pusėse vienodi), vienodos detalės – viena eilutė
+            java.util.Map<String, Integer> qty = new java.util.LinkedHashMap<>();
+            java.util.Map<String, lt.duru.braizytojas.model.Trim.Piece> first = new java.util.HashMap<>();
+            for (lt.duru.braizytojas.model.Trim.Piece pc : lt.duru.braizytojas.model.Trim.pieces(s)) {
+                String key = pc.name() + "|" + Math.round(pc.length()) + "|" + pc.ends();
+                qty.merge(key, sides, Integer::sum);
+                first.putIfAbsent(key, pc);
+            }
+            qty.forEach((key, q) -> {
+                lt.duru.braizytojas.model.Trim.Piece pc = first.get(key);
+                add(items, pc.name(), q, Math.round(pc.length()), aw, at, mat,
+                        pc.ends().substring(0, 1).toUpperCase() + pc.ends().substring(1)
+                                + (pc.name().contains("siūlėje") ? "; centruojamas per siūlę" : ""), Kind.ARCHITRAVE);
+            });
+            return;
+        }
         boolean same = sides == 2 && rv[0] == rv[1] && joint[0] == joint[1];
         for (int i = 0; i < (same ? 1 : sides); i++) {
             int mult = same ? 2 : 1;

@@ -39,6 +39,8 @@ public final class Validator {
     public static final double MIN_CUTOUT = 80;
     /** Mažiausias slenksčio storis po išlaidos frezavimu, mm. */
     public static final double MIN_REBATE_REST = 8;
+    /** Lango staktos dalis, likusi po stiklo falcu (stiklo atrama), mm. */
+    public static final double MIN_WINDOW_LIP = 15;
 
     private Validator() {
     }
@@ -186,6 +188,25 @@ public final class Validator {
         double sy = s.get(Param.SECTION_Y);
         if (sy <= g.leafBottom() || sy >= g.leafTop()) {
             out.add(warning(Param.SECTION_Y, "Pjūvis A–A turi kirsti varčią."));
+        }
+        // Langai: po stiklo falcu staktoje turi likti atrama stiklui
+        double reb = s.get(Param.GLASS_REBATE), bw = lt.duru.braizytojas.model.WindowUnit.BEAD_W;
+        boolean trim = lt.duru.braizytojas.model.Trim.active(s);
+        for (int i = 0; i < s.windows().size(); i++) {
+            double p = s.windows().get(i).profile();
+            String nm = lt.duru.braizytojas.cutlist.CutList.windowName(i);
+            if (p - Math.max(reb, bw) < MIN_WINDOW_LIP) {
+                out.add(error(Param.GLASS_REBATE, nm + ": staktos profilis " + Fmt.mm(p) + " mm per siauras – po "
+                        + Fmt.mm(Math.max(reb, bw)) + " mm stiklo falco turi likti bent " + Fmt.mm(MIN_WINDOW_LIP) + " mm."));
+            }
+            if (reb > bw - 2) {
+                out.add(error(Param.GLASS_REBATE, nm + ": stiklo įleidimas " + Fmt.mm(reb) + " mm netelpa po "
+                        + Fmt.mm(bw) + " mm stiklajuoste."));
+            }
+            if (trim && s.get(Param.ARCH_W) / 2 > p) {
+                out.add(error(Param.ARCH_W, nm + ": siūlės apvadas (po " + Fmt.mm(s.get(Param.ARCH_W) / 2)
+                        + " mm ant staktos) užeina ant stiklo – lango staktos profilis tik " + Fmt.mm(p) + " mm."));
+            }
         }
         return out;
     }

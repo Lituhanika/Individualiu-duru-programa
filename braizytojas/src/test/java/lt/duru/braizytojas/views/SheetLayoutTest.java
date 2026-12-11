@@ -55,7 +55,11 @@ class SheetLayoutTest {
                     s.set(Param.OPENING_W, 500);
                     s.set(Param.OPENING_H, 1500);
                     s.set(Param.WALL, 50);
-                }));
+                }),
+                Arguments.of("su langais", (Consumer<DoorSpec>) s -> s.setWindows(java.util.List.of(
+                        new lt.duru.braizytojas.model.WindowUnit(-450, 0, 450, 2480, 0, 50),
+                        new lt.duru.braizytojas.model.WindowUnit(0, 2080, 900, 400, 120, 50),
+                        new lt.duru.braizytojas.model.WindowUnit(900, 0, 600, 2080, 0, 50)))));
     }
 
     /** Visi primityvai turi tilpti lape, o vaizdai ir mazgas – rėmelio viduje. */

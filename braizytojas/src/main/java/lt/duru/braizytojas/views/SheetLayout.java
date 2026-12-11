@@ -32,7 +32,6 @@ public final class SheetLayout {
     static final double TITLE_H = 5;
     static final double TEXT_H = 2.5;
     static final double SMALL_H = 2.2;
-    static final int SHEETS = 3;
     /** Atsargus simbolio pločio koeficientas lentelių langeliams (skaitmenys ir didžiosios raidės platesni). */
     static final double WRAP_CHAR_W = 0.7;
 
@@ -52,14 +51,42 @@ public final class SheetLayout {
      * @param scale       pagrindinių vaizdų mastelio vardiklis
      * @param detailScale mazgo mastelio vardiklis
      */
-    public record Layout(Sheet drawing, Sheet cutList, Sheet hardware, int scale, double detailScale) {
+    public record Layout(Sheet drawing, List<Sheet> cutLists, Sheet hardware, int scale, double detailScale) {
+        /** Visi lapai spausdinimo tvarka (detalių sąrašas gali užimti kelis lapus). */
         public List<Sheet> sheets() {
-            return List.of(drawing, cutList, hardware);
+            List<Sheet> all = new ArrayList<>();
+            all.add(drawing);
+            all.addAll(cutLists);
+            all.add(hardware);
+            return List.copyOf(all);
+        }
+
+        /** Pirmas detalių sąrašo lapas. */
+        public Sheet cutList() {
+            return cutLists.get(0);
+        }
+
+        /** Detalių sąrašas rodymui programoje: keli lapai – vienas šalia kito. */
+        public Sheet cutListView() {
+            if (cutLists.size() == 1) return cutList();
+            List<Prim> prims = new ArrayList<>();
+            for (int i = 0; i < cutLists.size(); i++) {
+                Prim.Xf t = new Prim.Xf(1, i * (Sheet.A4_W + 10), 0);
+                for (Prim p : cutLists.get(i).prims()) prims.add(p.transform(t));
+            }
+            return new Sheet(cutList().title(), cutLists.size() * (Sheet.A4_W + 10) - 10, Sheet.A4_H, prims);
+        }
+
+        /** Programos kortelės lapas: 0 – brėžinys, 1 – detalių sąrašas, 2 – furnitūra. */
+        public Sheet tabSheet(int tab) {
+            return tab == 0 ? drawing : tab == 1 ? cutListView() : hardware;
         }
     }
 
     public static Layout build(DoorSpec s) {
         List<Item> items = CutList.build(s);
+        List<Sheet> cutLists = cutListSheets(s, items);
+        int total = cutLists.size() + 2;
         Drawing paper = new Drawing(1);
         List<Prim> prims = new ArrayList<>();
 
@@ -97,7 +124,7 @@ public final class SheetLayout {
         paper.text(cx, sectionTitle, TITLE_H, "PJŪVIS A–A   M 1:" + k, Align.CENTER, 0, true);
 
         // Dešinė kolona: viršuje mazgas B, apačioje mazgas C (varčios apačia); brėžinio Nr. ir data – viršutiniame kampe.
-        sheetHeader(paper, s, S1_FRAME_R, S1_FRAME_T, 1);
+        sheetHeader(paper, s, S1_FRAME_R, S1_FRAME_T, 1, total);
         // Dešinė kolona padalinta: apatinė dalis – mazgui C, viršutinė – mazgui B
         double split = FRAME_B + (TOP - FRAME_B) * 0.42;
         double cTop = split - TITLE_H - 2;
@@ -138,7 +165,7 @@ public final class SheetLayout {
 
         prims.addAll(paper.prims());
         Sheet drawingSheet = new Sheet("Gamybos brėžinys", Sheet.A4_H, Sheet.A4_W, prims);
-        return new Layout(drawingSheet, cutListSheet(s, items), HardwareSheet.build(s, items), k, kd);
+        return new Layout(drawingSheet, cutLists, HardwareSheet.build(s, items, total, total), k, kd);
     }
 
     static boolean fits(String text, double width, double h) {
@@ -153,29 +180,16 @@ public final class SheetLayout {
         return min;
     }
 
-    /** 2 lapas: detalių sąrašas (A4, stačias). */
-    static Sheet cutListSheet(DoorSpec s, List<Item> items) {
-        Drawing d = new Drawing(1);
-        d.rect(FRAME_L, FRAME_B, 205 - FRAME_L, FRAME_T - FRAME_B, FRAME);
-        d.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
-        double x0 = FRAME_L, w = 185;
-        d.text(x0 + w / 2, 280, TITLE_H, "DETALIŲ SĄRAŠAS", Align.CENTER, 0, true);
-        String info = "Projektas: " + s.info(Info.PROJECT)
-                + (s.info(Info.CLIENT).isEmpty() ? "" : "   Užsakovas: " + s.info(Info.CLIENT));
-        d.text(x0 + w / 2, 273, 3, fit(info, w - 4, 3), Align.CENTER);
-
+    /** 2 lapas: detalių sąrašas (A4, stačias); netilpusios eilutės – tęsinio lapuose. */
+    static List<Sheet> cutListSheets(DoorSpec s, List<Item> items) {
+        List<Drawing> pages = new ArrayList<>();
         double[] cols = {10, 46, 12, 16, 16, 15, 32, 38};
-        String[] head = {"Poz.", "Pavadinimas", "Kiekis", "Ilgis", "Plotis", "Storis", "Medžiaga", "Pastaba"};
-        double lh = 3.1, headH = 8;
-        double top = 266;
-        d.line(x0, top, x0 + w, top, LineStyle.CONTOUR);
-        double x = x0;
-        for (int c = 0; c < cols.length; c++) {
-            d.text(x + cols[c] / 2, top - headH + 2.8, SMALL_H, head[c], Align.CENTER, 0, true);
-            x += cols[c];
-        }
-        double y = top - headH;
-        d.line(x0, y, x0 + w, y, LineStyle.CONTOUR);
+        double x0 = FRAME_L, w = 185, lh = 3.1, top = 266;
+        // Vietos apačioje palieka suvestinės eilutėms
+        double bottom = FRAME_B + 16;
+        Drawing d = cutListPage(s, cols, top, false);
+        pages.add(d);
+        double y = top - 8;
         int total = 0;
         for (Item it : items) {
             String[] cells = {String.valueOf(it.pos()), it.name(), String.valueOf(it.qty()),
@@ -188,7 +202,13 @@ public final class SheetLayout {
                 lines = Math.max(lines, l.size());
             }
             double rowH = lines * lh + 2.4;
-            x = x0;
+            if (y - rowH < bottom) {
+                cutListColumns(d, cols, top, y);
+                d = cutListPage(s, cols, top, true);
+                pages.add(d);
+                y = top - 8;
+            }
+            double x = x0;
             for (int c = 0; c < cols.length; c++) {
                 boolean num = c == 0 || (c >= 2 && c <= 5);
                 for (int i = 0; i < wrapped.get(c).size(); i++) {
@@ -203,30 +223,60 @@ public final class SheetLayout {
             d.line(x0, y, x0 + w, y, THIN);
             total += it.qty();
         }
-        // Vertikalios lentelės linijos
-        x = x0;
+        cutListColumns(d, cols, top, y);
+        d.text(x0 + 1, y - 6, TEXT_H, "Iš viso pozicijų: " + items.size() + ", detalių ir furnitūros vienetų: " + total + ".",
+                Align.LEFT);
+        d.text(x0 + 1, y - 11, TEXT_H, "Matmenys – galutiniai, mm. Filingų ir stiklo matmenys nurodyti su įleidimu į griovelį.",
+                Align.LEFT);
+
+        List<Sheet> out = new ArrayList<>();
+        for (int i = 0; i < pages.size(); i++) {
+            sheetHeader(pages.get(i), s, A4_FRAME_R, FRAME_T, 2 + i, pages.size() + 2);
+            out.add(new Sheet(i == 0 ? "Detalių sąrašas" : "Detalių sąrašas (tęsinys)", Sheet.A4_W, Sheet.A4_H,
+                    pages.get(i).prims()));
+        }
+        return List.copyOf(out);
+    }
+
+    /** Detalių sąrašo lapo rėmelis, antraštė ir lentelės galva. */
+    private static Drawing cutListPage(DoorSpec s, double[] cols, double top, boolean cont) {
+        Drawing d = new Drawing(1);
+        d.rect(FRAME_L, FRAME_B, 205 - FRAME_L, FRAME_T - FRAME_B, FRAME);
+        d.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
+        double x0 = FRAME_L, w = 185, headH = 8;
+        d.text(x0 + w / 2, 280, TITLE_H, cont ? "DETALIŲ SĄRAŠAS (TĘSINYS)" : "DETALIŲ SĄRAŠAS", Align.CENTER, 0, true);
+        String info = "Projektas: " + s.info(Info.PROJECT)
+                + (s.info(Info.CLIENT).isEmpty() ? "" : "   Užsakovas: " + s.info(Info.CLIENT));
+        d.text(x0 + w / 2, 273, 3, fit(info, w - 4, 3), Align.CENTER);
+        String[] head = {"Poz.", "Pavadinimas", "Kiekis", "Ilgis", "Plotis", "Storis", "Medžiaga", "Pastaba"};
+        d.line(x0, top, x0 + w, top, LineStyle.CONTOUR);
+        double x = x0;
+        for (int c = 0; c < cols.length; c++) {
+            d.text(x + cols[c] / 2, top - headH + 2.8, SMALL_H, head[c], Align.CENTER, 0, true);
+            x += cols[c];
+        }
+        d.line(x0, top - headH, x0 + w, top - headH, LineStyle.CONTOUR);
+        return d;
+    }
+
+    /** Vertikalios lentelės linijos ir apatinė riba ties {@code y}. */
+    private static void cutListColumns(Drawing d, double[] cols, double top, double y) {
+        double x0 = FRAME_L, w = 185, x = x0;
         d.line(x0, top, x0, y, LineStyle.CONTOUR);
         for (double c : cols) {
             x += c;
             d.line(x, top, x, y, x >= x0 + w - 0.01 ? LineStyle.CONTOUR : THIN);
         }
         d.line(x0, y, x0 + w, y, LineStyle.CONTOUR);
-        d.text(x0 + 1, y - 6, TEXT_H, "Iš viso pozicijų: " + items.size() + ", detalių ir furnitūros vienetų: " + total + ".",
-                Align.LEFT);
-        d.text(x0 + 1, y - 11, TEXT_H, "Matmenys – galutiniai, mm. Filingų ir stiklo matmenys nurodyti su įleidimu į griovelį.",
-                Align.LEFT);
-
-        sheetHeader(d, s, A4_FRAME_R, FRAME_T, 2);
-        return new Sheet("Detalių sąrašas", Sheet.A4_W, Sheet.A4_H, d.prims());
     }
 
     /** A4 lapo rėmelio dešinysis kraštas, mm. */
     static final double A4_FRAME_R = 205;
 
     /** Brėžinio Nr., data ir lapo numeris – viena eilute viršutiniame dešiniajame rėmelio kampe (visuose lapuose). */
-    static void sheetHeader(Drawing d, DoorSpec s, double frameRight, double frameTop, int sheetNo) {
+    static void sheetHeader(Drawing d, DoorSpec s, double frameRight, double frameTop, int sheetNo, int sheets) {
         d.text(frameRight - 2, frameTop - 4, TEXT_H, "Brėžinio Nr. " + s.info(Info.DRAWING_NO) + "   " + s.info(Info.DATE)
-                + "   Lapas " + sheetNo + " / " + SHEETS, Align.RIGHT);
+                + "   Lapas " + sheetNo + " / " + sheets, Align.RIGHT);
     }
 
     private static String size(Item it, double v) {

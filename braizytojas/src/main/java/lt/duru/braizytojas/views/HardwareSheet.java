@@ -32,7 +32,7 @@ final class HardwareSheet {
     private HardwareSheet() {
     }
 
-    static Sheet build(DoorSpec s, List<Item> items) {
+    static Sheet build(DoorSpec s, List<Item> items, int sheetNo, int sheets) {
         DoorGeometry g = DoorGeometry.of(s);
         Drawing paper = new Drawing(1);
         List<Prim> prims = new ArrayList<>();
@@ -42,7 +42,7 @@ final class HardwareSheet {
         paper.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
         paper.text(x0 + w / 2, 280, SheetLayout.TITLE_H, "FURNITŪROS IŠDĖSTYMAS", Align.CENTER, 0, true);
         paper.text(x0 + w / 2, 273, 3, SheetLayout.fit("Projektas: " + s.info(Info.PROJECT), w - 4, 3), Align.CENTER);
-        SheetLayout.sheetHeader(paper, s, SheetLayout.A4_FRAME_R, SheetLayout.FRAME_T, 3);
+        SheetLayout.sheetHeader(paper, s, SheetLayout.A4_FRAME_R, SheetLayout.FRAME_T, sheetNo, sheets);
 
         // Apačioje: furnitūros specifikacija
         double tableTop = table(paper, s, g, items, x0, SheetLayout.FRAME_B + 5, w);

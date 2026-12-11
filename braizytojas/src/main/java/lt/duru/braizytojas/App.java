@@ -118,7 +118,7 @@ public final class App {
                 case "--png-summary" -> SimpleExporters.png(orderSheets.get(orderSheets.size() - 1), 150, out);
                 case "--dxf" -> DxfExporter.export(order, layout.scale(), out);
                 case "--png" -> SimpleExporters.png(layout.drawing(), 150, out);
-                case "--png2" -> SimpleExporters.png(layout.cutList(), 150, out);
+                case "--png2" -> SimpleExporters.png(layout.cutListView(), 150, out);
                 case "--png3" -> SimpleExporters.png(layout.hardware(), 150, out);
                 case "--csv" -> SimpleExporters.csv(order, out);
                 case "--offer" -> PdfExporter.export(lt.duru.braizytojas.views.PriceSheets.offer(order),

@@ -33,6 +33,7 @@ public enum PriceItem {
     H_ARCHITRAVE(Group.DARBAS, "Apvadai (vienai pusei)", "h", 0.6, 0.1),
     H_FINISH(Group.DARBAS, "Apdaila (šlifavimas, dažymas)", "h/m²", 0.3, 0.05),
     H_HARDWARE(Group.DARBAS, "Furnitūros įleidimas", "h/vnt.", 0.8, 0.1),
+    H_WINDOW(Group.DARBAS, "Lango gamyba (stakta ir įstiklinimas)", "h/vnt.", 2, 0.1),
     SHAPED(Group.DARBAS, "Priemoka darbui: arkinės durys", "%", 30, 1),
     CUSTOM(Group.DARBAS, "Priemoka darbui: laisvas kontūras", "%", 50, 1),
     // Paslaugos

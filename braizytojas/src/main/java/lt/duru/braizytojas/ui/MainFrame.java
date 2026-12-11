@@ -401,7 +401,7 @@ public final class MainFrame extends JFrame {
             designer.setTitle("Durų braižymas – " + order.position(current).mark());
         }
         drawingCanvas.setSheet(layout.drawing());
-        cutListCanvas.setSheet(layout.cutList());
+        cutListCanvas.setSheet(layout.cutListView());
         hardwareCanvas.setSheet(layout.hardware());
         cutListModel.fireTableDataChanged();
 
@@ -618,7 +618,7 @@ public final class MainFrame extends JFrame {
         int tab = Math.min(tabs.getSelectedIndex(), 3);
         String mark = "_" + order.position(current).mark();
         String[] suffix = {mark, mark + "_detales", mark + "_furnitura", "_lapas" + (orderPage.getSelectedIndex() + 1)};
-        Sheet sheet = tab == 3 ? orderSheets.get(Math.max(0, orderPage.getSelectedIndex())) : layout.sheets().get(tab);
+        Sheet sheet = tab == 3 ? orderSheets.get(Math.max(0, orderPage.getSelectedIndex())) : layout.tabSheet(tab);
         Path p = choose(true, "png", "PNG paveikslas (*.png)", suggestedName() + suffix[tab]);
         if (p == null) return;
         try {
@@ -640,7 +640,7 @@ public final class MainFrame extends JFrame {
             int tab = Math.min(tabs.getSelectedIndex(), 3);
             String mark = "_" + order.position(current).mark();
             String[] sfx = {mark, mark + "_detales", mark + "_furnitura", "_lapas" + (orderPage.getSelectedIndex() + 1)};
-            sheet = tab == 3 ? orderSheets.get(Math.max(0, orderPage.getSelectedIndex())) : layout.sheets().get(tab);
+            sheet = tab == 3 ? orderSheets.get(Math.max(0, orderPage.getSelectedIndex())) : layout.tabSheet(tab);
             suffix = sfx[tab];
         }
         if (sheet == null) return;

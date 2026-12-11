@@ -264,14 +264,35 @@ public final class OrderSheets {
         d.line(-d.paper(3), 0, w + d.paper(3), 0, CONTOUR);
 
         // Matmenys: plotis viršuje, aukštis šone, staktos profilis ir tarpas iki grindų
-        d.dimH(0, h, w, h, h + d.paper(6), null);
-        double side = g.hingeLeft() ? w + d.paper(6) : -d.paper(6);
+        boolean wins = !s.windows().isEmpty();
+        double[] all = FrontView.windowsBounds(s, 0, 0, w, h);
+        // Su langais: durų plotis – po grindimis, aukštis – už langų
+        d.dimH(0, wins ? 0 : h, w, wins ? 0 : h, wins ? -d.paper(6) : h + d.paper(6), null);
+        double side = g.hingeLeft() ? all[2] + d.paper(6) : all[0] - d.paper(6);
         d.dimV(g.hingeLeft() ? w : 0, 0, g.hingeLeft() ? w : 0, h, side, null);
-        // Staktos profilio plotis – šalia rėmo (kairėje, dešinėje ir po viršumi)
-        d.text(-d.paper(1), h * 0.62, 2.4, Fmt.mm(p), Align.RIGHT, 0, true);
-        d.text(w + d.paper(1), h * 0.38, 2.4, Fmt.mm(p), Align.LEFT, 0, true);
+        // Staktos profilio plotis – šalia rėmo (kairėje, dešinėje ir po viršumi), jei ten nėra lango
+        if (all[0] > -0.5) d.text(-d.paper(1), h * 0.62, 2.4, Fmt.mm(p), Align.RIGHT, 0, true);
+        if (all[2] < w + 0.5) d.text(w + d.paper(1), h * 0.38, 2.4, Fmt.mm(p), Align.LEFT, 0, true);
         d.text(w / 2, h - p - d.paper(3.2), 2.4, Fmt.mm(p), Align.CENTER, 0, true);
         d.text(w / 2 - d.paper(10), d.paper(1), 2.4, Fmt.mm(g.gapFloor()), Align.CENTER, 0, true);
+        if (!s.windows().isEmpty()) {
+            // Langai: stakta, stiklas, matmenys viduje; bendri gaminio matmenys – toliau
+            for (int i = 0; i < s.windows().size(); i++) {
+                lt.duru.braizytojas.model.WindowUnit u = s.windows().get(i);
+                d.outline(u.outline(), CONTOUR, u.y() < 0.5);
+                d.outline(u.opening(), THIN, false);
+                double cx = u.x() + u.w() / 2, cy = u.y() + u.h() / 2;
+                String size = Fmt.mm(u.w()) + "×" + Fmt.mm(u.h());
+                boolean narrow = u.w() / d.k() < size.length() * 1.6;
+                d.text(cx, cy + d.paper(narrow ? 8 : 1), 2.4, "L" + (i + 1), Align.CENTER, 0, true);
+                d.text(narrow ? cx + d.paper(0.8) : cx, cy - d.paper(narrow ? 2 : 3), 2.2, size, Align.CENTER, narrow ? 90 : 0, false);
+            }
+            d.line(Math.min(-d.paper(3), all[0] - d.paper(3)), 0, Math.max(w + d.paper(3), all[2] + d.paper(3)), 0, CONTOUR);
+            double top = Math.max(h + d.paper(12), all[3] + d.paper(6));
+            d.dimH(all[0], all[3], all[2], all[3], top, null);
+            if (all[3] > h + 0.5) d.dimV(g.hingeLeft() ? all[2] : all[0], 0, g.hingeLeft() ? all[2] : all[0], all[3],
+                    side + (g.hingeLeft() ? 1 : -1) * d.paper(6), null);
+        }
         return d;
     }
 

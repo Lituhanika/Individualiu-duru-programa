@@ -41,6 +41,41 @@ public final class VerticalSection {
         return a.isEmpty() ? o.bounds()[3] : a.getBounds2D().getMaxY();
     }
 
+    /** Langai virš durų, kuriuos kerta pjūvis ties {@code cx} (iš eilės nuo durų viršaus {@code top}). */
+    static List<lt.duru.braizytojas.model.WindowUnit> windowsAbove(DoorSpec s, double cx, double top) {
+        List<lt.duru.braizytojas.model.WindowUnit> r = new ArrayList<>();
+        double at = top;
+        boolean found = true;
+        while (found) {
+            found = false;
+            for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
+                if (!r.contains(u) && Math.abs(u.y() - at) < 0.5 && cx > u.x() && cx < u.x() + u.w()) {
+                    r.add(u);
+                    at = u.y() + u.h();
+                    found = true;
+                }
+            }
+        }
+        return r;
+    }
+
+    /** Apvadų aukščio intervalai pjūvyje B–B: be langų – virš angos; su langais – kertamos detalės. */
+    static List<double[]> architraveYs(DoorSpec s, DoorGeometry g, double rv, double top, double cx) {
+        List<double[]> r = new ArrayList<>();
+        double aw = s.get(Param.ARCH_W), x0 = g.profile() - rv - aw; // apvado vidinis kraštas nuo staktos išorės
+        if (!lt.duru.braizytojas.model.Trim.active(s)) {
+            r.add(new double[] {top - x0 - aw, top - x0});
+            return r;
+        }
+        for (lt.duru.braizytojas.model.Trim.Piece pc : lt.duru.braizytojas.model.Trim.pieces(s)) {
+            Area a = new Area(pc.shape().path());
+            a.intersect(new Area(new Rectangle2D.Double(cx - 0.5, -1e5, 1, 2e5)));
+            if (pc.vertical() || a.isEmpty()) continue;
+            r.add(new double[] {a.getBounds2D().getMinY(), a.getBounds2D().getMaxY()});
+        }
+        return r;
+    }
+
     public static Drawing build(DoorSpec s, double k) {
         DoorGeometry g = DoorGeometry.of(s);
         Drawing d = new Drawing(k);
@@ -48,6 +83,13 @@ public final class VerticalSection {
         double top = topAtCenter(g.frameOutline(), cx);
         double yTop = topAtCenter(g.leafOutline(), cx);
         double yb = g.leafBottom();
+        double frameTop = top;
+        // Langai virš durų, kuriuos kerta pjūvis; siena – virš aukščiausio
+        List<lt.duru.braizytojas.model.WindowUnit> wins = windowsAbove(s, cx, top);
+        for (lt.duru.braizytojas.model.WindowUnit u : wins) {
+            WindowSection.draw(d, s, g, u.y(), u.y() + u.h(), u.profile(), true);
+            top = Math.max(top, u.y() + u.h());
+        }
 
         // Siena virš angos su nutraukimo linija
         d.hatch(0, top, dep, WALL_EXT, SectionView.HATCH_WALL, 45);
@@ -59,12 +101,13 @@ public final class VerticalSection {
 
         // Grindys ir slenkstis, staktos viršus, apvadai virš angos
         BottomDetail.floorAndThreshold(d, s, g, -FLOOR_EXT, dep + FLOOR_EXT);
-        SectionView.frameHead(d, s, g, top);
+        SectionView.frameHead(d, s, g, frameTop);
         double aw = s.get(Param.ARCH_W), p = g.profile();
         for (double[] row : SectionView.architraveRows(s, g)) {
-            double x0 = p - row[2] - aw; // apvado vidinis kraštas nuo staktos išorės
-            d.hatch(row[0], top - x0 - aw, row[1] - row[0], aw, SectionView.HATCH_WOOD, 135);
-            d.rect(row[0], top - x0 - aw, row[1] - row[0], aw, CONTOUR);
+            for (double[] yr : architraveYs(s, g, row[2], frameTop, cx)) {
+                d.hatch(row[0], yr[0], row[1] - row[0], yr[1] - yr[0], SectionView.HATCH_WOOD, 135);
+                d.rect(row[0], yr[0], row[1] - row[0], yr[1] - yr[0], CONTOUR);
+            }
         }
 
         // Varčia
@@ -74,7 +117,9 @@ public final class VerticalSection {
         double t = d.paper(FrontView.TIER);
         double left = Math.min(0, g.leafFrontY()) - SectionView.architraveRows(s, g).stream()
                 .filter(r -> r[1] <= 0).mapToDouble(r -> r[1] - r[0]).max().orElse(0);
-        d.dimV(0, 0, 0, top, left - t, null);
+        d.dimV(0, 0, 0, frameTop, left - t, null);
+        for (lt.duru.braizytojas.model.WindowUnit u : wins) d.dimV(0, u.y(), 0, u.y() + u.h(), left - t, null);
+        if (!wins.isEmpty()) d.dimV(0, 0, 0, top, left - 2 * t, null);
         d.dimV(g.leafFrontY(), yb, g.leafFrontY(), yTop, left - t / 2, null);
         d.dimH(0, top + WALL_EXT, dep, top + WALL_EXT, top + WALL_EXT + d.paper(6), null);
         return d;
@@ -209,12 +254,12 @@ public final class VerticalSection {
         return false;
     }
 
-    private static Area rect(double x1, double x2, double y1, double y2) {
+    static Area rect(double x1, double x2, double y1, double y2) {
         return new Area(new Rectangle2D.Double(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)));
     }
 
     /** Stačiakampių sąjungos brūkšniuotė – po langelį tinklelyje iš visų kraštinių koordinačių. */
-    private static void hatchArea(Drawing d, Area a, double spacing, int angle) {
+    static void hatchArea(Drawing d, Area a, double spacing, int angle) {
         TreeSet<Double> xs = new TreeSet<>(), ys = new TreeSet<>();
         for (double[] seg : segments(a)) {
             xs.add(seg[0]);
@@ -233,7 +278,7 @@ public final class VerticalSection {
         }
     }
 
-    private static void outlineArea(Drawing d, Area a) {
+    static void outlineArea(Drawing d, Area a) {
         for (double[] seg : segments(a)) d.line(seg[0], seg[1], seg[2], seg[3], CONTOUR);
     }
 

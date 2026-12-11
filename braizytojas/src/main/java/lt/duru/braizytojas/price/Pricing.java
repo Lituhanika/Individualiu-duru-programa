@@ -179,7 +179,8 @@ public final class Pricing {
         int archSides = s.architraves() == Architraves.BOTH ? 2 : s.architraves() == Architraves.ONE ? 1 : 0;
         double hFrame = o.price(PriceItem.H_FRAME);
         double hLeaf = o.price(leafHours);
-        double hArch = archSides * o.price(PriceItem.H_ARCHITRAVE);
+        // Apvadai: durims ir kiekvienam langui
+        double hArch = archSides * o.price(PriceItem.H_ARCHITRAVE) * (1 + s.windows().size());
         double hFinish = painted * o.price(PriceItem.H_FINISH);
         double hHardware = o.price(PriceItem.H_HARDWARE);
         add(work, "Staktos gamyba", hFrame, "h", rate);
@@ -191,6 +192,12 @@ public final class Pricing {
         double extraPct = g.custom() ? o.price(PriceItem.CUSTOM) : g.arched() ? o.price(PriceItem.SHAPED) : 0;
         double extraHours = baseHours * extraPct / 100;
         add(work, (g.custom() ? "Priemoka: laisvas kontūras " : "Priemoka: arka ") + Fmt.num(extraPct) + " %", extraHours, "h", rate);
+        // Langai: valandos už langą, arkiniams – arkos priemoka
+        double hWin = 0;
+        for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
+            hWin += o.price(PriceItem.H_WINDOW) * (u.rise() > 0.5 ? 1 + o.price(PriceItem.SHAPED) / 100 : 1);
+        }
+        add(work, "Langų gamyba (" + s.windows().size() + " vnt.)", hWin, "h", rate);
 
         List<Group> groups = new ArrayList<>();
         for (Object[] gr : new Object[][] {{"Medžiagos", mat}, {"Furnitūra", hw}, {"Apdirbimas (CNC)", mach}, {"Darbas", work}}) {
@@ -199,7 +206,7 @@ public final class Pricing {
             if (!l.isEmpty()) groups.add(new Group((String) gr[0], List.copyOf(l)));
         }
         double unitCost = groups.stream().mapToDouble(Group::sum).sum();
-        return new PositionPrice(pos, List.copyOf(groups), baseHours + extraHours, unitCost, round(unitCost * (1 + markupPct)));
+        return new PositionPrice(pos, List.copyOf(groups), baseHours + extraHours + hWin, unitCost, round(unitCost * (1 + markupPct)));
     }
 
     /** Prideda eilutę, jei kiekis ir kaina teigiami. */
@@ -220,6 +227,20 @@ public final class Pricing {
         return (type.isBlank() ? "Durys" : type) + shape + "; anga " + Fmt.mm(g.openingW()) + " × " + Fmt.mm(g.openingH())
                 + " mm; " + Fmt.lowerFirst(s.construction().label) + "; "
                 + s.info(lt.duru.braizytojas.model.Info.SPECIES) + ", " + Fmt.lowerFirst(s.info(lt.duru.braizytojas.model.Info.FINISH))
-                + "; " + Fmt.lowerFirst(s.hingeSide().label) + " vyriai, " + Fmt.lowerFirst(s.lockType().label) + " spyna";
+                + "; " + Fmt.lowerFirst(s.hingeSide().label) + " vyriai, " + Fmt.lowerFirst(s.lockType().label) + " spyna"
+                + windowsText(s);
+    }
+
+    /** Langų aprašymas pasiūlymui: „; su langais: L1 900 × 400 mm (arkinis), …“. */
+    static String windowsText(DoorSpec s) {
+        if (s.windows().isEmpty()) return "";
+        StringBuilder b = new StringBuilder(s.windows().size() == 1 ? "; su langu: " : "; su langais: ");
+        for (int i = 0; i < s.windows().size(); i++) {
+            lt.duru.braizytojas.model.WindowUnit u = s.windows().get(i);
+            if (i > 0) b.append(", ");
+            b.append("L").append(i + 1).append(' ').append(Fmt.mm(u.w())).append(" × ").append(Fmt.mm(u.h())).append(" mm")
+                    .append(u.rise() > 0.5 ? " (arkinis)" : "");
+        }
+        return b.append(", stiklas grūdintas").toString();
     }
 }
