@@ -102,7 +102,8 @@ public final class Pricing {
         DoorGeometry g = DoorGeometry.of(s);
         List<Item> items = CutList.build(s);
         OrderSummary.DoorFigures f = OrderSummary.figures(s);
-        boolean plateLeaf = !s.framedLeaf();
+        boolean pair = s.doubleDoor();
+        List<DoorSpec> leaves = s.main().leafSpecs();
 
         // Medžiagos
         List<Line> mat = new ArrayList<>();
@@ -114,7 +115,7 @@ public final class Pricing {
             switch (it.kind()) {
                 case FRAME, ARCHITRAVE, DECOR -> wood += vol;
                 case LEAF_PART -> {
-                    if (!plateLeaf) wood += vol;
+                    if (!OrderSummary.plate(it)) wood += vol;
                 }
                 case PANEL -> panel += area;
                 case GLASS -> glass += area;
@@ -124,8 +125,9 @@ public final class Pricing {
         }
         double yield = o.rate(Rate.WOOD_YIELD);
         add(mat, "Mediena su išeiga ×" + Fmt.num(yield), wood * yield, "m³", o.price(PriceItem.WOOD));
-        if (plateLeaf) add(mat, "Varčios plokštė " + Fmt.mm(g.leafT()) + " mm", g.leafOutline().area() / 1e6, "m²",
-                o.price(PriceItem.PLATE));
+        double plate = 0;
+        for (DoorSpec ls : leaves) if (!ls.framedLeaf()) plate += DoorGeometry.of(ls).leafOutline().area() / 1e6;
+        add(mat, "Varčios plokštė " + Fmt.mm(g.leafT()) + " mm", plate, "m²", o.price(PriceItem.PLATE));
         add(mat, "Filingai", panel, "m²", o.price(PriceItem.PANEL));
         add(mat, "Stiklas", glass, "m²", o.price(PriceItem.GLASS));
         double painted = f.paintedM2();
@@ -137,21 +139,28 @@ public final class Pricing {
         // Furnitūra
         List<Line> hw = new ArrayList<>();
         boolean hidden = s.hingeType() == HingeType.PASLEPTI;
-        add(hw, hidden ? "Vyriai paslėpti" : "Vyriai", s.hingeCount(), "vnt.",
+        add(hw, hidden ? "Vyriai paslėpti" : "Vyriai", s.hingeCount() * leaves.size(), "vnt.",
                 o.price(hidden ? PriceItem.HINGE_HIDDEN : PriceItem.HINGE));
         add(hw, "Rankenų komplektas", 1, "kompl.", o.price(PriceItem.HANDLE));
         add(hw, "Spyna", 1, "vnt.", o.price(PriceItem.LOCK));
         if (s.lockType().hasCylinder()) add(hw, "Cilindras", 1, "vnt.", o.price(PriceItem.CYLINDER));
         if (s.threshold() == Threshold.DROP) {
-            add(hw, "Nuleidžiamas slenkstis", 1, "vnt.", o.price(PriceItem.DROP_SEAL));
+            add(hw, "Nuleidžiamas slenkstis", leaves.size(), "vnt.", o.price(PriceItem.DROP_SEAL));
+        }
+        if (pair) {
+            add(hw, "Špingaletai įleidžiami", 2, "vnt.", o.price(PriceItem.FLUSH_BOLT));
+            if (s.passiveHandle() == lt.duru.braizytojas.model.Options.PassiveHandle.DUMMY) {
+                add(hw, "Netikra rankena", 1, "vnt.", o.price(PriceItem.DUMMY_HANDLE));
+            }
         }
 
         // Apdirbimas (CNC)
         List<Line> mach = new ArrayList<>();
         double grooves = 0, pockets = 0;
         int cutouts = 0, handles = 0;
-        if (s.freeDesign()) {
-            for (DesignElement e : s.design()) {
+        for (DoorSpec ls : leaves) {
+            if (!ls.freeDesign()) continue;
+            for (DesignElement e : ls.design()) {
                 switch (e.kind()) {
                     case GROOVE -> grooves += e.pathLength() / 1000;
                     case INSERT -> pockets += e.pathLength() / 1000;
@@ -165,29 +174,40 @@ public final class Pricing {
         add(mach, "CNC grioveliai", grooves, "m", o.price(PriceItem.CNC));
         add(mach, "CNC kišenės įdėklams", pockets, "m", o.price(PriceItem.CNC));
         add(hw, "Papildomos rankenos", handles, "kompl.", o.price(PriceItem.HANDLE));
-        if (g.shaped()) add(mach, "CNC varčios kontūras", g.leafOutline().perimeter() / 1000, "m", o.price(PriceItem.CNC));
+        if (g.shaped()) {
+            double per = 0;
+            for (DoorSpec ls : leaves) per += DoorGeometry.of(ls).leafOutline().perimeter();
+            add(mach, pair ? "CNC varčių kontūrai" : "CNC varčios kontūras", per / 1000, "m", o.price(PriceItem.CNC));
+        }
         add(mach, "Išpjovos stiklui ir filingams", cutouts, "vnt.", o.price(PriceItem.CUTOUT));
 
         // Darbas
         List<Line> work = new ArrayList<>();
         double rate = o.price(PriceItem.LABOR);
-        PriceItem leafHours = switch (s.construction()) {
-            case AKLINA -> PriceItem.H_LEAF_SOLID;
-            case DIZAINAS -> PriceItem.H_LEAF_DESIGN;
-            default -> PriceItem.H_LEAF_FRAMED;
-        };
+
         int archSides = s.architraves() == Architraves.BOTH ? 2 : s.architraves() == Architraves.ONE ? 1 : 0;
         double hFrame = o.price(PriceItem.H_FRAME);
-        double hLeaf = o.price(leafHours);
+        double hLeaf = 0;
+        List<Line> leafLines = new ArrayList<>();
+        for (DoorSpec ls : leaves) {
+            PriceItem leafHours = switch (ls.construction()) {
+                case AKLINA -> PriceItem.H_LEAF_SOLID;
+                case DIZAINAS -> PriceItem.H_LEAF_DESIGN;
+                default -> PriceItem.H_LEAF_FRAMED;
+            };
+            String who = !pair ? "Varčios" : ls.passiveRole() ? "Pasyviosios varčios" : "Aktyviosios varčios";
+            add(leafLines, who + " gamyba: " + Fmt.lowerFirst(ls.construction().label), o.price(leafHours), "h", rate);
+            hLeaf += o.price(leafHours);
+        }
         // Apvadai: durims ir kiekvienam langui
         double hArch = archSides * o.price(PriceItem.H_ARCHITRAVE) * (1 + s.windows().size());
         double hFinish = painted * o.price(PriceItem.H_FINISH);
-        double hHardware = o.price(PriceItem.H_HARDWARE);
+        double hHardware = o.price(PriceItem.H_HARDWARE) + (pair ? o.price(PriceItem.H_PASSIVE) : 0);
         add(work, "Staktos gamyba", hFrame, "h", rate);
-        add(work, "Varčios gamyba: " + Fmt.lowerFirst(s.construction().label), hLeaf, "h", rate);
+        work.addAll(leafLines);
         add(work, "Apvadai", hArch, "h", rate);
         add(work, "Apdaila", hFinish, "h", rate);
-        add(work, "Furnitūros įleidimas", hHardware, "h", rate);
+        add(work, pair ? "Furnitūros įleidimas (su špingaletais)" : "Furnitūros įleidimas", hHardware, "h", rate);
         double baseHours = hFrame + hLeaf + hArch + hFinish + hHardware;
         double extraPct = g.custom() ? o.price(PriceItem.CUSTOM) : g.arched() ? o.price(PriceItem.SHAPED) : 0;
         double extraHours = baseHours * extraPct / 100;
@@ -195,7 +215,7 @@ public final class Pricing {
         // Langai: valandos už langą, arkiniams – arkos priemoka
         double hWin = 0;
         for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
-            hWin += o.price(PriceItem.H_WINDOW) * (u.rise() > 0.5 ? 1 + o.price(PriceItem.SHAPED) / 100 : 1);
+            hWin += o.price(PriceItem.H_WINDOW) * (u.shaped() ? 1 + o.price(PriceItem.SHAPED) / 100 : 1);
         }
         add(work, "Langų gamyba (" + s.windows().size() + " vnt.)", hWin, "h", rate);
 
@@ -227,8 +247,26 @@ public final class Pricing {
         return (type.isBlank() ? "Durys" : type) + shape + "; anga " + Fmt.mm(g.openingW()) + " × " + Fmt.mm(g.openingH())
                 + " mm; " + Fmt.lowerFirst(s.construction().label) + "; "
                 + s.info(lt.duru.braizytojas.model.Info.SPECIES) + ", " + Fmt.lowerFirst(s.info(lt.duru.braizytojas.model.Info.FINISH))
-                + "; " + Fmt.lowerFirst(s.hingeSide().label) + " vyriai, " + Fmt.lowerFirst(s.lockType().label) + " spyna"
+                + (s.doubleDoor() ? "" : "; " + Fmt.lowerFirst(s.hingeSide().label) + " vyriai")
+                + (s.doubleDoor() ? "" : ", " + Fmt.lowerFirst(s.lockType().label) + " spyna")
+                + doubleText(s)
                 + windowsText(s);
+    }
+
+    /**
+     * Dvivėrių durų aprašymas pasiūlymui: „; dvivėrės: aktyvioji varčia 800 mm (kairėje), pasyvioji 547 mm (įstiklinta),
+     * cilindrinė spyna, pasyviojoje – du įleidžiami špingaletai“.
+     */
+    static String doubleText(DoorSpec s) {
+        if (!s.doubleDoor()) return "";
+        DoorSpec m = s.main();
+        DoorGeometry a = DoorGeometry.of(m), p = DoorGeometry.of(m.otherLeaf());
+        Construction pc = m.passiveDesign().construction();
+        return "; dvivėrės: aktyvioji varčia " + Fmt.mm(a.leafW()) + " mm (" + (a.hingeLeft() ? "kairėje" : "dešinėje")
+                + "), pasyvioji " + Fmt.mm(p.leafW()) + " mm"
+                + (pc != m.construction() ? " (" + Fmt.lowerFirst(pc.label) + ")" : "")
+                + ", " + Fmt.lowerFirst(m.lockType().label) + " spyna, pasyviojoje – du įleidžiami špingaletai"
+                + (m.passiveHandle() == lt.duru.braizytojas.model.Options.PassiveHandle.DUMMY ? " ir netikra rankena" : "");
     }
 
     /** Langų aprašymas pasiūlymui: „; su langais: L1 900 × 400 mm (arkinis), …“. */
@@ -239,7 +277,7 @@ public final class Pricing {
             lt.duru.braizytojas.model.WindowUnit u = s.windows().get(i);
             if (i > 0) b.append(", ");
             b.append("L").append(i + 1).append(' ').append(Fmt.mm(u.w())).append(" × ").append(Fmt.mm(u.h())).append(" mm")
-                    .append(u.rise() > 0.5 ? " (arkinis)" : "");
+                    .append(u.free() ? " (laisvo kontūro)" : u.rise() > 0.5 ? " (arkinis)" : "");
         }
         return b.append(", stiklas grūdintas").toString();
     }

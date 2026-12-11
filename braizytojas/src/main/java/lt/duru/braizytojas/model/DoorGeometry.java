@@ -30,7 +30,8 @@ public record DoorGeometry(
         double hingeLen, double backset, Rect lockBody, double leafMassKg, double hingeCapacityKg,
         double lap, double lipT,
         double archRise, double archCx, double archCy, double archR, double leafApex,
-        Outline frameOutline, Outline leafOutline, boolean custom, Outline opening) {
+        Outline frameOutline, Outline leafOutline, boolean custom, Outline opening,
+        boolean pair, boolean passive, double visLeft, double visRight) {
 
     /** Spynos korpuso plotis už ašies (iki galinės sienelės), mm. */
     public static final double LOCK_BODY_EXTRA = 25;
@@ -125,13 +126,29 @@ public record DoorGeometry(
                 : falc ? (frameOut.seg(i).vertical() ? p - fw + gs - lap : p - fw + gt - lap)
                 : frameOut.seg(i).vertical() ? p + gs : p + gt);
         double leafLeft = leafOut.vertex(0).x(), leafRight = leafOut.vertex(1).x();
-        double leafW = leafRight - leafLeft;
         double leafBottom = gf;
         double leafTop = Math.min(leafOut.vertex(2).y(), leafOut.vertex(-1).y());
-        double leafH = leafTop - leafBottom;
         double leafApex = leafOut.bounds()[3];
 
         boolean hingeLeft = s.hingeSide() == HingeSide.KAIRINES;
+        // Dvivėrės: aktyvioji varčia – vyrių pusėje, pasyvioji – kitoje; susitikimo kraštuose falcas per pusę storio,
+        // aktyviosios užlaida (varstymo pusėje) dengia pasyviosios kraštą
+        boolean pair = s.doubleDoor(), passive = pair && s.passiveRole();
+        double visLeft = leafLeft, visRight = leafRight, spanL = leafLeft, spanR = leafRight;
+        if (pair) {
+            double[] r = leafRanges(s, leafLeft, leafRight, hingeLeft);
+            leafLeft = passive ? r[2] : r[0];
+            leafRight = passive ? r[3] : r[1];
+            visLeft = passive ? r[4] : leafLeft;
+            visRight = passive ? r[5] : leafRight;
+            if (passive) hingeLeft = !hingeLeft;
+            // Kiekviena varčia – bendros varčios kontūro dalis (po arka – su savo lanko dalimi)
+            leafOut = leafOut.clipX(leafLeft, leafRight);
+            leafTop = Math.min(leafOut.vertex(2).y(), leafOut.vertex(-1).y());
+            leafApex = leafOut.bounds()[3];
+        }
+        double leafW = leafRight - leafLeft;
+        double leafH = leafTop - leafBottom;
         boolean reverse = false; // varstymas visada standartinis
 
         // Vyrių centrai: viršutinis ir apatinis pagal atstumus nuo varčios kraštų, kiti – tolygiai tarp jų.
@@ -150,7 +167,7 @@ public record DoorGeometry(
         }
 
         double backset = s.get(Param.LOCK_BACKSET);
-        double handleX = hingeLeft ? leafRight - backset : leafLeft + backset;
+        double handleX = hingeLeft ? visRight - backset : visLeft + backset;
         double handleY = s.get(Param.HANDLE_H);
         boolean cylinder = s.lockType().hasCylinder();
         // Cilindras po rankena arba (pasirinkus „spyna viršuje“) virš jos; rankenos aukštis nekinta
@@ -173,8 +190,9 @@ public record DoorGeometry(
         // Laisvas praėjimas, kai varčia atidaryta 90°: nuo atidarytos varčios (ji sukasi apie savo kraštą)
         // arba išlaidos vyrių pusėje iki priešingos staktos (išlaidos).
         double sw = falc ? 0 : jambLip ? lipW : stopW;
-        double hingeObstacle = Math.max(p + sw, leafLeft + t);
-        double clearWidth = frameW - p - sw - hingeObstacle;
+        double hingeObstacle = Math.max(p + sw, spanL + t);
+        // Dvivėrėse – kai atidarytos abi varčios (kiekviena sukasi apie savo kraštą)
+        double clearWidth = pair ? frameW - 2 * hingeObstacle : frameW - p - sw - hingeObstacle;
 
         double stile = s.get(Param.STILE_W);
         double midY = midRailY(s, handleY);
@@ -220,7 +238,55 @@ public record DoorGeometry(
                 clearWidth, falc ? fw - gs : jambLip ? lipW - gs : stopW - gs, List.copyOf(panels), glass,
                 hingeLen, backset, lockBody, mass, capacity, lap, lipT,
                 rise, archCx, archCy, archR, leafApex, frameOut, leafOut, custom,
-                frameOut);
+                frameOut, pair, passive, visLeft, visRight);
+    }
+
+    /**
+     * Dvivėrių durų varčių ribos x kryptimi: {aktyviosios kairė, dešinė, pasyviosios kairė, dešinė, pasyviosios matomos
+     * dalies kairė, dešinė}. {@code left}..{@code right} – abiejų varčių plotas (kaip viengubos varčios),
+     * {@code activeLeft} – aktyvioji varčia kairėje.
+     *
+     * <p>Aktyviosios plotis – parametras (0 – abi matomos dalys lygios). Pasyviosios kraštas įeina po aktyviosios
+     * užlaida per falco gylį ({@link Param#LEAF_LAP}) minus tarpą tarp varčių.
+     */
+    public static double[] leafRanges(DoorSpec s, double left, double right, boolean activeLeft) {
+        double gap = s.get(Param.LEAF_GAP), lap = s.get(Param.LEAF_LAP);
+        double span = right - left;
+        double wa = s.get(Param.ACTIVE_LEAF_W) > 0 ? s.get(Param.ACTIVE_LEAF_W) : (span - gap) / 2;
+        if (activeLeft) {
+            double m = left + wa;
+            return new double[] {left, m, m - lap + gap, right, m + gap, right};
+        }
+        double m = right - wa;
+        return new double[] {m, right, left, m + lap - gap, left, m - gap};
+    }
+
+    /** Matoma varčios dalis (dvivėrėse – be dalies po kitos varčios užlaida). */
+    public Outline visibleOutline() {
+        return pair && visRight - visLeft < leafOutline.width() - 1e-6 ? leafOutline.clipX(visLeft, visRight) : leafOutline;
+    }
+
+    /** Varčios viršaus aukštis ties {@code x} (nestačiakampėse – pagal kontūrą). */
+    public double topAt(double x) {
+        java.awt.geom.Area a = new java.awt.geom.Area(leafOutline.path());
+        a.intersect(new java.awt.geom.Area(new java.awt.geom.Rectangle2D.Double(x - 0.5, -1e5, 1, 2e5)));
+        return a.isEmpty() ? leafTop : a.getBounds2D().getMaxY();
+    }
+
+    /** Dvivėrėse – varčios susitikimo krašto viršus (po arka gali būti aukštesnis už vyrių pusės šoną). */
+    public double meetTop() {
+        double m = handleEdgeX(), in = hingeLeft ? -1 : 1;
+        return topAt(m + in * 1);
+    }
+
+    /** Matomos (neuždengtos kitos varčios užlaida) varčios dalies plotis. */
+    public double visibleW() {
+        return visRight - visLeft;
+    }
+
+    /** Falco gylis varčių susitikimo krašte (aktyviosios užlaida dengia pasyviąją). */
+    public static double meetingLap(DoorSpec s) {
+        return s.get(Param.LEAF_LAP);
     }
 
     /** Ar durys nestačiakampės (arkinės arba laisvo kontūro). */

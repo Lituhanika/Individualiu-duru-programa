@@ -73,7 +73,7 @@ public final class FrontView {
                 }
                 topY = Math.max(topY, outer.bounds()[3]);
             }
-            d.outline(g.leafOutline(), CONTOUR, false);
+            if (!g.pair()) d.outline(g.leafOutline(), CONTOUR, false);
             String label = g.custom() ? "Laisvas kontūras: anga " + Fmt.mm(g.openingW()) + " × " + Fmt.mm(g.openingH())
                     : "Arka: pakilimas " + Fmt.mm(g.archRise()) + ", R " + Fmt.mm(g.archR());
             d.text(w / 2, topY + d.paper(3), 2.5, label, Align.CENTER);
@@ -97,39 +97,16 @@ public final class FrontView {
                 d.line(xri, yi, xro, yo, THIN);
                 topY = Math.max(topY, yo);
             }
-            d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+            if (!g.pair()) d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
         }
 
-        // Slenkstis: medinis – tarp staktos šonų grindų lygyje, nuleidžiamas – varčios apačioje (nematomas)
+        // Slenkstis: medinis – tarp staktos šonų grindų lygyje
         if (s.threshold().wood()) {
             d.rect(g.profile(), 0, g.frameW() - 2 * g.profile(), s.get(Param.THRESHOLD_H), CONTOUR);
-        } else if (s.threshold() == Threshold.DROP) {
-            d.rect(g.leafLeft() + 10, g.leafBottom() + 4, g.leafW() - 20, 26, HIDDEN);
         }
 
-        // Laisvas dizainas
-        if (s.freeDesign()) design(d, s, g.leafLeft(), g.leafBottom());
-
-        // Varčios konstrukcija: karkaso lentos (statramsčiai, skersiniai) ir filingai su profiliu
-        LeafFrame.draw(d, s, g, THIN);
-        if (g.glass() != null) {
-            Rect gl = g.glass();
-            // Įstiklinimo žymėjimas – dvi trumpos įstrižos linijos.
-            double cx = gl.x() + gl.w() / 2, cy = gl.y() + gl.h() / 2, a = Math.min(gl.w(), gl.h()) * 0.18;
-            d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
-            d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
-        }
-
-        // Furnitūra pagal pasirinktus tipus
-        HardwareSymbols.hinges(d, s, g);
-        HardwareSymbols.handleAndLock(d, s, g, false);
-        double ry = g.handleY();
-
-        // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje.
-        LineStyle tri = g.reverse() ? HIDDEN : THIN;
-        double mid = g.leafBottom() + g.leafH() / 2;
-        d.line(g.hingeEdgeX(), g.leafBottom(), g.handleEdgeX(), mid, tri);
-        d.line(g.hingeEdgeX(), g.leafTop(), g.handleEdgeX(), mid, tri);
+        // Varčios (dvivėrėse – aktyvioji ir pasyvioji, kiekviena su savo dizainu ir furnitūra)
+        for (DoorSpec ls : s.leafSpecs()) leaf(d, ls, DoorGeometry.of(ls), g);
 
         // Langai šalia durų – kiekvienas su savo stakta
         double[] wb = windowsBounds(s, 0, 0, w, h);
@@ -171,6 +148,46 @@ public final class FrontView {
         d.edit(Param.OPENING_H).dimV(0, h, w, markR + d.paper(5));
         windowDims(d, s, w, h, markR + d.paper(5), -t * 1.3);
         return d;
+    }
+
+    /**
+     * Viena varčia: dvivėrėse – matoma dalis ir po aktyviosios užlaida esantis kraštas, dizainas, karkasas,
+     * furnitūra ir varstymo trikampis. {@code active} – aktyviosios varčios geometrija (spynai prieš pasyviąją).
+     */
+    static void leaf(Drawing d, DoorSpec s, DoorGeometry g, DoorGeometry active) {
+        if (g.pair()) {
+            d.outline(g.visibleOutline(), CONTOUR, false);
+            // Pasyviosios varčios kraštas po aktyviosios užlaida
+            if (g.passive()) d.line(g.handleEdgeX(), g.leafBottom(), g.handleEdgeX(), g.meetTop(), HIDDEN);
+        }
+        if (s.threshold() == Threshold.DROP) {
+            d.rect(g.visLeft() + 10, g.leafBottom() + 4, g.visibleW() - 20, 26, HIDDEN);
+        }
+
+        // Laisvas dizainas
+        if (s.freeDesign()) design(d, s, g.leafLeft(), g.leafBottom());
+
+        // Varčios konstrukcija: karkaso lentos (statramsčiai, skersiniai) ir filingai su profiliu
+        LeafFrame.draw(d, s, g, THIN);
+        if (g.glass() != null) {
+            Rect gl = g.glass();
+            // Įstiklinimo žymėjimas – dvi trumpos įstrižos linijos.
+            double cx = gl.x() + gl.w() / 2, cy = gl.y() + gl.h() / 2, a = Math.min(gl.w(), gl.h()) * 0.18;
+            d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
+            d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
+        }
+
+        // Furnitūra pagal pasirinktus tipus
+        HardwareSymbols.hinges(d, s, g);
+        if (g.passive()) HardwareSymbols.passiveHardware(d, s, g, active);
+        else HardwareSymbols.handleAndLock(d, s, g, false);
+
+        // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje.
+        LineStyle tri = g.reverse() ? HIDDEN : THIN;
+        double mid = g.leafBottom() + g.leafH() / 2;
+        double he = g.hingeLeft() ? g.visLeft() : g.visRight(), oe = g.hingeLeft() ? g.visRight() : g.visLeft();
+        d.line(he, g.leafBottom(), oe, mid, tri);
+        d.line(he, g.leafTop(), oe, mid, tri);
     }
 
     /** Visų gaminio dalių (durų staktos {@code x0..x1, y0..y1} ir langų) ribos {minX, minY, maxX, maxY}. */

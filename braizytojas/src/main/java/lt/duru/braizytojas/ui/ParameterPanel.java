@@ -82,6 +82,13 @@ final class ParameterPanel extends JPanel {
     private final JComboBox<ArchJoint> jointA = new JComboBox<>(ArchJoint.values());
     private final JComboBox<ArchJoint> jointB = new JComboBox<>(ArchJoint.values());
     private final JLabel derived = new JLabel();
+    private final JComboBox<lt.duru.braizytojas.model.Options.Leaves> leaves =
+            new JComboBox<>(lt.duru.braizytojas.model.Options.Leaves.values());
+    private final JComboBox<Construction> passiveConstruction = new JComboBox<>(Construction.values());
+    private final JComboBox<lt.duru.braizytojas.model.Options.PassiveHandle> passiveHandle =
+            new JComboBox<>(lt.duru.braizytojas.model.Options.PassiveHandle.values());
+    /** Tik dvivėrėms rodomi laukai. */
+    private final List<Component> doubleRows = new java.util.ArrayList<>();
 
     ParameterPanel(DoorSpec spec, Runnable onChange) {
         this.spec = spec;
@@ -100,7 +107,18 @@ final class ParameterPanel extends JPanel {
             JPanel sec = section(g.label);
             int row = 0;
             if (g == Group.VARCIA) {
+                row = combo(sec, row, "Durys", leaves, v -> {
+                    spec().setLeaves(v);
+                    showDoubleRows();
+                });
                 row = combo(sec, row, "Konstrukcija", construction, v -> spec().setConstruction(v));
+                int from = sec.getComponentCount();
+                row = combo(sec, row, "Pasyviosios varčios konstrukcija", passiveConstruction, v -> {
+                    lt.duru.braizytojas.model.LeafDesign o = spec().otherDesign();
+                    spec().setOtherDesign(new lt.duru.braizytojas.model.LeafDesign(v, o.design(), o.frame(),
+                            o.innerBoards(), o.flatBoards(), o.flatCells()));
+                });
+                doubleRows.addAll(List.of(sec.getComponents()).subList(from, sec.getComponentCount()));
                 row = combo(sec, row, "Varčios kraštas", leafType, v -> {
                     spec().changeLeafType(v);
                 });
@@ -126,10 +144,14 @@ final class ParameterPanel extends JPanel {
                 row = combo(sec, row, "Vyrių tipas", hingeType, v -> spec().setHingeType(v));
                 row = combo(sec, row, "Rankena", handleType, v -> spec().setHandleType(v));
                 row = combo(sec, row, "Spyna", lockType, v -> spec().setLockType(v));
+                int from = sec.getComponentCount();
+                row = combo(sec, row, "Pasyviosios varčios rankena", passiveHandle, v -> spec().setPassiveHandle(v));
+                doubleRows.addAll(List.of(sec.getComponents()).subList(from, sec.getComponentCount()));
             }
             for (Param p : Param.values()) {
                 if (p.group != g || p.fixed() || HIDDEN.contains(p) || THRESHOLD_ROWS.contains(p)) continue;
                 row = p == Param.PANEL_T ? panelThickness(sec, row) : trackedSpinner(sec, row, p);
+                if (p == Param.ACTIVE_LEAF_W) doubleRows.addAll(rows.get(p));
             }
             add(sec);
         }
@@ -162,22 +184,45 @@ final class ParameterPanel extends JPanel {
             threshold.setSelectedItem(s.threshold());
             jointA.setSelectedItem(s.jointA());
             jointB.setSelectedItem(s.jointB());
+            leaves.setSelectedItem(s.leaves());
+            passiveConstruction.setSelectedItem(s.passiveDesign().construction());
+            passiveHandle.setSelectedItem(s.passiveHandle());
             loadPanelThickness(s);
         } finally {
             updating = false;
         }
         showThresholdRows();
+        showDoubleRows();
         refreshDerived();
+    }
+
+    /** Dvivėrių durų laukai (aktyviosios plotis, pasyviosios konstrukcija ir rankena) – tik dvivėrėms. */
+    private void showDoubleRows() {
+        boolean dbl = spec.doubleDoor();
+        for (Component c : doubleRows) c.setVisible(dbl);
+        revalidate();
+        repaint();
     }
 
     void refreshDerived() {
         DoorGeometry g = DoorGeometry.of(spec);
         derived.setText("<html>Stakta (išorinė): <b>" + Fmt.mm(g.frameW()) + " × " + Fmt.mm(g.frameH()) + "</b> mm<br>"
-                + "Varčia: <b>" + Fmt.mm(g.leafW()) + " × " + Fmt.mm(g.leafH()) + " × " + Fmt.mm(g.leafT()) + "</b> mm<br>"
+                + leafText(g)
                 + "Laisvas praėjimas: <b>" + Fmt.mm(g.clearWidth()) + "</b> mm<br>"
                 + "Varčia ant išlaidos užeina: <b>" + Fmt.mm(g.stopOverlap()) + "</b> mm<br>"
                 + "Varčios masė: <b>~" + Fmt.mm(Math.round(g.leafMassKg())) + "</b> kg, vyrių apkrova <b>"
                 + Fmt.mm(g.hingeCapacityKg()) + "</b> kg</html>");
+    }
+
+    /** Varčios (dvivėrėse – abiejų varčių) matmenys. */
+    private String leafText(DoorGeometry g) {
+        if (!spec.doubleDoor()) {
+            return "Varčia: <b>" + Fmt.mm(g.leafW()) + " × " + Fmt.mm(g.leafH()) + " × " + Fmt.mm(g.leafT()) + "</b> mm<br>";
+        }
+        DoorGeometry gp = DoorGeometry.of(spec.otherLeaf());
+        return "Aktyvioji varčia: <b>" + Fmt.mm(g.leafW()) + " × " + Fmt.mm(g.leafH()) + "</b> mm<br>"
+                + "Pasyvioji varčia: <b>" + Fmt.mm(gp.leafW()) + " × " + Fmt.mm(gp.leafH()) + "</b> mm"
+                + " (matoma " + Fmt.mm(gp.visibleW()) + ")<br>";
     }
 
     /** Paryškina laukus su klaidomis ir įspėjimais. */

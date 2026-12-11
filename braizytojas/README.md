@@ -182,18 +182,35 @@ Mygtukas „Langas“ prideda langą kaip kaladėlę: viršdurį (virš durų, d
 
 - Langą galima tempti pele, o jo kraštus – keisti; kraštai prisitraukia prie durų ir kitų langų kraštų. Langai negali persidengti su durimis ar tarpusavyje.
 - Pasirinkto lango plotį, aukštį, padėtį, staktos profilį ir viršaus lenkimą (arką) galima įvesti dešinėje esančioje kortelėje arba spustelėjus matmenį brėžinyje. „Delete“ ištrina langą.
+- **Laisvo kontūro langas.** Kortelėje „Laisvas kontūras“ (arba dešiniuoju pelės mygtuku ant lango, arba dukart spustelėjus pasirinkto lango kraštinę) lango forma keičiama kaip durų kontūras: taškus (kvadratėliai) galima tempti – jie prisitraukia prie durų ir kitų langų taškų; kraštinės vidurio rutuliuką tempiant kraštinė išlenkiama (arti tiesios – vėl tiesi); dukart ant kraštinės ar rutuliuko – naujas taškas, dukart ant taško ar „Delete“ – taškas pašalinamas. Forma visiškai laisva (ir apačia gali būti nuožulni ar lenkta), tik kraštinės negali kirstis. Plotis ir aukštis kortelėje ištempia visą kontūrą; „Stačiakampis“ grąžina paprastą langą. Langai negali persidengti plotu (tikrinamas tikras kontūras, ne gabaritai).
 - Pakeitus durų angos dydį, dešinėje ir viršuje esantys langai pasislenka, o durų aukščio šoniniai langai ir durų pločio viršdurys keičia dydį kartu.
 - Langai įrašomi projekto faile ir rodomi brėžinio priekiniame vaizde su matmenimis.
 - Langų stakta: stiklajuostės pusėje (varčios pusėje) išfrezuotas stiklajuostės pločio (15 mm) falcas, stiklas įeina į jį „Stiklo įleidimas į falcą“, kitoje pusėje remiasi į staktos atšaką. Priekiniame vaizde stiklajuostė matoma staktos falce, lygiai su angos kraštu.
-- Apvadai: durys ir kiekvienas langas turi savo apvadus (20 mm ant staktos, kaip durų). Kur dvi staktos susiglaudžia, dedamas vienas apvadas, centruotas per siūlę (po pusę pločio ant abiejų staktų). Išoriniuose kampuose – pagal durų apvadų sujungimą (45° ar 90°), kitur horizontalus apvadas eina per sandūrą, vertikalus baigiasi ties juo. Arkinio lango viršaus apvadas – lenktas.
-- Detalių sąraše kiekvienas langas (L1, L2, …) turi savo eilutes: staktos šonai per visą aukštį, viršus ir apačia įleidžiami tarp jų (kaip durų staktoje, „Statramsčio įleidimas“), gylis – kaip durų staktos (sienos storis), storis – lango profilis; stiklas – anga ir įleidimas į falcą („Stiklo įleidimas į falcą“) iš kiekvienos pusės; stiklajuostės 15 mm pločio. Arkinio lango viršus – lenkta detalė, stiklas ir stiklajuostė – pagal lanką.
+- Apvadai: durys ir kiekvienas langas turi savo apvadus (20 mm ant staktos, kaip durų). Kur dvi staktos susiglaudžia, dedamas vienas apvadas, centruotas per siūlę (po pusę pločio ant abiejų staktų). Išoriniuose kampuose – pagal durų apvadų sujungimą (45° ar 90°), kitur horizontalus apvadas eina per sandūrą, vertikalus baigiasi ties juo. Arkinio lango viršaus apvadas – lenktas. Laisvo kontūro lango kraštinės, kurios nėra lango gabaritų šonuose (lankai, nuožulnios), turi atskirus apvadus lygiagrečiai kontūrui, sujungiamus įstrižai; prie siūlės toks apvadas baigiasi ties siūlės apvadu, prie grindų – ties grindimis.
+- Detalių sąraše kiekvienas langas (L1, L2, …) turi savo eilutes: staktos šonai per visą aukštį, viršus ir apačia įleidžiami tarp jų (kaip durų staktoje, „Statramsčio įleidimas“), gylis – kaip durų staktos (sienos storis), storis – lango profilis; stiklas – anga ir įleidimas į falcą („Stiklo įleidimas į falcą“) iš kiekvienos pusės; stiklajuostės 15 mm pločio. Arkinio lango viršus – lenkta detalė, stiklas ir stiklajuostė – pagal lanką. Laisvo kontūro lango kiekviena kraštinė – atskira staktos detalė („staktos apačia“, „šonas“, „viršus“, „dalis (nuožulni)“, „dalis (lenkta)“ su spinduliu ir styga), galai įstrižai pusiau kampo; stiklas – pagal šabloną (gabaritai su įleidimu), stiklajuostės – kiekvienai kraštinei.
 - Kai detalių sąrašas netelpa viename lape, jis tęsiamas kitame (lapų numeracija pasikeičia), programoje lapai rodomi vienas šalia kito.
 - Kainoje langų mediena, stiklas ir dažymas skaičiuojami iš detalių, darbas – kainyno eilute „Lango gamyba“ (valandos už langą), arkiniam langui pridedama arkos priemoka; apvadų darbo valandos skaičiuojamos durims ir kiekvienam langui.
 - Patikra: po stiklo falcu lango staktoje turi likti bent 15 mm.
 
 - Pjūvis A–A kerta šoninius langus (siena – už jų, matmenys – kiekvieno lango ir bendras), pjūvis B–B – langus virš durų. Langai patenka ir į viso užsakymo DXF.
 - Užsakymo lapo ir Word pasiūlymo eskize – langai su matmenimis (L1, L2, …) ir bendri gaminio matmenys; pasiūlymo aprašyme – langų sąrašas.
-- Patikra: po stiklo falcu staktoje turi likti bent 15 mm; stiklo įleidimas turi tilpti po stiklajuoste; siūlės apvadas neturi užeiti ant stiklo (pusė apvado pločio ne didesnė už lango profilį).
+- Pjūviuose laisvo kontūro langas kertamas pjūvio aukštyje (A–A) ar linijoje (B–B) – rodoma ten esanti lango dalis.
+- Patikra: laisvo kontūro lango kraštinės negali kirstis, staktai turi likti vietos stiklui (per siauri kampai – klaida); po stiklo falcu staktoje turi likti bent 15 mm; stiklo įleidimas turi tilpti po stiklajuoste; siūlės apvadas neturi užeiti ant stiklo (pusė apvado pločio ne didesnė už lango profilį).
+
+### Dvivėrės durys
+
+Formoje „Durys“ – viengubės arba dvivėrės. Dvivėrėse aktyvioji varčia (su spyna ir rankena) yra vyrių pusėje („Vyrių pusė“), pasyvioji – kitoje.
+
+- „Aktyviosios varčios plotis“ (0 – abi matomos varčių dalys lygios); pasyvioji gauna likusį plotį. Tarp varčių – „Tarpas tarp varčių“ (3 mm).
+- Varčių susitikimo kraštuose – falcas per pusę varčios storio, 12 mm gylio: aktyviosios užlaida varstymo pusėje dengia pasyviosios kraštą. Staktos sandūra – tokia pati kaip viengubų durų (pagal varčios kraštą).
+- Kiekviena varčia turi savo dizainą: „Pasyviosios varčios konstrukcija“ formoje, braižymo lange – mygtukas „Kita varčia“ arba spustelėjimas ant kitos varčios (ji rodoma pašviesinta).
+- Pasyvioji varčia: du įleidžiami špingaletai susitikimo krašte (viršutinis – į staktą, apatinis – į grindis ar slenkstį), spynos priešplokštė, pasirinktinai – netikra rankena („Pasyviosios varčios rankena“).
+- Priekiniame vaizde, pjūvyje A–A (abi varčios, falcinė sandūra, du varstymo lankai), DXF, užsakymo ir Word eskizuose – abi varčios; pjūvis B–B eina per aktyviąją varčią.
+- Detalių sąraše kiekvienos varčios detalės pažymėtos „(aktyvioji)“ / „(pasyvioji)“, staktos šonai – abu su vyrių išdrožomis, staktos viršuje – špingaleto lizdas; vyrių – dvigubai, špingaletai, jų lizdai, priešplokštė. Ruošinių suvestinėje – eilutė kiekvienai varčiai.
+- Furnitūros lape – pasyviosios varčios susitikimo kraštas su špingaletais ir priešplokšte, abiejų varčių masė ir vyrių apkrova.
+- Kainoje – kiekvienos varčios gamyba pagal jos konstrukciją, špingaletai, netikra rankena ir „Pasyviosios varčios furnitūra“ (valandos); pasiūlymo aprašyme – varčių pločiai.
+- Arkinės ir laisvo kontūro dvivėrės: viena arka (kontūras) per abi varčias, kiekviena varčia nukerpama pagal savo lanko dalį; varčios šonai sandūroje ilgesni už šonus prie vyrių (detalių sąraše – atskiros eilutės), špingaletas viršuje – po lanku.
+- Patikra: pasyviosios matoma dalis – bent 250 mm; tikrinamos abi varčios (pasyviosios pranešimai pažymėti).
 
 ### Durų kontūras
 
@@ -421,7 +438,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-166 JUnit testai tikrina:
+183 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);
@@ -438,7 +455,8 @@ mvnw.cmd test
 - arkinių ir laisvo kontūro durų geometriją, lygiagrečius kontūrus, detales ir taisykles;
 - atskiras vyrių padėtis, automatinį vyrių pridėjimą ir patikros pranešimų susiejimą su brėžinio vieta;
 - kainodarą: sumas, antkainį, nuolaidą, PVM, kainyno įrašymą projekte ir pasiūlymo lapus su durų eskizais;
-- langus šalia durų: įrašymą projekte, matmenų ribas, persidengimą, langų sekimą durų dydžiu, lapo išdėstymą su langais, langų detales, kainą ir patikrą, bendrus apvadus (be tarpų sandūrose, siūlės apvadas centruotas) ir pjūvius per langus.
+- langus šalia durų: įrašymą projekte, matmenų ribas, persidengimą, langų sekimą durų dydžiu, lapo išdėstymą su langais, langų detales, kainą ir patikrą, bendrus apvadus (be tarpų sandūrose, siūlės apvadas centruotas) ir pjūvius per langus; laisvo kontūro langus (normalizavimą, įrašymą, apvadus pagal kontūrą, detales kiekvienai kraštinei, patikrą ir persidengimą pagal kontūrą);
+- dvivėres duris: varčių padėtis ir falcą, kiekvienos varčios dizainą, įrašymą, patikrą, detales, kainą, pjūvius ir lapus.
 
 ## Struktūra
 

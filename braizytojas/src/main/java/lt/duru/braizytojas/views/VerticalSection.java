@@ -35,6 +35,11 @@ public final class VerticalSection {
     }
 
     /** Kontūro aukščiausias taškas ties angos viduriu (arkinėms ir laisvo kontūro durims). */
+    /** Pjūvio B–B x: durų vidurys, dvivėrėse – aktyviosios varčios vidurys (ne per varčių sandūrą). */
+    static double cutX(DoorGeometry g) {
+        return g.pair() ? (g.visLeft() + g.visRight()) / 2 : g.frameW() / 2;
+    }
+
     static double topAtCenter(Outline o, double cx) {
         Area a = new Area(o.path());
         a.intersect(new Area(new Rectangle2D.Double(cx - 0.5, -1e5, 1, 2e5)));
@@ -49,14 +54,22 @@ public final class VerticalSection {
         while (found) {
             found = false;
             for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
-                if (!r.contains(u) && Math.abs(u.y() - at) < 0.5 && cx > u.x() && cx < u.x() + u.w()) {
+                if (r.contains(u)) continue;
+                double[] c = range(u, cx);
+                if (c != null && Math.abs(c[0] - at) < 0.5 && (!u.free() || u.glassAtX(cx))) {
                     r.add(u);
-                    at = u.y() + u.h();
+                    at = c[1];
                     found = true;
                 }
             }
         }
         return r;
+    }
+
+    /** Lango staktos ribos pjūvio B–B linijoje {apačia, viršus} arba {@code null} – nekerta. */
+    static double[] range(lt.duru.braizytojas.model.WindowUnit u, double cx) {
+        if (u.free()) return u.spanAtX(cx);
+        return cx > u.x() && cx < u.x() + u.w() ? new double[] {u.y(), u.y() + u.h()} : null;
     }
 
     /** Apvadų aukščio intervalai pjūvyje B–B: be langų – virš angos; su langais – kertamos detalės. */
@@ -77,9 +90,10 @@ public final class VerticalSection {
     }
 
     public static Drawing build(DoorSpec s, double k) {
+        s = s.main();
         DoorGeometry g = DoorGeometry.of(s);
         Drawing d = new Drawing(k);
-        double dep = g.depth(), cx = g.frameW() / 2;
+        double dep = g.depth(), cx = cutX(g);
         double top = topAtCenter(g.frameOutline(), cx);
         double yTop = topAtCenter(g.leafOutline(), cx);
         double yb = g.leafBottom();
@@ -87,8 +101,9 @@ public final class VerticalSection {
         // Langai virš durų, kuriuos kerta pjūvis; siena – virš aukščiausio
         List<lt.duru.braizytojas.model.WindowUnit> wins = windowsAbove(s, cx, top);
         for (lt.duru.braizytojas.model.WindowUnit u : wins) {
-            WindowSection.draw(d, s, g, u.y(), u.y() + u.h(), u.profile(), true);
-            top = Math.max(top, u.y() + u.h());
+            double[] c = range(u, cx);
+            WindowSection.draw(d, s, g, c[0], c[1], u.profile(), true);
+            top = Math.max(top, c[1]);
         }
 
         // Siena virš angos su nutraukimo linija
@@ -118,7 +133,10 @@ public final class VerticalSection {
         double left = Math.min(0, g.leafFrontY()) - SectionView.architraveRows(s, g).stream()
                 .filter(r -> r[1] <= 0).mapToDouble(r -> r[1] - r[0]).max().orElse(0);
         d.dimV(0, 0, 0, frameTop, left - t, null);
-        for (lt.duru.braizytojas.model.WindowUnit u : wins) d.dimV(0, u.y(), 0, u.y() + u.h(), left - t, null);
+        for (lt.duru.braizytojas.model.WindowUnit u : wins) {
+            double[] c = range(u, cx);
+            d.dimV(0, c[0], 0, c[1], left - t, null);
+        }
         if (!wins.isEmpty()) d.dimV(0, 0, 0, top, left - 2 * t, null);
         d.dimV(g.leafFrontY(), yb, g.leafFrontY(), yTop, left - t / 2, null);
         d.dimH(0, top + WALL_EXT, dep, top + WALL_EXT, top + WALL_EXT + d.paper(6), null);
@@ -316,7 +334,7 @@ public final class VerticalSection {
      */
     public static void markOnFront(Drawing front, DoorSpec s) {
         DoorGeometry g = DoorGeometry.of(s);
-        double cx = g.frameW() / 2, top = topAtCenter(g.frameOutline(), cx);
+        double cx = cutX(g), top = topAtCenter(g.frameOutline(), cx);
         double topEdge = Math.max(top, front.bounds().maxY);
         double y1 = topEdge + front.paper(3), y0 = front.bounds().minY - front.paper(3);
         for (double[] m : new double[][] {{y1, y1 + front.paper(8)}, {y0 - front.paper(8), y0}}) {

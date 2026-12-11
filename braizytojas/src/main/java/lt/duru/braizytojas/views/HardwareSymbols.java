@@ -15,7 +15,7 @@ import lt.duru.braizytojas.model.Options.LockType;
  * Furnitūros žymėjimas priekiniame vaizde pagal pasirinktus tipus: vyriai, rankena, cilindras arba
  * rakto anga, įleidžiamos spynos korpusas, skląstis ir sklendė (nematomi – brūkšnine linija).
  */
-final class HardwareSymbols {
+public final class HardwareSymbols {
     /** Rankenos svirties ilgis ir storis, mm. */
     static final double LEVER_LEN = 135, LEVER_H = 20;
 
@@ -44,6 +44,38 @@ final class HardwareSymbols {
                     d.rect(Math.min(jamb, jamb - inward * 25), y0 + 4, 25, len - 8, HIDDEN);
                 }
                 case PASLEPTI -> d.rect(gx - 12, y0, 24, len, HIDDEN);
+            }
+        }
+    }
+
+    /** Įleidžiamo špingaleto korpuso ilgis ir plotis varčios krašte, strypo išsikišimas, mm. */
+    public static final double BOLT_LEN = 200, BOLT_W = 20, BOLT_THROW = 15;
+
+    /**
+     * Dvivėrių durų pasyvioji varčia: du įleidžiami špingaletai susitikimo krašte (viršuje – į staktą, apačioje – į
+     * grindis ar slenkstį), spynos plokštelė prieš aktyviosios spyną ir, jei pasirinkta, netikra rankena.
+     */
+    static void passiveHardware(Drawing d, DoorSpec s, DoorGeometry g, DoorGeometry active) {
+        double edge = g.handleEdgeX();
+        double in = g.hingeLeft() ? -1 : 1; // kryptis nuo susitikimo krašto į varčios vidų
+        double x = in > 0 ? edge : edge - BOLT_W;
+        double top = g.meetTop();
+        d.rect(x, top - BOLT_LEN, BOLT_W, BOLT_LEN, HIDDEN);
+        d.rect(x, g.leafBottom(), BOLT_W, BOLT_LEN, HIDDEN);
+        double rod = x + BOLT_W / 2;
+        d.line(rod, top, rod, top + BOLT_THROW, HIDDEN);
+        d.line(rod, g.leafBottom(), rod, g.leafBottom() - BOLT_THROW, HIDDEN);
+        // Spynos plokštelė – prieš aktyviosios varčios spyną
+        Rect body = active.lockBody();
+        d.line(edge, body.y() - 25, edge, body.top() + 25, HIDDEN);
+        if (s.passiveHandle() == lt.duru.braizytojas.model.Options.PassiveHandle.DUMMY) {
+            double hx = g.handleX(), hy = g.handleY(), toHinge = g.hingeLeft() ? -1 : 1;
+            HandleType ht = s.handleType();
+            d.circle(hx, hy, ht.halfWidth, THIN);
+            if (ht.lever) {
+                double end = hx + toHinge * LEVER_LEN;
+                d.rect(Math.min(hx, end), hy - LEVER_H / 2, LEVER_LEN, LEVER_H, THIN);
+                d.circle(hx, hy, 9, THIN);
             }
         }
     }

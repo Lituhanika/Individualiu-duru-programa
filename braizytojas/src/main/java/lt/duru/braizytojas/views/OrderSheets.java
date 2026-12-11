@@ -139,8 +139,15 @@ public final class OrderSheets {
 
         List<String> lines = new ArrayList<>();
         if (!s.info(Info.SEALS).isBlank()) lines.add(s.info(Info.SEALS));
-        lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (s.falc() ? "  (apifrezuotas matmuo)" : "")
-                + (g.custom() ? ", laisvo kontūro" : g.arched() ? ", arka – pakilimas " + Fmt.mm(g.archRise()) : ""));
+        if (s.doubleDoor()) {
+            DoorGeometry gp = DoorGeometry.of(s.main().otherLeaf());
+            lines.add("Dvivėrės: aktyvioji varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + ", pasyvioji "
+                    + Fmt.mm(gp.leafFullH()) + "×" + Fmt.mm(gp.leafW()) + (s.falc() ? "  (apifrezuoti matmenys)" : "")
+                    + "; susitikimo krašte falcas " + Fmt.mm(DoorGeometry.meetingLap(s)) + "×" + Fmt.mm(g.leafT() / 2) + " mm");
+        } else {
+            lines.add("Varčia " + Fmt.mm(g.leafFullH()) + "×" + Fmt.mm(g.leafW()) + (s.falc() ? "  (apifrezuotas matmuo)" : "")
+                    + (g.custom() ? ", laisvo kontūro" : g.arched() ? ", arka – pakilimas " + Fmt.mm(g.archRise()) : ""));
+        }
         for (Item it : items) {
             if (it.kind() == Kind.MACHINING) lines.add(it.name() + ": " + it.note());
             if (it.kind() == Kind.PANEL || it.kind() == Kind.GLASS) {
@@ -172,7 +179,12 @@ public final class OrderSheets {
         if (s.lockType() == LockType.WC) l.add("WC suktukas");
         String hm = s.info(Info.HINGE_MODEL);
         l.add(Fmt.lowerFirst(s.hingeType().label.replaceAll(" \\(.*\\)", "")) + " vyriai"
-                + (hm.isBlank() ? "" : " " + hm) + " (" + s.hingeCount() + " vnt.)");
+                + (hm.isBlank() ? "" : " " + hm) + " (" + s.hingeCount() * (s.doubleDoor() ? 2 : 1) + " vnt."
+                + (s.doubleDoor() ? ", po " + s.hingeCount() + " kiekvienai varčiai" : "") + ")");
+        if (s.doubleDoor()) {
+            l.add("pasyviojoje varčioje: 2 įleidžiami špingaletai, spynos priešplokštė"
+                    + (s.passiveHandle() == lt.duru.braizytojas.model.Options.PassiveHandle.DUMMY ? ", netikra rankena" : ""));
+        }
         if (!s.hingeHeights().isEmpty()) {
             l.add("vyrių apačios nuo varčios apačios: "
                     + String.join(" / ", s.hingeHeights().stream().map(Fmt::mm).toList()) + " mm");
@@ -239,28 +251,12 @@ public final class OrderSheets {
         if (g.shaped()) {
             d.outline(g.frameOutline(), CONTOUR, true);
             d.outline(g.frameOffset(p), s.falc() ? HIDDEN : THIN, true);
-            d.outline(g.leafOutline(), CONTOUR, false);
+            if (!g.pair()) d.outline(g.leafOutline(), CONTOUR, false);
         } else {
             d.polyline(CONTOUR, 0, 0, 0, h, w, h, w, 0);
             d.polyline(s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
-            d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
         }
-        if (s.freeDesign()) {
-            // Eskize – tik elementų kontūrai (grioveliai – centro linija)
-            for (lt.duru.braizytojas.model.DesignElement e : s.design()) {
-                lt.duru.braizytojas.drawing.DesignShapes.outline(d, e, g.leafLeft(), g.leafBottom(), 0, THIN);
-            }
-        }
-        LeafFrame.draw(d, s, g, THIN); // karkaso lentos ir filingai
-        // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje.
-        LineStyle tri = g.reverse() ? HIDDEN : THIN;
-        double mid = g.leafBottom() + g.leafH() / 2;
-        d.line(g.hingeEdgeX(), g.leafBottom(), g.handleEdgeX(), mid, tri);
-        d.line(g.hingeEdgeX(), g.leafTop(), g.handleEdgeX(), mid, tri);
-        // Rankena ir rakto anga
-        double dir = g.hingeLeft() ? -1 : 1;
-        d.line(g.handleX(), g.handleY(), g.handleX() + dir * 120, g.handleY(), CONTOUR);
-        if (s.lockType() == LockType.RAKTAS || s.lockType() == LockType.CILINDRINE) d.circle(g.handleX(), g.lockY(), 18, THIN);
+        for (DoorSpec ls : s.leafSpecs()) sketchLeaf(d, ls, DoorGeometry.of(ls));
         d.line(-d.paper(3), 0, w + d.paper(3), 0, CONTOUR);
 
         // Matmenys: plotis viršuje, aukštis šone, staktos profilis ir tarpas iki grindų
@@ -294,6 +290,35 @@ public final class OrderSheets {
                     side + (g.hingeLeft() ? 1 : -1) * d.paper(6), null);
         }
         return d;
+    }
+
+    /** Eskizo varčia: kontūras (dvivėrėse – matoma dalis), dizainas, karkasas, varstymo trikampis ir rankena. */
+    private static void sketchLeaf(Drawing d, DoorSpec s, DoorGeometry g) {
+        if (g.pair()) {
+            d.outline(g.visibleOutline(), CONTOUR, false);
+        } else if (!g.shaped()) {
+            d.rect(g.leafLeft(), g.leafBottom(), g.leafW(), g.leafH(), CONTOUR);
+        }
+        if (s.freeDesign()) {
+            // Eskize – tik elementų kontūrai (grioveliai – centro linija)
+            for (lt.duru.braizytojas.model.DesignElement e : s.design()) {
+                lt.duru.braizytojas.drawing.DesignShapes.outline(d, e, g.leafLeft(), g.leafBottom(), 0, THIN);
+            }
+        }
+        LeafFrame.draw(d, s, g, THIN); // karkaso lentos ir filingai
+        // Varstymo trikampis: viršūnė – rankenos pusėje, pagrindas – vyrių pusėje.
+        LineStyle tri = g.reverse() ? HIDDEN : THIN;
+        double mid = g.leafBottom() + g.leafH() / 2;
+        double he = g.hingeLeft() ? g.visLeft() : g.visRight(), oe = g.hingeLeft() ? g.visRight() : g.visLeft();
+        d.line(he, g.leafBottom(), oe, mid, tri);
+        d.line(he, g.leafTop(), oe, mid, tri);
+        // Rankena ir rakto anga (pasyviojoje – tik netikra rankena)
+        boolean handle = !g.passive() || s.passiveHandle() == lt.duru.braizytojas.model.Options.PassiveHandle.DUMMY;
+        double dir = g.hingeLeft() ? -1 : 1;
+        if (handle) d.line(g.handleX(), g.handleY(), g.handleX() + dir * 120, g.handleY(), CONTOUR);
+        if (!g.passive() && (s.lockType() == LockType.RAKTAS || s.lockType() == LockType.CILINDRINE)) {
+            d.circle(g.handleX(), g.lockY(), 18, THIN);
+        }
     }
 
     /** Medžiagų suvestinė ir ruošinių lentelė. */
@@ -351,7 +376,27 @@ public final class OrderSheets {
         double bw = 0;
         for (double c : bc) bw += c;
         double bt = y, bh = 5;
-        int n = o.size();
+        // Eilutės: viena pozicijai, dvivėrėms – kiekvienai varčiai (stakta – pirmoje)
+        List<String[]> table = new ArrayList<>();
+        for (int i = 0; i < o.size(); i++) {
+            Position p = o.position(i);
+            List<Item> all = CutList.build(p.spec());
+            List<String> tags = p.spec().doubleDoor() ? List.of(" (aktyvioji)", " (pasyvioji)") : List.of("");
+            for (String tag : tags) {
+                List<Item> items = all.stream().filter(it -> !it.name().startsWith("Varčios") || it.name().endsWith(tag)).toList();
+                boolean first = tag.equals(tags.get(0));
+                table.add(new String[] {o.number() + "-" + p.mark() + (tag.isEmpty() ? "" : tag.contains("aktyv") ? " A" : " P"),
+                    first ? len(OrderSummary.lengthOf(items, "Staktos viršus")) : "–",
+                    first ? qty(OrderSummary.qtyOf(items, "Staktos viršus", p.qty())) : "–",
+                    first ? len(OrderSummary.lengthOf(items, "Staktos šonas")) : "–",
+                    first ? qty(OrderSummary.qtyOf(items, "Staktos šonas", p.qty())) : "–",
+                    len(OrderSummary.lengthOf(items, "Varčios viršus")),
+                    qty(OrderSummary.qtyOf(items, "Varčios viršus", p.qty()) + OrderSummary.qtyOf(items, "Varčios apačia", p.qty())
+                            + OrderSummary.qtyOf(items, "Varčios vidurys", p.qty())),
+                    len(OrderSummary.lengthOf(items, "Varčios šonas")), qty(OrderSummary.qtyOf(items, "Varčios šonas", p.qty()))});
+            }
+        }
+        int n = table.size();
         double bb = bt - bh * (n + 1);
         d.rect(X0, bb, bw, bt - bb, CONTOUR);
         double cx = X0;
@@ -361,17 +406,9 @@ public final class OrderSheets {
             if (c < bc.length - 1) d.line(cx, bb, cx, bt, THIN);
         }
         for (int i = 0; i < n; i++) {
-            Position p = o.position(i);
-            List<Item> items = CutList.build(p.spec());
             double yb = bt - bh * (i + 2);
             d.line(X0, yb + bh, X0 + bw, yb + bh, THIN);
-            String[] cells = {o.number() + "-" + p.mark(),
-                len(OrderSummary.lengthOf(items, "Staktos viršus")), qty(OrderSummary.qtyOf(items, "Staktos viršus", p.qty())),
-                len(OrderSummary.lengthOf(items, "Staktos šonas")), qty(OrderSummary.qtyOf(items, "Staktos šonas", p.qty())),
-                len(OrderSummary.lengthOf(items, "Varčios viršus")),
-                qty(OrderSummary.qtyOf(items, "Varčios viršus", p.qty()) + OrderSummary.qtyOf(items, "Varčios apačia", p.qty())
-                        + OrderSummary.qtyOf(items, "Varčios vidurys", p.qty())),
-                len(OrderSummary.lengthOf(items, "Varčios šonas")), qty(OrderSummary.qtyOf(items, "Varčios šonas", p.qty()))};
+            String[] cells = table.get(i);
             cx = X0;
             for (int c = 0; c < bc.length; c++) {
                 if (c == 0) d.text(cx + 1, yb + 1.5, SMALL, cells[c], Align.LEFT);

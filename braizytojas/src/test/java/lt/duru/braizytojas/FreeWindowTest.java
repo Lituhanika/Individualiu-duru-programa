@@ -1,0 +1,138 @@
+package lt.duru.braizytojas;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import lt.duru.braizytojas.check.Issue;
+import lt.duru.braizytojas.check.Validator;
+import lt.duru.braizytojas.cutlist.CutList;
+import lt.duru.braizytojas.io.ProjectFile;
+import lt.duru.braizytojas.model.DoorGeometry;
+import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Outline;
+import lt.duru.braizytojas.model.Outline.Vertex;
+import lt.duru.braizytojas.model.Param;
+import lt.duru.braizytojas.model.Trim;
+import lt.duru.braizytojas.model.WindowUnit;
+import lt.duru.braizytojas.views.FrontView;
+import lt.duru.braizytojas.views.SectionView;
+
+/** Laisvo kontūro langai: modelis, įrašymas, apvadai, detalių sąrašas ir patikra. */
+class FreeWindowTest {
+    /** Šoninis langas dešinėje su nuožulniu viršumi (žemėja nuo durų). */
+    static WindowUnit sloped(double w, double h) {
+        return new WindowUnit(0, 0, 0, 0, 0, 50, new Outline(List.of(new Vertex(w, 0, 0), new Vertex(w + 450, 0, 0),
+                new Vertex(w + 450, h - 300, 0), new Vertex(w, h, 0))));
+    }
+
+    static DoorSpec sample() {
+        DoorSpec s = new DoorSpec();
+        DoorGeometry g = DoorGeometry.of(s);
+        s.setWindows(List.of(sloped(g.frameW(), g.frameH())));
+        return s;
+    }
+
+    @Test
+    void kontūrasNormalizuojamas() {
+        DoorGeometry g = DoorGeometry.of(new DoorSpec());
+        // Pagal laikrodžio rodyklę nubrėžtas kontūras apverčiamas, (x, y) – ribų kampas
+        Outline cw = new Outline(List.of(new Vertex(1000, 0, 0), new Vertex(1000, 500, 0), new Vertex(1400, 300, 0), new Vertex(1400, 0, 0)));
+        WindowUnit u = new WindowUnit(0, 0, 0, 0, 0, 50, cw);
+        assertTrue(u.free());
+        assertTrue(u.shape().ccw());
+        assertEquals(1000, u.x(), 1e-9);
+        assertEquals(0, u.y(), 1e-9);
+        assertEquals(400, u.w(), 1e-9);
+        assertEquals(500, u.h(), 1e-9);
+        assertEquals(cw.area(), u.outline().area(), 1);
+        // Dydžio keitimas ištempia kontūrą
+        WindowUnit big = u.sized(1000, 0, 800, 1000);
+        assertEquals(800, big.w(), 1e-6);
+        assertEquals(1000, big.h(), 1e-6);
+        assertEquals(4 * cw.area(), big.outline().area(), 10);
+        // Stačiakampis langas paverčiamas laisvu be formos pokyčio
+        WindowUnit r = new WindowUnit(g.frameW(), 0, 400, 1200, 100, 50);
+        assertEquals(r.outline().area(), r.toFree().outline().area(), 1);
+        assertEquals(r.x(), r.toFree().x(), 1e-6);
+    }
+
+    @Test
+    void irasomaIrAtidaroma(@TempDir Path dir) throws Exception {
+        DoorSpec s = sample();
+        WindowUnit u = s.windows().get(0);
+        assertEquals(u, WindowUnit.decode(u.encode()));
+        Path f = dir.resolve("l.durys");
+        ProjectFile.save(s, f);
+        DoorSpec r = ProjectFile.load(f).spec();
+        assertTrue(r.windows().get(0).free());
+        assertEquals(u.outline(), r.windows().get(0).outline());
+        assertTrue(Files.readString(f).contains(";50;"));
+    }
+
+    @Test
+    void apvadaiSekaKontura() {
+        DoorSpec s = sample();
+        DoorGeometry g = DoorGeometry.of(s);
+        List<Trim.Piece> ps = Trim.pieces(s);
+        Trim.Piece slope = ps.stream().filter(p -> p.name().equals("Apvadas nuožulnus (L1)")).findFirst().orElseThrow();
+        assertTrue(slope.ends().startsWith("galai įstrižai"), slope.ends());
+        // Nuožulnus apvadas baigiasi ties siūlės apvadu, o ne užeina ant jo
+        double aw = s.get(Param.ARCH_W);
+        assertTrue(slope.shape().bounds()[0] >= g.frameW() + aw / 2 - 0.5, java.util.Arrays.toString(slope.shape().bounds()));
+        // Dešinysis lango šonas – iki nuožulnios kraštinės, viršus įstrižai
+        assertTrue(ps.stream().anyMatch(p -> p.name().equals("Apvadas vertikalus (L1)") && p.ends().contains("įstrižai")));
+        assertTrue(ps.stream().anyMatch(p -> p.name().equals("Apvadas siūlėje vertikalus")));
+    }
+
+    @Test
+    void detaliuSarasasKiekvienaKrastine() {
+        DoorSpec s = sample();
+        java.util.Map<String, CutList.Item> r = new java.util.LinkedHashMap<>();
+        for (CutList.Item i : CutList.build(s)) r.put(i.name(), i);
+        CutList.Item slope = r.get("Langas L1: staktos dalis (nuožulni)");
+        assertNotNull(slope, r.keySet().toString());
+        assertEquals(Math.hypot(450, 300), slope.length(), 0.5);
+        assertNotNull(r.get("Langas L1: staktos apačia"));
+        assertNotNull(r.get("Langas L1: stiklas"));
+        assertTrue(r.get("Langas L1: stiklas").note().contains("pagal šabloną"));
+        assertNotNull(r.get("Stiklajuostė (Langas L1) (nuožulni)"));
+    }
+
+    @Test
+    void patikraIrPjuviai() {
+        DoorSpec s = sample();
+        assertTrue(Validator.validate(s).stream().noneMatch(Issue::isError), Validator.validate(s).toString());
+        // Susikertančios kraštinės – klaida
+        DoorGeometry g = DoorGeometry.of(s);
+        double w = g.frameW();
+        WindowUnit bow = new WindowUnit(0, 0, 0, 0, 0, 50, new Outline(List.of(new Vertex(w, 0, 0), new Vertex(w + 400, 600, 0),
+                new Vertex(w + 400, 0, 0), new Vertex(w, 600, 0))));
+        s.setWindows(List.of(bow));
+        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.message().contains("kertasi")));
+        // Pjūvis A–A per nuožulnų langą ir priekinis vaizdas
+        s = sample();
+        s.set(Param.SECTION_Y, 1000);
+        assertNotNull(SectionView.build(s, 10));
+        assertNotNull(FrontView.build(s, 20));
+    }
+
+    @Test
+    void persidengimasPagalKontura() {
+        DoorGeometry g = DoorGeometry.of(new DoorSpec());
+        // Trikampis virš durų kampo: ribos persidengia su durimis, bet plotu – ne
+        double w = g.frameW(), h = g.frameH();
+        WindowUnit tri = new WindowUnit(0, 0, 0, 0, 0, 50, new Outline(List.of(new Vertex(w, h, 0), new Vertex(w + 600, h, 0),
+                new Vertex(w + 600, h + 600, 0))));
+        assertFalse(tri.overlaps(g.frameOutline()));
+        assertTrue(new WindowUnit(w - 100, 0, 400, 400, 0, 50).overlaps(g.frameOutline()));
+    }
+}

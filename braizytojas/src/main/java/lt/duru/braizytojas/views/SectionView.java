@@ -48,17 +48,24 @@ public final class SectionView {
         double sy = s.get(Param.SECTION_Y);
         List<lt.duru.braizytojas.model.WindowUnit> r = new ArrayList<>();
         for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
-            if (sy > u.y() + u.profile() && sy < u.y() + u.h() - u.rise() - u.profile()) r.add(u);
+            if (u.free() ? u.glassAtY(sy) : sy > u.y() + u.profile() && sy < u.y() + u.h() - u.rise() - u.profile()) r.add(u);
         }
         return r;
+    }
+
+    /** Lango staktos ribos pjūvio A–A aukštyje {kairė, dešinė}. */
+    static double[] cutRange(DoorSpec s, lt.duru.braizytojas.model.WindowUnit u) {
+        double[] r = u.free() ? u.spanAtY(s.get(Param.SECTION_Y)) : null;
+        return r != null ? r : new double[] {u.x(), u.x() + u.w()};
     }
 
     /** Pjūvio A–A gaminio ribos {kairė, dešinė}: durys ir pjaunami langai. */
     static double[] cutSpan(DoorSpec s, double w) {
         double l = 0, r = w;
         for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
-            l = Math.min(l, u.x());
-            r = Math.max(r, u.x() + u.w());
+            double[] c = cutRange(s, u);
+            l = Math.min(l, c[0]);
+            r = Math.max(r, c[1]);
         }
         return new double[] {l, r};
     }
@@ -113,7 +120,8 @@ public final class SectionView {
         // Langai, kuriuos kerta pjūvis A–A; siena – už kraštinių langų
         double[] span = cutSpan(s, w);
         for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
-            WindowSection.draw(d, s, g, u.x(), u.x() + u.w(), u.profile(), false);
+            double[] c = cutRange(s, u);
+            WindowSection.draw(d, s, g, c[0], c[1], u.profile(), false);
         }
         // Sienos su nutraukimo linijomis – stakta statoma tiesiai prie sienos
         for (double x0 : new double[] {span[0] - WALL_EXT, span[1]}) {
@@ -146,7 +154,19 @@ public final class SectionView {
             }
         }
 
-        // Uždaryta varčia
+        // Uždaryta varčia (dvivėrėse – abi, su falcu susitikimo krašte), vyriai ir varstymas
+        for (DoorSpec ls : s.leafSpecs()) {
+            DoorGeometry lg = DoorGeometry.of(ls);
+            if (lg.pair()) pairLeaf(d, ls, lg);
+            else closedLeaf(d, ls, lg);
+            hingeAndSwing(d, ls, lg, withSwing);
+        }
+        return d;
+    }
+
+    /** Uždaryta viengubų durų varčia pagal krašto tipą. */
+    private static void closedLeaf(Drawing d, DoorSpec s, DoorGeometry g) {
+        double w = g.frameW(), p = g.profile(), dep = g.depth();
         if (s.falc()) {
             // Varčia įeina į falcą, užlaida – prieš staktos plokštumą ir užeina ant staktos priekio
             double f = g.reverse() ? dep : 0, sgn = g.reverse() ? -1 : 1, lip = g.lipT(), body = g.leafT() - lip;
@@ -175,7 +195,10 @@ public final class SectionView {
             d.hatch(g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), HATCH_LEAF, 45);
             roundRect(d, g.leafLeft(), g.leafFrontY(), g.leafW(), g.leafT(), Math.min(LEAF_R, g.leafT() / 4));
         }
+    }
 
+    /** Vyrio ašis (paslėptam – plokštelės) ir, jei reikia, atidaryta varčia su varstymo lanku. */
+    private static void hingeAndSwing(Drawing d, DoorSpec s, DoorGeometry g, boolean withSwing) {
         // Matomo vyrio ašis; paslėptas vyris – plokštelės staktoje ir varčios krašte
         if (s.hingeType().visible) d.circle(g.pivotX(), g.pivotY(), 7, THIN);
         else hiddenHinge(d, s, g);
@@ -194,7 +217,66 @@ public final class SectionView {
             double start = (closedDir + 90) % 360 == openDir ? closedDir : openDir;
             d.arc(px, py, lw, start, (start + 90) % 360, HIDDEN);
         }
-        return d;
+    }
+
+    /**
+     * Dvivėrių durų varčia: staktos pusėje – kraštas pagal varčios tipą, susitikimo krašte – falcas per pusę storio
+     * (aktyviosios užlaida varstymo pusėje dengia pasyviosios kraštą).
+     */
+    private static void pairLeaf(Drawing d, DoorSpec s, DoorGeometry g) {
+        double w = g.frameW(), p = g.profile(), dep = g.depth(), t = g.leafT();
+        double F, sgn, fa;            // varčios plokštuma, kryptis per storį, staktos krašto pakopa
+        double e = g.hingeEdgeX(), in = g.hingeLeft() ? 1 : -1;
+        double fx1 = e, fx2 = e;      // staktos krašto x: prie plokštumos F ir už pakopos
+        double rr = Math.min(LEAF_R, t / 4);
+        if (s.falc()) {
+            sgn = g.reverse() ? -1 : 1;
+            F = (g.reverse() ? dep : 0) - sgn * g.lipT();
+            fa = g.lipT();
+            double bl = p - s.get(Param.FALC_W) + g.gapSide();
+            fx2 = g.hingeLeft() ? bl : w - bl;
+            rr = Math.min(LEAF_R, Math.min(fa, t - fa) / 3);
+        } else if (s.jambLip()) {
+            sgn = g.reverse() ? 1 : -1;
+            F = g.reverse() ? 0 : dep;
+            fa = s.get(Param.JAMB_LIP_T) + g.gapSide();
+            fx1 = e + in * s.get(Param.JAMB_LIP_W);
+        } else {
+            sgn = 1;
+            F = g.leafFrontY();
+            fa = 0;
+        }
+        // Susitikimo kraštas: arčiau žiūrovo (mažesnis y) esanti pusė – iki matomo krašto, kita – iki falco
+        double m = g.handleEdgeX(), out = in, lap = DoorGeometry.meetingLap(s); // į kitą varčią
+        double vis = g.hingeLeft() ? g.visRight() : g.visLeft();
+        double front = vis, back = g.passive() ? m : m - out * lap;
+        boolean nearFront = sgn > 0; // ar plokštumos F pusė – žiūrovo pusė
+        double mx1 = nearFront ? front : back, mx2 = nearFront ? back : front, ma = t / 2;
+        // Kairė ir dešinė pusės: {pakopa, x prie F, x už pakopos}
+        double[] hs = {fa, fx1, fx2}, ms = {ma, mx1, mx2};
+        double[] L = g.hingeLeft() ? hs : ms, R = g.hingeLeft() ? ms : hs;
+        double Fb = F + sgn * t;
+        List<double[]> pts = new ArrayList<>();
+        pts.add(new double[] {L[1], F, rr});
+        pts.add(new double[] {R[1], F, rr});
+        if (R[0] > 0 && Math.abs(R[1] - R[2]) > 1e-6) {
+            pts.add(new double[] {R[1], F + sgn * R[0], rr});
+            pts.add(new double[] {R[2], F + sgn * R[0], 0});
+        }
+        pts.add(new double[] {R[2], Fb, rr});
+        pts.add(new double[] {L[2], Fb, rr});
+        if (L[0] > 0 && Math.abs(L[1] - L[2]) > 1e-6) {
+            pts.add(new double[] {L[2], F + sgn * L[0], 0});
+            pts.add(new double[] {L[1], F + sgn * L[0], rr});
+        }
+        java.awt.geom.Path2D.Double path = new java.awt.geom.Path2D.Double();
+        for (int i = 0; i < pts.size(); i++) {
+            if (i == 0) path.moveTo(pts.get(i)[0], pts.get(i)[1]);
+            else path.lineTo(pts.get(i)[0], pts.get(i)[1]);
+        }
+        path.closePath();
+        VerticalSection.hatchArea(d, new java.awt.geom.Area(path), HATCH_LEAF, 45);
+        roundedPolygon(d, pts.toArray(new double[0][]));
     }
 
     /**
@@ -500,7 +582,8 @@ public final class SectionView {
         d.dimH(0, featY, w, featY, edge + dirY * t, null);
         double[] span = cutSpan(s, w);
         for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
-            d.dimH(u.x(), featY, u.x() + u.w(), featY, edge + dirY * t, null);
+            double[] c = cutRange(s, u);
+            d.dimH(c[0], featY, c[1], featY, edge + dirY * t, null);
         }
         if (span[0] < -0.5 || span[1] > w + 0.5) d.dimH(span[0], featY, span[1], featY, edge + dirY * 2 * t, null);
         d.dimV(span[0] - WALL_EXT, 0, span[0] - WALL_EXT, dep, span[0] - WALL_EXT - d.paper(4), null);

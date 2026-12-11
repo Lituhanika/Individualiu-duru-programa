@@ -45,12 +45,41 @@ public final class Validator {
     private Validator() {
     }
 
+    /** Mažiausias dvivėrių durų pasyviosios varčios matomas plotis, mm. */
+    public static final double MIN_PASSIVE_W = 250;
+
+    /**
+     * Visos taisyklės. Dvivėrėse tikrinamos abi varčios: kitos varčios pranešimai, kurių nėra tarp šios varčios
+     * pranešimų, pridedami su užrašu „Aktyvioji / Pasyvioji varčia:“.
+     */
     public static List<Issue> validate(DoorSpec s) {
+        List<Issue> out = validateLeaf(s);
+        if (!s.doubleDoor()) return out;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Issue i : out) seen.add(i.message());
+        DoorSpec o = s.otherLeaf();
+        String who = o.passiveRole() ? "Pasyvioji varčia: " : "Aktyvioji varčia: ";
+        for (Issue i : validateLeaf(o)) {
+            if (seen.contains(i.message())) continue;
+            String m = i.message().startsWith("Pasyvioji varčia") ? i.message() : who + Fmt.lowerFirst(i.message());
+            out.add(new Issue(i.level(), i.param(), m));
+        }
+        return out;
+    }
+
+    /** Vienos varčios (ir bendros durų) taisyklės. */
+    private static List<Issue> validateLeaf(DoorSpec s) {
         DoorGeometry g = DoorGeometry.of(s);
         List<Issue> out = new ArrayList<>();
 
         // Varčios matmenys
-        if (g.leafW() < MIN_LEAF_W) {
+        if (g.passive()) {
+            if (g.visibleW() < MIN_PASSIVE_W) {
+                out.add(error(Param.ACTIVE_LEAF_W, "Pasyvioji varčia per siaura: matoma " + Fmt.mm(g.visibleW())
+                        + " mm (mažiausiai " + Fmt.mm(MIN_PASSIVE_W)
+                        + " mm). Sumažinkite aktyviosios varčios plotį arba padidinkite angos plotį."));
+            }
+        } else if (g.leafW() < MIN_LEAF_W) {
             out.add(error(Param.OPENING_W, "Varčia per siaura: " + Fmt.mm(g.leafW()) + " mm (mažiausiai "
                     + Fmt.mm(MIN_LEAF_W) + " mm). Padidinkite angos plotį arba sumažinkite staktos profilį."));
         } else if (g.leafW() > MAX_LEAF_W) {
@@ -193,8 +222,24 @@ public final class Validator {
         double reb = s.get(Param.GLASS_REBATE), bw = lt.duru.braizytojas.model.WindowUnit.BEAD_W;
         boolean trim = lt.duru.braizytojas.model.Trim.active(s);
         for (int i = 0; i < s.windows().size(); i++) {
-            double p = s.windows().get(i).profile();
+            lt.duru.braizytojas.model.WindowUnit wu = s.windows().get(i);
+            double p = wu.profile();
             String nm = lt.duru.braizytojas.cutlist.CutList.windowName(i);
+            if (wu.free()) {
+                if (wu.outline().selfIntersects()) {
+                    out.add(error(null, nm + ": lango kontūro kraštinės kertasi."));
+                } else {
+                    lt.duru.braizytojas.model.Outline in = wu.opening();
+                    if (in.selfIntersects() || !in.ccw() || in.area() < 0.2 * wu.outline().area()
+                            || in.width() < 2 * MIN_WINDOW_LIP || in.height() < 2 * MIN_WINDOW_LIP) {
+                        out.add(error(null, nm + ": per siauras kontūro kampas ar dalis – " + Fmt.mm(p)
+                                + " mm staktai neužtenka vietos stiklui."));
+                    }
+                }
+                if (wu.w() < lt.duru.braizytojas.model.WindowUnit.MIN || wu.h() < lt.duru.braizytojas.model.WindowUnit.MIN) {
+                    out.add(warning(null, nm + ": langas mažesnis nei " + Fmt.mm(lt.duru.braizytojas.model.WindowUnit.MIN) + " mm."));
+                }
+            }
             if (p - Math.max(reb, bw) < MIN_WINDOW_LIP) {
                 out.add(error(Param.GLASS_REBATE, nm + ": staktos profilis " + Fmt.mm(p) + " mm per siauras – po "
                         + Fmt.mm(Math.max(reb, bw)) + " mm stiklo falco turi likti bent " + Fmt.mm(MIN_WINDOW_LIP) + " mm."));

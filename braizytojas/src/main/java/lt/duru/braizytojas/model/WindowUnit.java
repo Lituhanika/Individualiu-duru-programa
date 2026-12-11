@@ -1,13 +1,16 @@
 package lt.duru.braizytojas.model;
 
+import java.awt.geom.Area;
+import java.awt.geom.Rectangle2D;
 import java.util.Locale;
 
 /**
  * Langas šalia durų (viršduris, šoninis ar didesnis langas): savo stakta ({@code profile} pločio, sienos gylio) ir
  * nevarstomas stiklas su stiklajuostėmis. Koordinatės – durų staktos sistemoje: x nuo durų staktos kairiojo krašto,
- * y nuo grindų; (x, y) – lango staktos apatinis kairysis kampas. {@code rise} &gt; 0 – viršus lenktas (arka).
+ * y nuo grindų; (x, y) – lango staktos (jos ribų) apatinis kairysis kampas. {@code rise} &gt; 0 – viršus lenktas (arka).
+ * {@code shape} – laisvas kontūras (lango koordinatėmis nuo (x, y), ribos {@code w × h}); tada {@code rise} nenaudojamas.
  */
-public record WindowUnit(double x, double y, double w, double h, double rise, double profile) {
+public record WindowUnit(double x, double y, double w, double h, double rise, double profile, Outline shape) {
     /** Mažiausias lango staktos plotis ir aukštis, mm. */
     public static final double MIN = 150;
     /** Numatytas viršdurio ir šoninio lango dydis (aukštis / plotis), mm. */
@@ -16,14 +19,42 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
     public static final double BEAD_W = 15;
 
     public WindowUnit {
-        w = Math.max(MIN, w);
-        h = Math.max(MIN, h);
-        profile = Math.max(15, Math.min(profile, Math.min(w, h) / 3));
-        rise = Math.max(0, Math.min(rise, Math.min(w / 2, h - 2 * profile)));
+        if (shape != null) {
+            // Laisvas kontūras: prieš laikrodžio rodyklę, nuo (0, 0); (x, y) – ribų kampas
+            if (!shape.ccw()) shape = shape.reversed();
+            double[] b = shape.bounds();
+            shape = shape.translated(-b[0], -b[1]);
+            x += b[0];
+            y += b[1];
+            w = b[2] - b[0];
+            h = b[3] - b[1];
+            rise = 0;
+            profile = Math.max(15, Math.min(profile, Math.min(w, h) / 3));
+        } else {
+            w = Math.max(MIN, w);
+            h = Math.max(MIN, h);
+            profile = Math.max(15, Math.min(profile, Math.min(w, h) / 3));
+            rise = Math.max(0, Math.min(rise, Math.min(w / 2, h - 2 * profile)));
+        }
+    }
+
+    public WindowUnit(double x, double y, double w, double h, double rise, double profile) {
+        this(x, y, w, h, rise, profile, null);
+    }
+
+    /** Ar langas laisvo kontūro. */
+    public boolean free() {
+        return shape != null;
+    }
+
+    /** Ar langas nestačiakampis (arka ar laisvas kontūras). */
+    public boolean shaped() {
+        return shape != null || rise > 0.5;
     }
 
     /** Lango staktos išorinis kontūras. */
     public Outline outline() {
+        if (shape != null) return shape.translated(x, y);
         return (rise > 0 ? Outline.arch(w, h, rise) : Outline.rect(w, h)).translated(x, y);
     }
 
@@ -33,19 +64,39 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
     }
 
     public WindowUnit moved(double nx, double ny) {
-        return new WindowUnit(nx, ny, w, h, rise, profile);
+        return new WindowUnit(nx, ny, w, h, rise, profile, shape);
     }
 
+    /** Nauja padėtis ir dydis; laisvas kontūras ištempiamas. */
     public WindowUnit sized(double nx, double ny, double nw, double nh) {
-        return new WindowUnit(nx, ny, nw, nh, rise, profile);
+        if (shape == null) return new WindowUnit(nx, ny, nw, nh, rise, profile);
+        nw = Math.max(MIN / 2, nw);
+        nh = Math.max(MIN / 2, nh);
+        return new WindowUnit(nx, ny, 0, 0, 0, profile, shape.scaled(nw / w, nh / h));
     }
 
     public WindowUnit withRise(double r) {
-        return new WindowUnit(x, y, w, h, r, profile);
+        return shape != null ? this : new WindowUnit(x, y, w, h, r, profile);
     }
 
     public WindowUnit withProfile(double p) {
-        return new WindowUnit(x, y, w, h, rise, p);
+        return new WindowUnit(x, y, w, h, rise, p, shape);
+    }
+
+    /**
+     * Langas su nauju kontūru (durų staktos koordinatėmis). Ašims lygiagretus stačiakampis – paprastas langas.
+     */
+    public WindowUnit withOutline(Outline o) {
+        if (o.isRect()) {
+            double[] b = o.bounds();
+            return new WindowUnit(b[0], b[1], b[2] - b[0], b[3] - b[1], 0, profile);
+        }
+        return new WindowUnit(0, 0, 0, 0, 0, profile, o);
+    }
+
+    /** Tas pats langas laisvo kontūro pavidalu (redagavimui). */
+    public WindowUnit toFree() {
+        return shape != null ? this : new WindowUnit(0, 0, 0, 0, 0, profile, outline());
     }
 
     /** Ar du langai (ar langas ir durų stakta) persidengia plotu (gretimi kraštai – ne). */
@@ -53,14 +104,74 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
         return a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
     }
 
+    /** Ar lango kontūras persidengia su kitu kontūru plotu (gretimi kraštai – ne). */
+    public boolean overlaps(Outline other) {
+        if (!overlap(bounds(), other.bounds())) return false;
+        if (!shaped() && other.isRect()) return true;
+        Area a = new Area(outline().path());
+        a.intersect(new Area(other.path()));
+        if (a.isEmpty()) return false;
+        Rectangle2D r = a.getBounds2D();
+        return r.getWidth() > 1 && r.getHeight() > 1 && area(a) > 2 * Math.max(r.getWidth(), r.getHeight());
+    }
+
+    private static double area(Area a) {
+        double s = 0, x0 = 0, y0 = 0, px = 0, py = 0;
+        double[] c = new double[6];
+        for (java.awt.geom.PathIterator it = a.getPathIterator(null, 0.5); !it.isDone(); it.next()) {
+            int t = it.currentSegment(c);
+            if (t == java.awt.geom.PathIterator.SEG_MOVETO) {
+                x0 = px = c[0];
+                y0 = py = c[1];
+            } else if (t == java.awt.geom.PathIterator.SEG_LINETO) {
+                s += px * c[1] - c[0] * py;
+                px = c[0];
+                py = c[1];
+            } else if (t == java.awt.geom.PathIterator.SEG_CLOSE) {
+                s += px * y0 - x0 * py;
+                px = x0;
+                py = y0;
+            }
+        }
+        return Math.abs(s) / 2;
+    }
+
+    /** Lango kontūro {min, max} išilgai horizontalios linijos {@code y}, arba {@code null}. */
+    public double[] spanAtY(double yy) {
+        return span(new Rectangle2D.Double(-1e6, yy - 0.25, 2e6, 0.5), true);
+    }
+
+    /** Lango kontūro {min, max} išilgai vertikalios linijos {@code x}, arba {@code null}. */
+    public double[] spanAtX(double xx) {
+        return span(new Rectangle2D.Double(xx - 0.25, -1e6, 0.5, 2e6), false);
+    }
+
+    private double[] span(Rectangle2D strip, boolean alongX) {
+        Area a = new Area(outline().path());
+        a.intersect(new Area(strip));
+        if (a.isEmpty()) return null;
+        Rectangle2D r = a.getBounds2D();
+        return alongX ? new double[] {r.getMinX(), r.getMaxX()} : new double[] {r.getMinY(), r.getMaxY()};
+    }
+
+    /** Ar pjūvio linija kerta stiklo angą (ne tik staktos detalę). */
+    public boolean glassAtY(double yy) {
+        return new WindowUnit(0, 0, 0, 0, 0, profile, opening()).spanAtY(yy) != null;
+    }
+
+    public boolean glassAtX(double xx) {
+        return new WindowUnit(0, 0, 0, 0, 0, profile, opening()).spanAtX(xx) != null;
+    }
+
     /** Ribos {minX, minY, maxX, maxY}. */
     public double[] bounds() {
         return new double[] {x, y, x + w, y + h};
     }
 
-    /** Įrašas projekto faile: „x;y;w;h;pakilimas;profilis“. */
+    /** Įrašas projekto faile: „x;y;w;h;pakilimas;profilis[;kontūras]“. */
     public String encode() {
-        return String.format(Locale.ROOT, "%s;%s;%s;%s;%s;%s", n(x), n(y), n(w), n(h), n(rise), n(profile));
+        String base = String.format(Locale.ROOT, "%s;%s;%s;%s;%s;%s", n(x), n(y), n(w), n(h), n(rise), n(profile));
+        return shape == null ? base : base + ";" + shape.encode();
     }
 
     private static String n(double v) {
@@ -72,6 +183,9 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
         if (p.length < 6) throw new IllegalArgumentException("Langas: " + s);
         double[] v = new double[6];
         for (int i = 0; i < 6; i++) v[i] = Double.parseDouble(p[i].trim().replace(',', '.'));
+        if (p.length >= 7 && !p[6].isBlank()) {
+            return new WindowUnit(v[0], v[1], 0, 0, 0, v[5], Outline.decode(p[6]));
+        }
         return new WindowUnit(v[0], v[1], v[2], v[3], v[4], v[5]);
     }
 }

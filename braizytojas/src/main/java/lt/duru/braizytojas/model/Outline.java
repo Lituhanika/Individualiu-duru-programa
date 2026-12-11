@@ -210,6 +210,68 @@ public final class Outline {
         return new Outline(out);
     }
 
+    /**
+     * Kontūro dalis tarp vertikalių tiesių {@code x0} ir {@code x1} (pvz. dvivėrių durų varčia po bendra arka):
+     * kraštinės, kertančios tieses, padalijamos (lankai – į to paties spindulio lankus), pjūvio vietos – tiesios
+     * vertikalios kraštinės. Tinka kontūrams, kuriuos kiekviena vertikali tiesė kerta ne daugiau kaip dviejuose taškuose
+     * (durų angos). Pirmoji viršūnė – apatinis kairysis kampas.
+     */
+    public Outline clipX(double x0, double x1) {
+        double eps = 1e-6;
+        Outline o = splitAtX(x0).splitAtX(x1);
+        int n = o.size();
+        List<Vertex> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            Vertex a = o.vertex(i), b = o.vertex(i + 1);
+            if (a.x < x0 - eps || a.x > x1 + eps) continue;
+            double mx = o.seg(i).point(0.5)[0];
+            boolean inside = b.x >= x0 - eps && b.x <= x1 + eps && mx >= x0 - eps && mx <= x1 + eps;
+            Vertex k = inside ? a : a.withBulge(0);
+            if (!out.isEmpty() && Math.hypot(out.get(out.size() - 1).x - k.x, out.get(out.size() - 1).y - k.y) < 1e-6) {
+                out.set(out.size() - 1, k);
+                continue;
+            }
+            out.add(k);
+        }
+        if (out.size() > 1 && Math.hypot(out.get(0).x - out.get(out.size() - 1).x, out.get(0).y - out.get(out.size() - 1).y) < 1e-6) {
+            out.remove(out.size() - 1);
+        }
+        // Pradžia – apatinis kairysis kampas
+        int start = 0;
+        for (int i = 1; i < out.size(); i++) {
+            Vertex c = out.get(i), s0 = out.get(start);
+            if (c.y < s0.y - 1e-6 || Math.abs(c.y - s0.y) < 1e-6 && c.x < s0.x) start = i;
+        }
+        List<Vertex> r = new ArrayList<>();
+        for (int i = 0; i < out.size(); i++) r.add(out.get((start + i) % out.size()));
+        return new Outline(r);
+    }
+
+    /** Padalija kraštines, kertančias vertikalią tiesę {@code x} (viršūnė įterpiama kirtimo taške). */
+    private Outline splitAtX(double x) {
+        Outline o = this;
+        for (int i = 0; i < o.size(); i++) {
+            Seg s = o.seg(i);
+            double ax = s.x1() - x, bx = s.x2() - x;
+            if (Math.abs(ax) < 1e-6 || Math.abs(bx) < 1e-6 || ax * bx > 0) continue;
+            // Kirtimo vieta – dalijant pusiau (kraštinės x kinta monotoniškai)
+            double lo = 0, hi = 1;
+            for (int k = 0; k < 60; k++) {
+                double m = (lo + hi) / 2;
+                if ((s.point(m)[0] - x) * ax > 0) lo = m;
+                else hi = m;
+            }
+            double t = (lo + hi) / 2;
+            double[] p = s.point(t);
+            o = o.split(i, t);
+            // Tiksli x (dalijimo paklaida)
+            Vertex nv = o.vertex(i + 1);
+            o = o.with(i + 1, new Vertex(x, p[1], nv.bulge()));
+            i++;
+        }
+        return o;
+    }
+
     /** Pašalina viršūnę (gretimos kraštinės sujungiamos į tiesią). */
     public Outline remove(int i) {
         List<Vertex> out = new ArrayList<>(v);
@@ -252,6 +314,28 @@ public final class Outline {
     public double height() {
         double[] b = bounds();
         return b[3] - b[1];
+    }
+
+    /** Ar viršūnės išdėstytos prieš laikrodžio rodyklę (teigiamas plotas). */
+    public boolean ccw() {
+        List<double[]> pts = flatten(1);
+        double a = 0;
+        for (int i = 0; i < pts.size(); i++) {
+            double[] p = pts.get(i), q = pts.get((i + 1) % pts.size());
+            a += p[0] * q[1] - q[0] * p[1];
+        }
+        return a >= 0;
+    }
+
+    /** Tas pats kontūras priešinga kryptimi (lankai išlaiko formą). */
+    public Outline reversed() {
+        int n = v.size();
+        List<Vertex> out = new ArrayList<>();
+        for (int j = 0; j < n; j++) {
+            Vertex p = v.get(n - 1 - j);
+            out.add(new Vertex(p.x, p.y, -v.get(Math.floorMod(n - 2 - j, n)).bulge));
+        }
+        return new Outline(out);
     }
 
     /** Plotas, mm². */

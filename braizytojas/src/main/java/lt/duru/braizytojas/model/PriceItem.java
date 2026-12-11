@@ -20,6 +20,8 @@ public enum PriceItem {
     HANDLE(Group.FURNITURA, "Rankenų komplektas", "€/kompl.", 28, 0.5),
     LOCK(Group.FURNITURA, "Spyna", "€/vnt.", 18, 0.5),
     CYLINDER(Group.FURNITURA, "Cilindras", "€/vnt.", 16, 0.5),
+    FLUSH_BOLT(Group.FURNITURA, "Špingaletas įleidžiamas (dvivėrėms)", "€/vnt.", 14, 0.5),
+    DUMMY_HANDLE(Group.FURNITURA, "Netikra rankena (dvivėrėms)", "€/vnt.", 15, 0.5),
     DROP_SEAL(Group.FURNITURA, "Nuleidžiamas slenkstis (automatinis)", "€/vnt.", 45, 0.5),
     // Apdirbimas
     CNC(Group.APDIRBIMAS, "CNC frezavimas (grioveliai, kontūras)", "€/m", 3.5, 0.1),
@@ -33,6 +35,7 @@ public enum PriceItem {
     H_ARCHITRAVE(Group.DARBAS, "Apvadai (vienai pusei)", "h", 0.6, 0.1),
     H_FINISH(Group.DARBAS, "Apdaila (šlifavimas, dažymas)", "h/m²", 0.3, 0.05),
     H_HARDWARE(Group.DARBAS, "Furnitūros įleidimas", "h/vnt.", 0.8, 0.1),
+    H_PASSIVE(Group.DARBAS, "Pasyviosios varčios furnitūra (špingaletai, priešplokštė)", "h/vnt.", 0.6, 0.1),
     H_WINDOW(Group.DARBAS, "Lango gamyba (stakta ir įstiklinimas)", "h/vnt.", 2, 0.1),
     SHAPED(Group.DARBAS, "Priemoka darbui: arkinės durys", "%", 30, 1),
     CUSTOM(Group.DARBAS, "Priemoka darbui: laisvas kontūras", "%", 50, 1),

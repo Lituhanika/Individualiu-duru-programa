@@ -26,9 +26,11 @@ public enum Param {
     GAP_SIDE(Group.TARPAI, "Tarpas šonuose", 3, 0, 10, 0.5),
     GAP_TOP(Group.TARPAI, "Tarpas viršuje", 3, 0, 10, 0.5),
     GAP_FLOOR(Group.TARPAI, "Tarpas iki grindų", 10, 0, 30, 0.5),
+    LEAF_GAP(Group.TARPAI, "Tarpas tarp varčių (dvivėrės)", 3, 0, 10, 0.5),
     SEAL_GAP(Group.TARPAI, "Tarpas tarpinei už varčios (iki išlaidos / falco)", 5, 0, 15, 0.5),
 
     LEAF_T(Group.VARCIA, "Varčios storis", 40, 25, 80, 1),
+    ACTIVE_LEAF_W(Group.VARCIA, "Aktyviosios varčios plotis (dvivėrės; 0 – lygiai pusiau)", 0, 0, 1500, 1),
     LEAF_LAP(Group.VARCIA, "Užlaida (varčia užeina ant staktos, fiksuota)", 12, 12, 12, 0.5),
     LIP_T(Group.VARCIA, "Užlaidos storis", 15, 5, 30, 0.5),
     PANEL_COUNT(Group.VARCIA, "Filingų skaičius", 2, 1, 2, 1),

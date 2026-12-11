@@ -61,8 +61,18 @@ final class HardwareSheet {
         prims.addAll(edge.transformed(new Xf(ke, ecx - (eb.minX + eb.maxX) / 2 / ke, viewTop - 8 - eb.maxY / ke)));
         paper.text(ecx, viewTop, 3.5, "VYRIŲ PUSĖ  M 1:" + ke, Align.CENTER, 0, true);
 
-        // Dešinėje: spynos ir rankenos zona
+        // Dvivėrės: pasyviosios varčios susitikimo kraštas su špingaletais – šalia vyrių pusės, tuo pačiu masteliu
         double boxX0 = x0 + 75, boxX1 = x0 + w - 2;
+        if (s.doubleDoor()) {
+            Drawing bolts = boltEdge(s, ke);
+            Bounds bb = bolts.bounds();
+            double bcx = x0 + 92;
+            prims.addAll(bolts.transformed(new Xf(ke, bcx - (bb.minX + bb.maxX) / 2 / ke, viewTop - 8 - bb.maxY / ke)));
+            paper.text(bcx, viewTop, 3.5, "PASYVIOJI  M 1:" + ke, Align.CENTER, 0, true);
+            boxX0 = x0 + 120;
+        }
+
+        // Dešinėje: spynos ir rankenos zona
         double kl = LOCK_SCALES[LOCK_SCALES.length - 1];
         Drawing lock = null;
         for (double k : LOCK_SCALES) {
@@ -74,7 +84,8 @@ final class HardwareSheet {
         Bounds lb = lock.bounds();
         double lcx = (boxX0 + boxX1) / 2;
         prims.addAll(lock.transformed(new Xf(kl, lcx - (lb.minX + lb.maxX) / 2 / kl, viewTop - 8 - lb.maxY / kl)));
-        paper.text(lcx, viewTop, 3.5, "SPYNOS IR RANKENOS ZONA  M 1:" + Fmt.mm(kl), Align.CENTER, 0, true);
+        paper.text(lcx, viewTop, 3.5, (s.doubleDoor() ? "SPYNOS ZONA  M 1:" : "SPYNOS IR RANKENOS ZONA  M 1:") + Fmt.mm(kl),
+                Align.CENTER, 0, true);
 
         prims.addAll(paper.prims());
         return new Sheet("Furnitūra", Sheet.A4_W, Sheet.A4_H, prims);
@@ -114,6 +125,35 @@ final class HardwareSheet {
         return d;
     }
 
+    /**
+     * Pasyviosios varčios susitikimo kraštas: įleidžiami špingaletai viršuje ir apačioje (strypai – į staktą ir
+     * grindis) ir spynos priešplokštė; matmenų grandinė nuo grindų.
+     */
+    static Drawing boltEdge(DoorSpec s, int k) {
+        DoorGeometry g = DoorGeometry.of(s.main().otherLeaf()), a = DoorGeometry.of(s.main());
+        Drawing d = new Drawing(k);
+        double t = g.leafT(), bottom = g.leafBottom(), top = g.meetTop();
+        double bl = HardwareSymbols.BOLT_LEN, bw = HardwareSymbols.BOLT_W, th = HardwareSymbols.BOLT_THROW;
+        d.rect(0, bottom, t, top - bottom, CONTOUR);
+        // Falcas per pusę storio – kraštas pakopa (rodoma linija per vidurį)
+        d.line(t / 2, bottom, t / 2, top, THIN);
+        d.line(-d.paper(8), 0, t + d.paper(8), 0, CONTOUR);
+        d.hatch(-d.paper(8), -d.paper(1.5), t + d.paper(16), d.paper(1.5), 1, 45);
+        double bx = (t - bw) / 2;
+        d.rect(bx, top - bl, bw, bl, THIN);
+        d.rect(bx, bottom, bw, bl, THIN);
+        d.line(t / 2, top, t / 2, top + th, CONTOUR);
+        d.line(t / 2, bottom, t / 2, bottom - th, CONTOUR);
+        Rect body = a.lockBody();
+        double s0 = body.y() - 25, s1 = body.top() + 25;
+        d.rect(t * 0.2, s0, t * 0.6, s1 - s0, THIN);
+        List<Double> chain = List.of(0.0, bottom, bottom + bl, s0, s1, top - bl, top);
+        double xd = t + d.paper(10);
+        for (int i = 0; i + 1 < chain.size(); i++) d.dimV(t, chain.get(i), t, chain.get(i + 1), xd, null);
+        d.text(t / 2, bottom - d.paper(9), 2.5, "špingaletai", Align.CENTER);
+        return d;
+    }
+
     /** Rankenos, cilindro ir spynos korpuso zona su matmenimis. */
     static Drawing lockZone(DoorSpec s, DoorGeometry g, double k) {
         Drawing base = new Drawing(k);
@@ -125,13 +165,22 @@ final class HardwareSheet {
         if (s.freeDesign()) FrontView.design(base, s, g.leafLeft(), g.leafBottom());
         for (double x : new double[] {0, p, w - p, w}) base.line(x, 0, x, g.frameH(), x == 0 || x == w ? CONTOUR : THIN);
         HardwareSymbols.handleAndLock(base, s, g, true);
+        if (g.pair()) {
+            // Dvivėrės: pasyvioji varčia su priešplokšte (ir netikra rankena)
+            DoorSpec os = s.main().otherLeaf();
+            DoorGeometry og = DoorGeometry.of(os);
+            base.outline(og.visibleOutline(), CONTOUR, false);
+            base.line(og.handleEdgeX(), og.leafBottom(), og.handleEdgeX(), og.meetTop(), HIDDEN);
+            LeafFrame.draw(base, os, og, THIN);
+            HardwareSymbols.passiveHardware(base, os, og, g);
+        }
 
         Rect body = g.lockBody();
         double edge = g.handleEdgeX();
         boolean right = g.hingeLeft(); // rankenos kraštas dešinėje
         double reach = Math.max(HardwareSymbols.LEVER_LEN, body.w()) + 40;
-        double xmin = right ? edge - reach : -15;
-        double xmax = right ? w + 15 : edge + reach;
+        double xmin = right ? edge - reach : g.pair() ? edge - reach : -15;
+        double xmax = right ? g.pair() ? edge + reach : w + 15 : edge + reach;
         double ymin = body.y() - 50, ymax = body.top() + 50;
         Drawing d = base.clip(xmin, ymin, xmax, ymax);
         d.rect(xmin, ymin, xmax - xmin, ymax - ymin, THIN);
@@ -158,9 +207,13 @@ final class HardwareSheet {
     /** Furnitūros specifikacija ir apkrovos patikra; grąžina viršutinę ribą. */
     static double table(Drawing d, DoorSpec s, DoorGeometry g, List<Item> items, double x0, double y0, double w) {
         List<String> summary = new ArrayList<>();
-        summary.add("Varčios masė apytiksliai " + Fmt.mm(Math.round(g.leafMassKg())) + " kg; " + s.hingeCount()
-                + " vyrių leistina apkrova " + Fmt.mm(g.hingeCapacityKg()) + " kg"
-                + (g.leafMassKg() <= g.hingeCapacityKg() ? " – pakanka." : " – NEPAKANKA."));
+        for (DoorSpec ls : s.leafSpecs()) {
+            DoorGeometry lg = DoorGeometry.of(ls);
+            String who = !lg.pair() ? "Varčios" : lg.passive() ? "Pasyviosios varčios" : "Aktyviosios varčios";
+            summary.add(who + " masė apytiksliai " + Fmt.mm(Math.round(lg.leafMassKg())) + " kg; " + s.hingeCount()
+                    + " vyrių leistina apkrova " + Fmt.mm(lg.hingeCapacityKg()) + " kg"
+                    + (lg.leafMassKg() <= lg.hingeCapacityKg() ? " – pakanka." : " – NEPAKANKA."));
+        }
         summary.add("Vyriai: " + Fmt.lowerFirst(s.hingeType().label) + ", " + Fmt.mm(g.hingeLen()) + " mm; spyna: "
                 + Fmt.lowerFirst(s.lockType().label) + "; rankena: " + Fmt.lowerFirst(s.handleType().label) + ".");
         summary.add("Furnitūros apdaila: " + s.info(Info.FITTINGS_FINISH) + ".");

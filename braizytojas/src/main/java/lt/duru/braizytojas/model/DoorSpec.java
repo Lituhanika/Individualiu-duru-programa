@@ -47,6 +47,17 @@ public final class DoorSpec {
     private String flatCells = "";
     /** Langai šalia durų (viršduris, šoniniai) – kiekvienas su savo stakta; koordinatės – durų staktos sistemoje. */
     private final List<WindowUnit> windows = new ArrayList<>();
+    /** Viengubės ar dvivėrės durys. */
+    private Options.Leaves leaves = Options.Leaves.SINGLE;
+    /** Dvivėrių durų pasyviosios varčios rankena. */
+    private Options.PassiveHandle passiveHandle = Options.PassiveHandle.NONE;
+    /** Dvivėrėse – kitos varčios dizainas (pagrindinėje specifikacijoje – pasyviosios). */
+    private LeafDesign other = LeafDesign.DEFAULT;
+    /**
+     * Ar ši specifikacija aprašo pasyviąją varčią (vaizdas, gautas {@link #otherLeaf()}): tada jos dizaino laukai –
+     * pasyviosios varčios, {@link #other} – aktyviosios, o {@link DoorGeometry} skaičiuoja pasyviąją varčią.
+     */
+    private boolean passiveRole;
 
     /** Naujas projektas su numatytosiomis reikšmėmis. */
     public DoorSpec() {
@@ -139,6 +150,95 @@ public final class DoorSpec {
     public void setWindows(List<WindowUnit> list) {
         windows.clear();
         if (list != null) windows.addAll(list);
+    }
+
+    /** Viengubės ar dvivėrės durys. */
+    public Options.Leaves leaves() {
+        return leaves;
+    }
+
+    /** Ar durys dvivėrės. */
+    public boolean doubleDoor() {
+        return leaves == Options.Leaves.DOUBLE;
+    }
+
+    /**
+     * Nustato varčių skaičių. Įjungus dvivėres pirmą kartą, pasyvioji varčia gauna tą pačią konstrukciją (be laisvo
+     * dizaino elementų – jie piešiami atskirai).
+     */
+    public void setLeaves(Options.Leaves l) {
+        if (l == Options.Leaves.DOUBLE && leaves != l && other.equals(LeafDesign.DEFAULT)) other = leafDesign().blank();
+        leaves = l;
+    }
+
+    public Options.PassiveHandle passiveHandle() {
+        return passiveHandle;
+    }
+
+    public void setPassiveHandle(Options.PassiveHandle h) {
+        passiveHandle = h;
+    }
+
+    /** Ar ši specifikacija – pasyviosios varčios vaizdas. */
+    public boolean passiveRole() {
+        return passiveRole;
+    }
+
+    /** Šios specifikacijos varčios dizainas. */
+    public LeafDesign leafDesign() {
+        return new LeafDesign(construction, design, designFrame, innerBoards, flatBoards, flatCells);
+    }
+
+    /** Pakeičia šios varčios dizainą. */
+    public void setLeafDesign(LeafDesign d) {
+        construction = d.construction();
+        setDesign(d.design());
+        designFrame = d.frame();
+        setInnerBoards(d.innerBoards());
+        setFlatBoards(d.flatBoards());
+        flatCells = d.flatCells();
+    }
+
+    /** Kitos varčios dizainas (pagrindinėje specifikacijoje – pasyviosios). */
+    public LeafDesign otherDesign() {
+        return other;
+    }
+
+    public void setOtherDesign(LeafDesign d) {
+        other = d == null ? LeafDesign.DEFAULT : d;
+    }
+
+    /** Aktyviosios varčios dizainas (nepriklausomai nuo to, kurios varčios tai vaizdas). */
+    public LeafDesign activeDesign() {
+        return passiveRole ? other : leafDesign();
+    }
+
+    /** Pasyviosios varčios dizainas. */
+    public LeafDesign passiveDesign() {
+        return passiveRole ? leafDesign() : other;
+    }
+
+    /**
+     * Kitos dvivėrių durų varčios vaizdas: kopija, kurios dizaino laukai ir {@link DoorGeometry} – kitos varčios.
+     * Visi kiti duomenys (anga, parametrai, langai) bendri.
+     */
+    public DoorSpec otherLeaf() {
+        DoorSpec c = copy();
+        c.setLeafDesign(other);
+        c.other = leafDesign();
+        c.passiveRole = !passiveRole;
+        return c;
+    }
+
+    /** Varčių vaizdai: viengubėse – ši specifikacija, dvivėrėse – aktyvioji ir pasyvioji. */
+    public List<DoorSpec> leafSpecs() {
+        if (!doubleDoor()) return List.of(this);
+        return passiveRole ? List.of(otherLeaf(), this) : List.of(this, otherLeaf());
+    }
+
+    /** Pagrindinė (aktyviosios varčios) specifikacija: pati arba, jei tai pasyviosios vaizdas, – kita varčia. */
+    public DoorSpec main() {
+        return passiveRole ? otherLeaf() : this;
     }
 
     /** Ar durys nestačiakampės (arkinės arba laisvo kontūro). */
@@ -417,29 +517,48 @@ public final class DoorSpec {
 
     public DoorSpec copy() {
         DoorSpec c = new DoorSpec();
-        c.values.putAll(values);
-        c.info.putAll(info);
-        c.construction = construction;
-        c.hingeSide = hingeSide;
-        c.architraves = architraves;
-        c.hingeType = hingeType;
-        c.handleType = handleType;
-        c.lockType = lockType;
-        c.leafType = leafType;
-        c.threshold = threshold;
-        c.background = background;
-        c.jointA = jointA;
-        c.jointB = jointB;
-        c.design.addAll(design);
-        c.variants.addAll(variants);
-        c.contour = contour;
-        c.designFrame = designFrame;
-        c.innerBoards.addAll(innerBoards);
-        c.flatBoards.addAll(flatBoards);
-        c.flatCells = flatCells;
-        c.windows.addAll(windows);
-        c.hingeHeights.addAll(hingeHeights);
+        c.assign(this);
         return c;
+    }
+
+    /** Perima visus kitos specifikacijos duomenis (įskaitant varčios vaidmenį). */
+    public void assign(DoorSpec o) {
+        DoorSpec c = this;
+        DoorSpec src = o;
+        c.values.clear();
+        c.values.putAll(src.values);
+        c.info.clear();
+        c.info.putAll(src.info);
+        c.construction = src.construction;
+        c.hingeSide = src.hingeSide;
+        c.architraves = src.architraves;
+        c.hingeType = src.hingeType;
+        c.handleType = src.handleType;
+        c.lockType = src.lockType;
+        c.leafType = src.leafType;
+        c.threshold = src.threshold;
+        c.background = src.background;
+        c.jointA = src.jointA;
+        c.jointB = src.jointB;
+        c.design.clear();
+        c.design.addAll(src.design);
+        c.variants.clear();
+        c.variants.addAll(src.variants);
+        c.contour = src.contour;
+        c.designFrame = src.designFrame;
+        c.innerBoards.clear();
+        c.innerBoards.addAll(src.innerBoards);
+        c.flatBoards.clear();
+        c.flatBoards.addAll(src.flatBoards);
+        c.flatCells = src.flatCells;
+        c.windows.clear();
+        c.windows.addAll(src.windows);
+        c.hingeHeights.clear();
+        c.hingeHeights.addAll(src.hingeHeights);
+        c.leaves = src.leaves;
+        c.passiveHandle = src.passiveHandle;
+        c.other = src.other;
+        c.passiveRole = src.passiveRole;
     }
 
     @Override
@@ -451,7 +570,9 @@ public final class DoorSpec {
                 && leafType == d.leafType && threshold == d.threshold && java.util.Objects.equals(background, d.background) && jointA == d.jointA && jointB == d.jointB && design.equals(d.design)
                 && java.util.Objects.equals(contour, d.contour) && hingeHeights.equals(d.hingeHeights)
                 && variants.equals(d.variants) && designFrame == d.designFrame && innerBoards.equals(d.innerBoards) && flatBoards.equals(d.flatBoards)
-                && flatCells.equals(d.flatCells) && windows.equals(d.windows);
+                && flatCells.equals(d.flatCells) && windows.equals(d.windows)
+                && leaves == d.leaves && passiveHandle == d.passiveHandle && other.equals(d.other)
+                && passiveRole == d.passiveRole;
     }
 
     @Override

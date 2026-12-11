@@ -166,6 +166,7 @@ public final class ProjectFile {
     }
 
     private static void put(Properties p, String prefix, DoorSpec s) {
+        s = s.main(); // dvivėrėse įrašoma aktyviosios varčios specifikacija, pasyvioji – „passive.“
         for (Param param : Param.values()) p.setProperty(prefix + param.key(), String.valueOf(s.get(param)));
         for (Info i : Info.values()) p.setProperty(prefix + i.key(), s.info(i));
         p.setProperty(prefix + "construction", s.construction().name());
@@ -222,10 +223,66 @@ public final class ProjectFile {
                 }
             }
         }
+        if (s.doubleDoor()) {
+            p.setProperty(prefix + "leaves", s.leaves().name());
+            p.setProperty(prefix + "passive_handle", s.passiveHandle().name());
+            putLeaf(p, prefix + "passive.", s.otherDesign());
+        }
         if (!s.hingeHeights().isEmpty()) {
             p.setProperty(prefix + "hinge_heights", String.join(";", s.hingeHeights().stream()
                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f", h).replace(".0", "")).toList()));
         }
+    }
+
+    /** Pasyviosios varčios dizainas. */
+    private static void putLeaf(Properties p, String prefix, lt.duru.braizytojas.model.LeafDesign d) {
+        p.setProperty(prefix + "construction", d.construction().name());
+        p.setProperty(prefix + "design.count", String.valueOf(d.design().size()));
+        for (int i = 0; i < d.design().size(); i++) p.setProperty(prefix + "design." + (i + 1), d.design().get(i).encode());
+        if (d.frame()) p.setProperty(prefix + "design_frame", "taip");
+        if (!d.innerBoards().isEmpty()) {
+            p.setProperty(prefix + "inner_boards", String.join(";", d.innerBoards().stream()
+                    .map(lt.duru.braizytojas.model.InnerBoard::encode).toList()));
+        }
+        if (!d.flatBoards().isEmpty()) {
+            p.setProperty(prefix + "flat_boards", String.join(",", d.flatBoards().stream().map(Enum::name).sorted().toList()));
+        }
+        if (!d.flatCells().isEmpty()) p.setProperty(prefix + "flat_cells", d.flatCells());
+    }
+
+    private static lt.duru.braizytojas.model.LeafDesign readLeaf(Properties p, String prefix, List<String> warnings) {
+        Construction c = parse(Construction.class, p.getProperty(prefix + "construction"), Construction.REMINE, warnings);
+        List<DesignElement> design = new ArrayList<>();
+        int n = (int) number(p.getProperty(prefix + "design.count", "0"), 0, "Pasyviosios varčios elementų skaičius", warnings);
+        for (int i = 1; i <= n; i++) {
+            String v = p.getProperty(prefix + "design." + i);
+            if (v == null) continue;
+            try {
+                design.add(DesignElement.decode(v));
+            } catch (RuntimeException e) {
+                warnings.add("Pasyviosios varčios elementas " + i + ": neteisingas įrašas „" + v + "“.");
+            }
+        }
+        List<lt.duru.braizytojas.model.InnerBoard> inner = new ArrayList<>();
+        java.util.Set<lt.duru.braizytojas.model.FrameBoard> flat = java.util.EnumSet.noneOf(lt.duru.braizytojas.model.FrameBoard.class);
+        try {
+            String ib = p.getProperty(prefix + "inner_boards", "");
+            if (!ib.isBlank()) for (String part : ib.split(";")) inner.add(lt.duru.braizytojas.model.InnerBoard.decode(part));
+            String fb = p.getProperty(prefix + "flat_boards", "");
+            if (!fb.isBlank()) for (String part : fb.split(",")) flat.add(lt.duru.braizytojas.model.FrameBoard.valueOf(part.trim()));
+        } catch (RuntimeException e) {
+            warnings.add("Pasyviosios varčios lentos: neteisingas įrašas, praleista.");
+        }
+        String fc = p.getProperty(prefix + "flat_cells", "");
+        DoorSpec check = new DoorSpec();
+        try {
+            check.setFlatCellsCode(fc);
+        } catch (RuntimeException e) {
+            warnings.add("Pasyviosios varčios laukai be nuožulnumo: neteisingas įrašas.");
+            fc = "";
+        }
+        String df = p.getProperty(prefix + "design_frame");
+        return new lt.duru.braizytojas.model.LeafDesign(c, design, df != null && !df.isBlank(), inner, flat, fc);
     }
 
     private static DoorSpec read(Properties p, String prefix, List<String> warnings) {
@@ -401,6 +458,12 @@ public final class ProjectFile {
                     s.get(Param.MID_RAIL))));
         }
         s.setWindows(wins); // po durų dydžio ir kontūro – langai nepasislenka
+        if (p.getProperty(prefix + "leaves") != null) {
+            s.setLeaves(parse(lt.duru.braizytojas.model.Options.Leaves.class, p.getProperty(prefix + "leaves"), s.leaves(), warnings));
+            s.setOtherDesign(readLeaf(p, prefix + "passive.", warnings));
+            s.setPassiveHandle(parse(lt.duru.braizytojas.model.Options.PassiveHandle.class,
+                    p.getProperty(prefix + "passive_handle"), s.passiveHandle(), warnings));
+        }
         return s;
     }
 

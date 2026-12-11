@@ -45,7 +45,11 @@ public final class OrderSummary {
 
         // Dažomas plotas: varčios abi pusės ir kraštai, staktos matomi paviršiai (plotis + 2 storiai),
         // apvadai – iš visų pusių.
-        double painted = (2 * g.leafW() * g.leafH() + 2 * (g.leafW() + g.leafH()) * g.leafT()) / 1e6;
+        double painted = 0;
+        for (DoorSpec ls : s.leafSpecs()) {
+            DoorGeometry lg = DoorGeometry.of(ls);
+            painted += (2 * lg.leafW() * lg.leafH() + 2 * (lg.leafW() + lg.leafH()) * lg.leafT()) / 1e6;
+        }
         double wood = 0;
         boolean framed = s.construction() != Construction.AKLINA;
         for (Item it : items) {
@@ -65,7 +69,8 @@ public final class OrderSummary {
                     wood += vol;
                 }
                 case LEAF_PART -> {
-                    if (framed) wood += vol;
+                    // Akla varčia – plokštė (ne mediena); dvivėrėse varčių konstrukcijos gali skirtis
+                    if (s.doubleDoor() ? !plate(it) : framed) wood += vol;
                 }
                 case PANEL -> {
                     if (it.material().toLowerCase(Locale.ROOT).contains("medin")) wood += vol;
@@ -76,7 +81,14 @@ public final class OrderSummary {
         }
         // Tarpinė klijuojama staktos užlaidoje (išlaidoje): du šonai ir viršus.
         double seal = (2 * (g.frameH() - g.profile()) + (g.frameW() - 2 * g.profile())) / 1000;
+        // Dvivėrėse – ir varčių susitikimo falce
+        if (s.doubleDoor()) seal += g.leafH() / 1000;
         return new DoorFigures(area, painted, wood, seal);
+    }
+
+    /** Ar detalė – aklinos varčios plokštė (eilutė „Varčia…“, ne rėmo ruošinys „Varčios…“). */
+    public static boolean plate(Item it) {
+        return it.kind() == Kind.LEAF_PART && it.name().startsWith("Varčia");
     }
 
     public static Result build(Order o) {

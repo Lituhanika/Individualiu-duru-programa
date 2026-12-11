@@ -194,6 +194,40 @@ public final class Options {
         }
     }
 
+    /** Varčių skaičius. */
+    public enum Leaves {
+        SINGLE("Viengubės"),
+        DOUBLE("Dvivėrės");
+
+        public final String label;
+
+        Leaves(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** Dvivėrių durų pasyviosios varčios rankena. */
+    public enum PassiveHandle {
+        NONE("Be rankenos"),
+        DUMMY("Netikra rankena");
+
+        public final String label;
+
+        PassiveHandle(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
     /** Apvadų išdėstymas. */
     public enum Architraves {
         NONE("Be apvadų"),
