@@ -1,5 +1,5 @@
 #Duru braizytojo projektas
-#Fri Dec 11 11:39:31 EET 2026
+#Mon Dec 14 12:35:15 EET 2026
 door.1.panel_groove=8.0
 door.1.info.hinge_model=
 order.rate.impregnant=0.085
@@ -107,11 +107,11 @@ door.1.threshold_rebate=12.0
 door.1.info.checker=
 door.1.board_bevel=30.0
 door.1.info.drawing_no=D-001
-door.1.window.3=-400;0;400;2080;0;28
+door.1.window.3=-400;0;400;2080;0;40
 door.1.hinge_type=ISUKAMI
 door.1.seal_groove_w=4.0
-door.1.window.1=-400;2080;1700;400;0;28
-door.1.window.2=900;0;400;2080;0;28
+door.1.window.1=-400;2080;1700;400;0;40
+door.1.window.2=900;0;400;2080;0;40
 doors.count=1
 order.deadline=
 door.1.gap_side=3.0
