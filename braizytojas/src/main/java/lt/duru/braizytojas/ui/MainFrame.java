@@ -512,7 +512,14 @@ public final class MainFrame extends JFrame {
         }
     }
 
+    /** Siūlomas failo vardas: išsaugoto projekto vardas (be plėtinio), kitaip – pagal užsakymo numerį. */
     private String suggestedName() {
+        if (file != null) {
+            String n = file.getFileName().toString();
+            int dot = n.lastIndexOf('.');
+            if (dot > 0) n = n.substring(0, dot);
+            if (!n.isBlank()) return n;
+        }
         String no = order.number();
         String base = no.isBlank() ? "durys" : "uzsakymas_" + no;
         return base.replaceAll("[^\\p{L}\\p{N}_-]+", "_");
