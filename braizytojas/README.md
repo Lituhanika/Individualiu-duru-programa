@@ -186,7 +186,7 @@ Mygtukas „Langas“ prideda langą kaip kaladėlę: viršdurį (virš durų, d
 - Pakeitus durų angos dydį, dešinėje ir viršuje esantys langai pasislenka, o durų aukščio šoniniai langai ir durų pločio viršdurys keičia dydį kartu.
 - Langai įrašomi projekto faile ir rodomi brėžinio priekiniame vaizde su matmenimis.
 - Langų stakta: stiklajuostės pusėje (varčios pusėje) išfrezuotas stiklajuostės pločio (15 mm) falcas, stiklas įeina į jį „Stiklo įleidimas į falcą“, kitoje pusėje remiasi į staktos atšaką. Priekiniame vaizde stiklajuostė matoma staktos falce, lygiai su angos kraštu.
-- Apvadai: durys ir kiekvienas langas turi savo apvadus (20 mm ant staktos, kaip durų). Kur dvi staktos susiglaudžia, dedamas vienas apvadas, centruotas per siūlę (po pusę pločio ant abiejų staktų). Išoriniuose kampuose – pagal durų apvadų sujungimą (45° ar 90°), kitur horizontalus apvadas eina per sandūrą, vertikalus baigiasi ties juo. Arkinio lango viršaus apvadas – lenktas. Laisvo kontūro lango kraštinės, kurios nėra lango gabaritų šonuose (lankai, nuožulnios), turi atskirus apvadus lygiagrečiai kontūrui, sujungiamus įstrižai; prie siūlės toks apvadas baigiasi ties siūlės apvadu, prie grindų – ties grindimis.
+- Apvadai: durys ir kiekvienas langas turi savo apvadus (20 mm ant staktos, kaip durų). Kur dvi staktos susiglaudžia, dedamas vienas apvadas, centruotas per siūlę (po pusę pločio ant abiejų staktų). Išoriniuose kampuose – pagal durų apvadų sujungimą (45° ar 90°), kitur horizontalus apvadas eina per sandūrą, vertikalus baigiasi ties juo. Arkinio lango viršaus apvadas – lenktas. Laisvo kontūro lango kraštinės, kurios nėra lango gabaritų šonuose (lankai, nuožulnios), turi atskirus apvadus lygiagrečiai kontūrui, sujungiamus įstrižai; prie siūlės toks apvadas baigiasi ties siūlės apvadu, prie grindų – ties grindimis. Taip pat ir arkinėms ar laisvo kontūro durims su langais: jei lango kraštinė sutampa su durų arka (lenkta siūlė), dedamas vienas lenktas apvadas, centruotas per siūlę.
 - Detalių sąraše kiekvienas langas (L1, L2, …) turi savo eilutes: staktos šonai per visą aukštį, viršus ir apačia įleidžiami tarp jų (kaip durų staktoje, „Statramsčio įleidimas“), gylis – kaip durų staktos (sienos storis), storis – lango profilis; stiklas – anga ir įleidimas į falcą („Stiklo įleidimas į falcą“) iš kiekvienos pusės; stiklajuostės 15 mm pločio. Arkinio lango viršus – lenkta detalė, stiklas ir stiklajuostė – pagal lanką. Laisvo kontūro lango kiekviena kraštinė – atskira staktos detalė („staktos apačia“, „šonas“, „viršus“, „dalis (nuožulni)“, „dalis (lenkta)“ su spinduliu ir styga), galai įstrižai pusiau kampo; stiklas – pagal šabloną (gabaritai su įleidimu), stiklajuostės – kiekvienai kraštinei.
 - Kai detalių sąrašas netelpa viename lape, jis tęsiamas kitame (lapų numeracija pasikeičia), programoje lapai rodomi vienas šalia kito.
 - Kainoje langų mediena, stiklas ir dažymas skaičiuojami iš detalių, darbas – kainyno eilute „Lango gamyba“ (valandos už langą), arkiniam langui pridedama arkos priemoka; apvadų darbo valandos skaičiuojamos durims ir kiekvienam langui.
@@ -199,7 +199,7 @@ Mygtukas „Langas“ prideda langą kaip kaladėlę: viršdurį (virš durų, d
 
 ### Dvivėrės durys
 
-Formoje „Durys“ – viengubės arba dvivėrės. Dvivėrėse aktyvioji varčia (su spyna ir rankena) yra vyrių pusėje („Vyrių pusė“), pasyvioji – kitoje.
+Formoje „Durys“ – viengubės arba dvivėrės (braižymo lange – „Durų dalys → Varčia“; ten pat keičiami tarpas tarp varčių ir aktyviosios varčios plotis). Dvivėrėse aktyvioji varčia (su spyna ir rankena) yra vyrių pusėje („Vyrių pusė“), pasyvioji – kitoje.
 
 - „Aktyviosios varčios plotis“ (0 – abi matomos varčių dalys lygios); pasyvioji gauna likusį plotį. Tarp varčių – „Tarpas tarp varčių“ (3 mm).
 - Varčių susitikimo kraštuose – falcas per pusę varčios storio, 12 mm gylio: aktyviosios užlaida varstymo pusėje dengia pasyviosios kraštą. Staktos sandūra – tokia pati kaip viengubų durų (pagal varčios kraštą).
@@ -297,7 +297,7 @@ Skydelyje „Išdėstymas“ ir dešinio spustelėjimo meniu „Lygiuoti“ keli
 
 - anga ir siena;
 - stakta;
-- varčia – tipas, vyrių pusė, storis, tarpai;
+- varčia – viengubės ar dvivėrės durys, tipas, vyrių pusė, tarpas tarp varčių ir aktyviosios varčios plotis (tik dvivėrėms), storis, tarpai;
 - apvadai;
 - furnitūra – vyriai, rankena, spyna.
 
@@ -438,7 +438,7 @@ java -jar target/braizytojas.jar pavyzdziai/uzsakymas-3536.durys --pdf uzsakymas
 mvnw.cmd test
 ```
 
-183 JUnit testai tikrina:
+184 JUnit testai tikrina:
 
 - geometrijos skaičiavimą ir patikros taisykles, įskaitant furnitūros taisykles;
 - detalių sąrašą ir braižymo įrankius (matmenis, brūkšniuotę, apkarpymą);

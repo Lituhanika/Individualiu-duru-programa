@@ -14,7 +14,7 @@ import lt.duru.braizytojas.model.Options.Architraves;
  * Sandūros: išoriniuose kampuose – pagal durų apvadų sujungimą (45° arba 90°); kitur horizontalus apvadas eina
  * per sandūrą, o vertikalus baigiasi ties juo; jei per sandūrą ištisai eina vertikalus siūlės apvadas –
  * atvirkščiai; du vienas priešais kitą einantys horizontalūs apvadai sueina sandūros ašyje.
- * Kol kas tik stačiakampėms durims. Nestačiakampių langų kraštinės, kurios nėra lango ribų šonuose (lankai,
+ * Nestačiakampių langų kraštinės, kurios nėra lango ribų šonuose (lankai,
  * nuožulnios), – atskiros detalės lygiagrečiai kontūrui, sujungiamos įstrižai.
  */
 public final class Trim {
@@ -84,7 +84,7 @@ public final class Trim {
 
     /** Ar apvadai skaičiuojami šia (bendra durims ir langams) taisykle. */
     public static boolean active(DoorSpec s) {
-        return !s.windows().isEmpty() && s.architraves() != Architraves.NONE && !DoorGeometry.of(s).shaped();
+        return !s.windows().isEmpty() && s.architraves() != Architraves.NONE;
     }
 
     /** Apvado plotis ant staktos (išorinėje pusėje), mm: ne daugiau nei staktos profilis. */
@@ -95,7 +95,8 @@ public final class Trim {
     public static List<Piece> pieces(DoorSpec s) {
         DoorGeometry g = DoorGeometry.of(s);
         List<Unit> units = new ArrayList<>();
-        units.add(new Unit("durys", 0, 0, g.frameW(), g.frameH(), onFrame(g.profile()), Outline.rect(g.frameW(), g.frameH())));
+        units.add(new Unit("durys", 0, 0, g.frameW(), g.frameH(), onFrame(g.profile()),
+                g.shaped() ? g.frameOutline() : Outline.rect(g.frameW(), g.frameH())));
         for (int i = 0; i < s.windows().size(); i++) {
             WindowUnit u = s.windows().get(i);
             double[] b = u.bounds();
@@ -127,7 +128,11 @@ public final class Trim {
                     }
                 }
                 for (int i = 0; i < u.o.size(); i++) {
-                    if (u.side(i) == 0) contourPiece(u, i);
+                    if (u.side(i) != 0) continue;
+                    // Bendra su kitu elementu lenkta ar nuožulni kraštinė – vienas siūlės apvadas (pirmojo elemento)
+                    Unit other = sharedCurve(u, i);
+                    if (other == null) contourPiece(u, i);
+                    else if (units.indexOf(u) < units.indexOf(other)) seamCurve(u, i);
                 }
             }
             // Pirma horizontalūs, paskui vertikalūs galai sandūrose
@@ -269,6 +274,41 @@ public final class Trim {
             String kind = s.vertical() ? "vertikalus" : s.horizontal() ? "horizontalus" : "nuožulnus";
             arcs.add(new Piece(shape, "Apvadas " + kind + " (" + u.name + ")", os.length(),
                     "galai įstrižai " + fmt(miter(u.o, i)) + "° / " + fmt(miter(u.o, j)) + "°", s.vertical()));
+        }
+
+        /** Elementas, kurio kontūre yra ta pati (priešinga kryptimi) kraštinė {@code i}, arba {@code null}. */
+        private Unit sharedCurve(Unit u, int i) {
+            Outline.Seg s = u.o.seg(i);
+            for (Unit v : units) {
+                if (v == u) continue;
+                for (int j = 0; j < v.o.size(); j++) {
+                    Outline.Seg t = v.o.seg(j);
+                    if (Math.hypot(t.x1() - s.x2(), t.y1() - s.y2()) < EPS && Math.hypot(t.x2() - s.x1(), t.y2() - s.y1()) < EPS
+                            && Math.abs(t.bulge() + s.bulge()) < 1e-3) return v;
+                }
+            }
+            return null;
+        }
+
+        /** Lenkta ar nuožulni siūlė: apvadas centruotas per ją, galai – ties gretimų siūlių apvadais ar įstrižai. */
+        private void seamCurve(Unit u, int i) {
+            int n = u.o.size(), j = (i + 1) % n;
+            int pa = Math.floorMod(i - 1, n), na = j;
+            double ca = endCut(u, pa, i), cb = endCut(u, na, j);
+            Outline inner = u.o.offset(k -> k == i ? aw / 2 : k == pa && !Double.isNaN(ca) ? ca
+                    : k == na && !Double.isNaN(cb) ? cb : u.e);
+            Outline outer = u.o.offset(k -> k == i ? -aw / 2 : k == pa && !Double.isNaN(ca) ? ca
+                    : k == na && !Double.isNaN(cb) ? cb : u.e - aw);
+            Outline.Vertex oi = outer.vertex(i), oj = outer.vertex(j), ii = inner.vertex(i), ij = inner.vertex(j);
+            Outline shape = new Outline(List.of(new Outline.Vertex(oi.x(), oi.y(), oi.bulge()), new Outline.Vertex(oj.x(), oj.y(), 0),
+                    new Outline.Vertex(ij.x(), ij.y(), -ii.bulge()), new Outline.Vertex(ii.x(), ii.y(), 0)));
+            Outline.Seg s = u.o.seg(i);
+            if (s.arc()) {
+                arcs.add(new Piece(shape, "Apvadas siūlėje lenktas", Math.round(Math.max(outer.seg(i).length(), inner.seg(i).length())),
+                        "ilgesniojo krašto lanko ilgis, siūlės spindulys " + Math.round(s.radius()), false));
+            } else {
+                arcs.add(new Piece(shape, "Apvadas siūlėje nuožulnus", s.length(), "galai pagal gretimus apvadus", s.vertical()));
+            }
         }
 
         /**

@@ -310,8 +310,8 @@ final class DoorDesigner extends JFrame {
         STAKTA("Stakta", Param.PROFILE, Param.WALL, Param.STOP_W, Param.JAMB_LIP_W, Param.JAMB_LIP_T,
                 Param.THRESHOLD_H, Param.THRESHOLD_GAP, Param.THRESHOLD_REBATE, Param.THRESHOLD_STEP_GAP,
                 Param.SEAL_GROOVE_W, Param.SEAL_GROOVE_D),
-        VARCIA("Varčia", Param.LEAF_T, Param.GAP_SIDE, Param.GAP_TOP, Param.GAP_FLOOR, Param.SEAL_GAP,
-                Param.LIP_T, Param.PANEL_T, Param.BOARD_BEVEL),
+        VARCIA("Varčia", Param.LEAF_GAP, Param.ACTIVE_LEAF_W, Param.LEAF_T, Param.GAP_SIDE, Param.GAP_TOP,
+                Param.GAP_FLOOR, Param.SEAL_GAP, Param.LIP_T, Param.PANEL_T, Param.BOARD_BEVEL),
         APVADAI("Apvadai", Param.ARCH_W),
         FURNITURA("Furnitūra", Param.HANDLE_H, Param.LOCK_BACKSET, Param.LOCK_OFFSET, Param.HINGE_COUNT, Param.HINGE_LEN,
                 Param.HINGE_TOP, Param.HINGE_BOTTOM);
@@ -963,6 +963,7 @@ final class DoorDesigner extends JFrame {
         List<Object[]> rows = new ArrayList<>();
         switch (pt) {
             case VARCIA -> {
+                rows.add(new Object[] {"Durys", leavesCombo()});
                 rows.add(new Object[] {"Varčios tipas", optCombo(lt.duru.braizytojas.model.Options.LeafType.values(),
                         () -> spec.leafType(), v -> spec.changeLeafType(v))});
                 rows.add(new Object[] {"Vyriai", optCombo(lt.duru.braizytojas.model.Options.HingeSide.values(),
@@ -1007,6 +1008,11 @@ final class DoorDesigner extends JFrame {
                 pushed(before);
             });
             partLoaders.add(() -> sp.setValue(frame ? spec.shownFrameWidth() : spec.get(q)));
+            if (q == Param.LEAF_GAP || q == Param.ACTIVE_LEAF_W) {
+                // Tik dvivėrėms durims
+                partLoaders.add(() -> sp.setEnabled(real != null && real.doubleDoor()));
+                if (q == Param.ACTIVE_LEAF_W) sp.setToolTipText(q.label + ", mm; matuojama nuo staktos iki varčių susitikimo");
+            }
             String l = frame ? "Staktos plotis (kaip mazge B)" : q.label;
             int k = l.indexOf(" (");
             if (k > 0) l = l.substring(0, k);
@@ -1018,6 +1024,30 @@ final class DoorDesigner extends JFrame {
         JPanel wrap = new JPanel(new BorderLayout());
         wrap.add(b, BorderLayout.NORTH);
         return wrap;
+    }
+
+    /**
+     * Viengubės ar dvivėrės durys. Keičiamas visas projektas: jei buvo redaguojama pasyvioji varčia,
+     * pirma grįžtama į aktyviąją (atšaukimas tada veikia visam projektui).
+     */
+    private JComboBox<lt.duru.braizytojas.model.Options.Leaves> leavesCombo() {
+        JComboBox<lt.duru.braizytojas.model.Options.Leaves> c =
+                new JComboBox<>(lt.duru.braizytojas.model.Options.Leaves.values());
+        c.setToolTipText("Viengubės ar dvivėrės durys; dvivėrėms – tarpas tarp varčių ir aktyviosios varčios plotis žemiau");
+        c.addActionListener(e -> {
+            if (partUpdating || real == null) return;
+            var v = (lt.duru.braizytojas.model.Options.Leaves) c.getSelectedItem();
+            if (v == null || v == real.leaves()) return;
+            if (editPassive) switchLeaf();
+            State before = State.of(spec);
+            spec.setLeaves(v);
+            pushed(before);
+            hint(v == lt.duru.braizytojas.model.Options.Leaves.DOUBLE
+                    ? "Dvivėrės durys: tarpą tarp varčių ir aktyviosios varčios plotį keiskite žemiau; kitą varčią – mygtuku „Kita varčia“."
+                    : "Viengubės durys.");
+        });
+        partLoaders.add(() -> c.setSelectedItem(real != null ? real.leaves() : null));
+        return c;
     }
 
     /** Parinkties sąrašas, susietas su projektu (pakeitimas – su atšaukimu). */

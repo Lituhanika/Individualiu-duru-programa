@@ -126,6 +126,25 @@ class FreeWindowTest {
     }
 
     @Test
+    void arkinesDurysSuLangais() {
+        DoorSpec s = new DoorSpec();
+        s.set(Param.ARCH_RISE, 200);
+        DoorGeometry g = DoorGeometry.of(s);
+        Outline fo = g.frameOutline();
+        double w = g.frameW(), side = fo.vertex(2).y(), top = g.frameH() + 200;
+        // Viršdurys, kurio apačia – durų arka; šoniniai langai iki jo viršaus
+        WindowUnit fan = new WindowUnit(0, 0, 0, 0, 0, 50, new Outline(List.of(new Vertex(0, side, -fo.vertex(2).bulge()),
+                new Vertex(w, side, 0), new Vertex(w, top, 0), new Vertex(0, top, 0))));
+        s.setWindows(List.of(fan, new WindowUnit(-400, 0, 400, top, 0, 50), new WindowUnit(w, 0, 400, top, 0, 50)));
+        assertTrue(Trim.active(s));
+        List<Trim.Piece> ps = Trim.pieces(s);
+        // Lenkta siūlė – vienas apvadas; durų apvadas neužeina ant šoninių langų
+        assertEquals(1, ps.stream().filter(p -> p.name().equals("Apvadas siūlėje lenktas")).count(), ps.toString());
+        assertTrue(ps.stream().noneMatch(p -> p.name().contains("(durys)")), ps.toString());
+        assertTrue(Validator.validate(s).stream().noneMatch(Issue::isError), Validator.validate(s).toString());
+    }
+
+    @Test
     void persidengimasPagalKontura() {
         DoorGeometry g = DoorGeometry.of(new DoorSpec());
         // Trikampis virš durų kampo: ribos persidengia su durimis, bet plotu – ne

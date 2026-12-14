@@ -60,7 +60,13 @@ public final class FrontView {
             // Nestačiakampės durys: visi kontūrai lygiagretūs staktos išoriniam.
             d.outline(g.frameOutline(), arch ? HIDDEN : CONTOUR, true);
             d.outline(g.frameOffset(p), s.falc() ? HIDDEN : THIN, true);
-            if (arch) {
+            if (arch && lt.duru.braizytojas.model.Trim.active(s)) {
+                // Durys su langais: apvadai visam gaminiui, siūlėse (ir lenktose) – vienas apvadas
+                for (lt.duru.braizytojas.model.Trim.Piece pc : lt.duru.braizytojas.model.Trim.pieces(s)) {
+                    d.outline(pc.shape(), CONTOUR, false);
+                    topY = Math.max(topY, pc.shape().bounds()[3]);
+                }
+            } else if (arch) {
                 double rv = frontReveal(s, g);
                 double aw = s.get(Param.ARCH_W);
                 var outer = g.frameOffset(p - rv - aw);
@@ -76,7 +82,15 @@ public final class FrontView {
             if (!g.pair()) d.outline(g.leafOutline(), CONTOUR, false);
             String label = g.custom() ? "Laisvas kontūras: anga " + Fmt.mm(g.openingW()) + " × " + Fmt.mm(g.openingH())
                     : "Arka: pakilimas " + Fmt.mm(g.archRise()) + ", R " + Fmt.mm(g.archR());
-            d.text(w / 2, topY + d.paper(3), 2.5, label, Align.CENTER);
+            // Virš visko: durų, langų virš jų ir jų pločio matmenų
+            double labelY = topY;
+            for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
+                double[] b = u.bounds();
+                double ext = s.architraves() == lt.duru.braizytojas.model.Options.Architraves.NONE ? 0
+                        : Math.max(0, s.get(Param.ARCH_W) - Math.min(u.profile(), DoorGeometry.ARCH_ON_FRAME));
+                if (b[1] > 0.5) labelY = Math.max(labelY, b[3] + ext + d.paper(TIER) * 1.4);
+            }
+            d.text(w / 2, labelY + d.paper(3), 2.5, label, Align.CENTER);
         } else {
             d.polyline(arch ? HIDDEN : CONTOUR, 0, 0, 0, h, w, h, w, 0);
             d.polyline(s.falc() ? HIDDEN : THIN, p, 0, p, h - p, w - p, h - p, w - p, 0);
@@ -226,26 +240,34 @@ public final class FrontView {
         if (s.windows().isEmpty()) return;
         double t = d.paper(TIER);
         double[] all = windowsBounds(s, 0, 0, w, h);
-        boolean any = false;
+        boolean any = false, fullRight = false, lowAbove = false;
+        // Matmenys – už lango apvadų (jų dalis už staktos)
+        double ext = s.architraves() == lt.duru.braizytojas.model.Options.Architraves.NONE ? 0 : s.get(Param.ARCH_W);
         for (lt.duru.braizytojas.model.WindowUnit u : s.windows()) {
             double[] b = u.bounds();
-            boolean above = b[1] >= h - 0.5;
+            double off = t * 0.8 + Math.max(0, ext - Math.min(u.profile(), DoorGeometry.ARCH_ON_FRAME));
+            // Ne ant grindų – virš durų (ir virš arkinių durų pečių, kai apačia žemiau arkos viršūnės)
+            boolean above = b[1] > 0.5;
             if (above) {
-                // Virš durų: aukštis grandinėje su durų aukščiu, plotis – virš lango
-                d.dimV(b[2], b[1], b[2], b[3], xd, null);
-                d.dimH(b[0], b[3], b[2], b[3], b[3] + t * 0.8, null);
+                // Virš durų: aukštis grandinėje su durų aukščiu (jei prasideda žemiau durų viršaus – kitoje eilėje),
+                // plotis – virš lango
+                boolean low = b[1] < h - 0.5;
+                lowAbove |= low;
+                d.dimV(b[2], b[1], b[2], b[3], low ? xd + t : xd, null);
+                d.dimH(b[0], b[3], b[2], b[3], b[3] + off, null);
             } else {
                 d.dimH(b[0], b[1], b[2], b[1], yd, null);
                 boolean left = b[2] <= 0.5;
-                double x = left ? b[0] - t * 0.8 : b[2] + t * 0.8;
-                if (!(left || b[0] >= w - 0.5)) x = b[2] + t * 0.8;
+                double x = left ? b[0] - off : b[2] + off;
                 d.dimV(left ? b[0] : b[2], b[1], left ? b[0] : b[2], b[3], x, null);
+                // Dešiniausias langas per visą aukštį – bendras aukštis būtų toks pat
+                if (!left && b[2] >= all[2] - 0.5 && b[3] >= all[3] - 0.5) fullRight = true;
             }
             any = true;
         }
         if (any) {
             d.dimH(all[0], 0, all[2], 0, yd - t, null);
-            if (all[3] > h + 0.5) d.dimV(all[2], 0, all[2], all[3], xd + t, null);
+            if (all[3] > h + 0.5 && !fullRight) d.dimV(all[2], 0, all[2], all[3], xd + (lowAbove ? 2 : 1) * t, null);
         }
     }
 
