@@ -102,7 +102,7 @@ public final class VerticalSection {
         List<lt.duru.braizytojas.model.WindowUnit> wins = windowsAbove(s, cx, top);
         for (lt.duru.braizytojas.model.WindowUnit u : wins) {
             double[] c = range(u, cx);
-            WindowSection.draw(d, s, g, c[0], c[1], u.profile(), true);
+            WindowSection.draw(d, s, g, c[0], c[1], u, cx, true);
             top = Math.max(top, c[1]);
         }
 
@@ -194,6 +194,18 @@ public final class VerticalSection {
                         beads.add(rect(u[0], u[1], f[0], Math.min(f[1], f[0] + bw)));
                         beads.add(rect(u[0], u[1], Math.max(f[0], f[1] - bw), f[1]));
                     }
+                }
+            }
+        }
+        // Dekoratyvinės stiklajuostės ant stiklo
+        if (s.freeDesign()) {
+            double gt = lt.duru.braizytojas.cutlist.CutList.GLASS_T;
+            for (DesignElement e : s.design()) {
+                double bt = e.attrs().bars().thick();
+                for (double[] r : lt.duru.braizytojas.model.GlassBars.cut(e.barAreas(), g.frameW() / 2 - g.leafLeft(), false)) {
+                    double y0 = g.leafBottom() + r[0], y1 = g.leafBottom() + r[1];
+                    beads.add(rect(c - gt / 2 - bt, c - gt / 2, y0, y1));
+                    if (e.attrs().bars().both()) beads.add(rect(c + gt / 2, c + gt / 2 + bt, y0, y1));
                 }
             }
         }

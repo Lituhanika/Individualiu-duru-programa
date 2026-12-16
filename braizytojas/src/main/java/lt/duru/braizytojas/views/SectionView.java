@@ -121,7 +121,7 @@ public final class SectionView {
         double[] span = cutSpan(s, w);
         for (lt.duru.braizytojas.model.WindowUnit u : cutWindows(s)) {
             double[] c = cutRange(s, u);
-            WindowSection.draw(d, s, g, c[0], c[1], u.profile(), false);
+            WindowSection.draw(d, s, g, c[0], c[1], u, s.get(Param.SECTION_Y), false);
         }
         // Sienos su nutraukimo linijomis – stakta statoma tiesiai prie sienos
         for (double x0 : new double[] {span[0] - WALL_EXT, span[1]}) {

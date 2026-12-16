@@ -27,9 +27,13 @@ final class WindowSection {
     /**
      * Lango staktos pjūvis tarp išorinių kraštų {@code u0} ir {@code u1}.
      *
+     * @param u    langas
+     * @param at   pjūvio linijos vieta (dekoratyvinėms stiklajuostėms)
      * @param swap {@code true} – vertikaliam pjūviui (u – aukštis y, v – x)
      */
-    static void draw(Drawing d, DoorSpec s, DoorGeometry g, double u0, double u1, double p, boolean swap) {
+    static void draw(Drawing d, DoorSpec s, DoorGeometry g, double u0, double u1, WindowUnit u, double at,
+                     boolean swap) {
+        double p = u.profile();
         double dep = g.depth(), gt = CutList.GLASS_T, bw = WindowUnit.BEAD_W, reb = s.get(Param.GLASS_REBATE);
         double bh = Math.max(5, Math.min(s.get(Param.BEAD_H), dep - gt - 10));
         boolean zero = beadAtZero(g);
@@ -45,16 +49,27 @@ final class WindowSection {
         Area beads = VerticalSection.rect(u0 + p - bw, u0 + p, bead[0], bead[1]);
         beads.add(VerticalSection.rect(u1 - p, u1 - p + bw, bead[0], bead[1]));
         Area gl = VerticalSection.rect(u0 + p - reb, u1 - p + reb, glass[0], glass[1]);
+        // Dekoratyvinės stiklajuostės ant stiklo; vienoje pusėje – ten, kur ir laikančios stiklajuostės
+        Area bars = new Area();
+        java.util.List<Area> areas = u.barPieces().stream().map(lt.duru.braizytojas.model.GlassBars.Piece::area).toList();
+        double bt = u.bars().thick();
+        for (double[] r : lt.duru.braizytojas.model.GlassBars.cut(areas, at, !swap)) {
+            if (zero || u.bars().both()) bars.add(VerticalSection.rect(r[0], r[1], glass[0] - bt, glass[0]));
+            if (!zero || u.bars().both()) bars.add(VerticalSection.rect(r[0], r[1], glass[1], glass[1] + bt));
+        }
         if (swap) {
             AffineTransform t = new AffineTransform(0, 1, 1, 0, 0, 0);
             frame.transform(t);
             beads.transform(t);
             gl.transform(t);
+            bars.transform(t);
         }
         VerticalSection.hatchArea(d, frame, SectionView.HATCH_WOOD, 45);
         VerticalSection.outlineArea(d, frame);
         VerticalSection.hatchArea(d, beads, SectionView.HATCH_WOOD, 135);
         VerticalSection.outlineArea(d, beads);
         VerticalSection.outlineArea(d, gl);
+        VerticalSection.hatchArea(d, bars, SectionView.HATCH_WOOD, 135);
+        VerticalSection.outlineArea(d, bars);
     }
 }

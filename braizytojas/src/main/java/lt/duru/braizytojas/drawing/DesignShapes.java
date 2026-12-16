@@ -24,6 +24,16 @@ public final class DesignShapes {
         outlinePlain(d, e, ox, oy, inset, st);
     }
 
+    /** Dekoratyvinių stiklajuosčių briaunos (su elemento pasukimu). */
+    public static void bars(Drawing d, DesignElement e, double ox, double oy, LineStyle st) {
+        java.awt.geom.AffineTransform r = e.rotation();
+        for (double[] l : lt.duru.braizytojas.model.GlassBars.edges(e.barPieces())) {
+            double[] q = new double[4];
+            r.transform(l, 0, q, 0, 2);
+            d.line(ox + q[0], oy + q[1], ox + q[2], oy + q[3], st);
+        }
+    }
+
     private static void outlinePlain(Drawing d, DesignElement e, double ox, double oy, double inset, LineStyle st) {
         double x = ox + e.x(), y = oy + e.y(), w = e.w(), h = e.h();
         switch (e.shape()) {

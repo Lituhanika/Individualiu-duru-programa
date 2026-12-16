@@ -247,6 +247,8 @@ final class DoorDesigner extends JFrame {
     private int selWindow = -1;
     /** Tempiami (dar neįrašyti) langai arba {@code null}. */
     private List<lt.duru.braizytojas.model.WindowUnit> draftWindows;
+    /** Dekoratyvinės stiklajuostės: pasirinkto lango ir pasirinktų varčios stiklų. */
+    private final BarsBox wBars = new BarsBox(), eBars = new BarsBox();
     private final JSpinner wW = num(), wH = num(), wX = num(), wY = num(), wProfile = num(), wRise = num();
     private boolean winUpdating;
     /** Pasirinkto laisvo kontūro lango pasirinktas taškas arba -1. */
@@ -613,6 +615,9 @@ final class DoorDesigner extends JFrame {
                     + "Pasirinkus elementą rodomi atstumai iki gretimų elementų (spustelėkite skaičių – įvesti tikslų)"},
                 {"Daugiau ▾", "Juostos, dekoratyviniai profiliai (rėmelis ar linija), įdėklai (frezuojama kišenė), "
                     + "papildomos rankenos ir laisva forma. Juostos ir profiliai įtraukiami į detalių sąrašą ir kainą"},
+                {"Dekoratyvinės stiklajuostės", "Pasirinkite stiklą ar langą ir dešinėje įveskite langelių skaičių. Juostelę galima "
+                    + "tempti pele, spustelėjus atstumą – įvesti tikslų, rodyklėmis – pastumti, Delete – pašalinti; dešinys "
+                    + "spustelėjimas ant stiklo – pridėti juostelę čia ar grąžinti vienodus langelius"},
                 {"Laisva forma", "Spauskite taškus ant varčios; dvigubas spustelėjimas arba Enter – baigti, Backspace – "
                     + "atšaukti paskutinį tašką, Esc – nutraukti. Pasirinktos formos kiekvieną tašką galima tempti; "
                     + "bet kurį elementą dešinėje galima paversti „Laisva forma“"},
@@ -792,10 +797,11 @@ final class DoorDesigner extends JFrame {
         note.setFont(note.getFont().deriveFont(11f));
         JPanel stack = new JPanel();
         stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
-        for (JComponent c : new JComponent[] {box, shapeRow, del, note}) {
+        for (JComponent c : new JComponent[] {box, wBars, shapeRow, del, note}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
             stack.add(c);
         }
+        wBars.onChange = this::applyWindowBars;
         for (JSpinner s : new JSpinner[] {wW, wH, wX, wY, wProfile, wRise}) s.addChangeListener(e -> applyWindowProps());
         JPanel wrap = new JPanel(new BorderLayout());
         wrap.add(stack, BorderLayout.NORTH);
@@ -815,6 +821,7 @@ final class DoorDesigner extends JFrame {
         wRise.setEnabled(!u.free());
         wFree.setEnabled(!u.free());
         wRect.setEnabled(u.shaped());
+        wBars.load(u.bars());
         winUpdating = false;
     }
 
@@ -832,7 +839,7 @@ final class DoorDesigner extends JFrame {
     private void windowToRect() {
         if (spec == null || selWindow < 0 || selWindow >= spec.windows().size()) return;
         lt.duru.braizytojas.model.WindowUnit u = spec.windows().get(selWindow);
-        lt.duru.braizytojas.model.WindowUnit r = new lt.duru.braizytojas.model.WindowUnit(u.x(), u.y(), u.w(), u.h(), 0, u.profile());
+        lt.duru.braizytojas.model.WindowUnit r = new lt.duru.braizytojas.model.WindowUnit(u.x(), u.y(), u.w(), u.h(), 0, u.profile(), null, u.bars());
         if (!placeable(spec, selWindow, r)) {
             hint("Stačiakampis langas persidengtų su durimis ar kitu langu.");
             return;
@@ -842,12 +849,106 @@ final class DoorDesigner extends JFrame {
         loadWindowProps();
     }
 
+    private void applyWindowBars(lt.duru.braizytojas.model.GlassBars b) {
+        if (spec == null || selWindow < 0 || selWindow >= spec.windows().size()) return;
+        lt.duru.braizytojas.model.WindowUnit u = spec.windows().get(selWindow);
+        if (u.bars().equals(b)) return;
+        setWindow(selWindow, u.withBars(b));
+        loadWindowProps();
+    }
+
+    /** Dekoratyvinės stiklajuostės visiems pasirinktiems stiklams. */
+    private void applyElementBars(lt.duru.braizytojas.model.GlassBars b) {
+        boolean changed = false;
+        for (int i : selection()) {
+            DesignElement e = elements.get(i);
+            if (e.kind() != Kind.GLASS || e.attrs().bars().equals(b)) continue;
+            elements.set(i, e.withAttrs(e.attrs().withBars(b)));
+            changed = true;
+        }
+        if (changed) commitDesign();
+    }
+
+    /** Dešinio spustelėjimo meniu: dažniausi langelių išdėstymai (pločiu × aukščiu). */
+    private static javax.swing.JMenu barsMenu(lt.duru.braizytojas.model.GlassBars now,
+                                              java.util.function.Consumer<lt.duru.braizytojas.model.GlassBars> apply) {
+        javax.swing.JMenu m = new javax.swing.JMenu("Dekoratyvinės stiklajuostės");
+        int[][] grids = {{1, 1}, {1, 2}, {1, 3}, {2, 1}, {2, 2}, {2, 3}, {2, 4}, {3, 3}, {3, 4}, {3, 5}};
+        for (int[] gr : grids) {
+            javax.swing.JRadioButtonMenuItem it = new javax.swing.JRadioButtonMenuItem(
+                    gr[0] == 1 && gr[1] == 1 ? "Be juostelių" : gr[0] + " × " + gr[1] + " langeliai",
+                    now.cols() == gr[0] && now.rows() == gr[1] && !now.custom());
+            it.addActionListener(e -> apply.accept(now.withGrid(gr[0], gr[1]).equalized()));
+            m.add(it);
+        }
+        return m;
+    }
+
+    /** Dekoratyvinių stiklajuosčių laukai: langeliai pločiu ir aukščiu, juostelės plotis, storis ir pusės. */
+    private static final class BarsBox extends JPanel {
+        private final JSpinner cols = count(), rows = count(), width = DoorDesigner.num(), thick = DoorDesigner.num();
+        private final javax.swing.JCheckBox both = new javax.swing.JCheckBox("Abiejose stiklo pusėse");
+        private final JButton equal = new JButton("Vienodi langeliai");
+        private lt.duru.braizytojas.model.GlassBars current = lt.duru.braizytojas.model.GlassBars.NONE;
+        private boolean loading;
+        java.util.function.Consumer<lt.duru.braizytojas.model.GlassBars> onChange = b -> { };
+
+        BarsBox() {
+            super(new GridBagLayout());
+            setBorder(BorderFactory.createCompoundBorder(BorderFactory.createTitledBorder("Dekoratyvinės stiklajuostės"),
+                    BorderFactory.createEmptyBorder(2, 4, 4, 4)));
+            load(lt.duru.braizytojas.model.GlassBars.NONE);
+            ((SpinnerNumberModel) width.getModel()).setMinimum(3.0);
+            ((SpinnerNumberModel) width.getModel()).setMaximum(200.0);
+            ((SpinnerNumberModel) thick.getModel()).setMinimum(1.0);
+            ((SpinnerNumberModel) thick.getModel()).setMaximum(60.0);
+            DoorDesigner.rows(this, new Object[][] {{"Langeliai pločiu", cols}, {"Langeliai aukščiu", rows},
+                {"Juostelės plotis", width}, {"Juostelės storis", thick}, {"", both}, {"", equal}});
+            cols.setToolTipText("Į kiek langelių stiklas vizualiai dalijamas pločiu (1 – nedalijamas)");
+            rows.setToolTipText("Į kiek langelių stiklas vizualiai dalijamas aukščiu (1 – nedalijamas)");
+            for (JSpinner s : new JSpinner[] {cols, rows, width, thick}) s.addChangeListener(e -> changed());
+            both.addActionListener(e -> changed());
+            equal.setToolTipText("Laisvai sudėtas juosteles vėl išdėstyti vienodais tarpais. Juosteles galima tempti pele "
+                    + "pasirinktame stikle; dešinys spustelėjimas – pridėti ar pašalinti");
+            equal.addActionListener(e -> {
+                lt.duru.braizytojas.model.GlassBars b = current.equalized();
+                load(b);
+                onChange.accept(b);
+            });
+        }
+
+        private static JSpinner count() {
+            return new JSpinner(new SpinnerNumberModel(1, 1, lt.duru.braizytojas.model.GlassBars.MAX, 1));
+        }
+
+        private void changed() {
+            if (loading) return;
+            lt.duru.braizytojas.model.GlassBars b = new lt.duru.braizytojas.model.GlassBars(current.cols(), current.rows(),
+                    d(width), d(thick), both.isSelected(), current.xs(), current.ys()).withGrid((int) d(cols), (int) d(rows));
+            load(b);
+            onChange.accept(b);
+        }
+
+        void load(lt.duru.braizytojas.model.GlassBars b) {
+            loading = true;
+            current = b;
+            equal.setEnabled(b.custom());
+            cols.setValue(b.cols());
+            rows.setValue(b.rows());
+            width.setValue(b.width());
+            thick.setValue(b.thick());
+            both.setSelected(b.both());
+            for (JComponent c : new JComponent[] {width, thick, both}) c.setEnabled(b.active());
+            loading = false;
+        }
+    }
+
     private void applyWindowProps() {
         if (winUpdating || spec == null || selWindow < 0 || selWindow >= spec.windows().size()) return;
         lt.duru.braizytojas.model.WindowUnit old = spec.windows().get(selWindow);
         lt.duru.braizytojas.model.WindowUnit u = old.free()
                 ? old.sized(num(wX), num(wY), num(wW), num(wH)).withProfile(num(wProfile))
-                : new lt.duru.braizytojas.model.WindowUnit(num(wX), num(wY), num(wW), num(wH), num(wRise), num(wProfile));
+                : new lt.duru.braizytojas.model.WindowUnit(num(wX), num(wY), num(wW), num(wH), num(wRise), num(wProfile), null, old.bars());
         if (!placeable(spec, selWindow, u)) {
             hint("Langas persidengtų su durimis ar kitu langu – reikšmė nepritaikyta.");
             loadWindowProps();
@@ -1190,6 +1291,10 @@ final class DoorDesigner extends JFrame {
         p.add(boardBox);
         elemBox.setAlignmentX(LEFT_ALIGNMENT);
         p.add(elemBox);
+        eBars.setAlignmentX(LEFT_ALIGNMENT);
+        eBars.onChange = this::applyElementBars;
+        eBars.setVisible(false);
+        p.add(eBars);
         JPanel arrange = box("Išdėstymas");
         arrange.setLayout(new BorderLayout(0, 4));
         JPanel grid = new JPanel(new java.awt.GridLayout(0, 4, 3, 3));
@@ -2970,6 +3075,7 @@ final class DoorDesigner extends JFrame {
             g2.fill(sh);
             g2.setColor(WOOD_EDGE);
             g2.draw(sh);
+            for (Area a : e.barAreas()) g2.draw(at.createTransformedShape(a));
         }
         g2.setColor(WOOD_EDGE);
         g2.draw(ls);
@@ -3539,6 +3645,12 @@ final class DoorDesigner extends JFrame {
             }
             boolean he = selected >= 0 && selected < elements.size();
             for (java.awt.Component c : elemBox.getComponents()) c.setEnabled(he);
+            boolean glassSel = he && elements.get(selected).kind() == Kind.GLASS;
+            if (glassSel) eBars.load(elements.get(selected).attrs().bars());
+            if (eBars.isVisible() != glassSel) {
+                eBars.setVisible(glassSel);
+                propPanel.revalidate();
+            }
             if (he) {
                 DesignElement e = elements.get(selected);
                 pKind.setSelectedItem(e.kind());
@@ -3628,7 +3740,8 @@ final class DoorDesigner extends JFrame {
         DesignElement.Attrs a = new DesignElement.Attrs(pName.getText().replace('\n', ' '), d(pAngle), d(pThick),
                 pMat.getText().replace('\n', ' '), pColorValue,
                 d(pStroke), pLocked.isSelected(), old.attrs().group(), k == Kind.GLASS ? d(pBeadW) : 0,
-                k == Kind.GLASS && d(pBeadW) > 0 ? (d(pBeadH) > 0 ? d(pBeadH) : 15) : 0);
+                k == Kind.GLASS && d(pBeadW) > 0 ? (d(pBeadH) > 0 ? d(pBeadH) : 15) : 0,
+                k == Kind.GLASS ? old.attrs().bars() : null);
         DesignElement e = old.with(k, sh, d(pX), d(pY), d(pW), d(pH), d(pR), d(pRise), d(pTool), d(pDepth)).withAttrs(a);
         if (e.equals(old)) return;
         if (e.shape() == Shape.ARCH && e.rise() == 0) e = e.with(k, sh, e.x(), e.y(), e.w(), e.h(), e.r(),
@@ -3681,7 +3794,8 @@ final class DoorDesigner extends JFrame {
             DesignElement.Attrs na = new DesignElement.Attrs(i == selected && nameCh ? pName.getText().replace('\n', ' ') : oa.name(),
                     angCh ? d(pAngle) : oa.angle(), thCh ? d(pThick) : oa.thickness(),
                     matCh ? pMat.getText().replace('\n', ' ') : oa.material(), colCh ? pColorValue : oa.color(),
-                    strokeCh ? d(pStroke) : oa.stroke(), lockCh ? pLocked.isSelected() : oa.locked(), oa.group(), bw, bh);
+                    strokeCh ? d(pStroke) : oa.stroke(), lockCh ? pLocked.isSelected() : oa.locked(), oa.group(), bw, bh,
+                    k2 == Kind.GLASS ? oa.bars() : null);
             DesignElement n = o.with(k2, s2, o.x(), o.y(), o.w(), o.h(), rCh ? d(pR) : o.r(), riseCh ? d(pRise) : o.rise(),
                     toolCh ? d(pTool) : o.tool(), depthCh ? d(pDepth) : o.depth()).withAttrs(na);
             if (n.shape() == Shape.ARCH && n.rise() == 0) n = n.with(n.kind(), n.shape(), n.x(), n.y(), n.w(), n.h(), n.r(),
@@ -3816,7 +3930,8 @@ final class DoorDesigner extends JFrame {
                         repaint();
                         return;
                     }
-                    if (dragWin >= 0) windowDrag(e);
+                    if (dragBar != null) barDrag(e);
+                    else if (dragWin >= 0) windowDrag(e);
                     else if (doorHandle >= 0) doorDrag(e);
                     else if (dragHinge >= 0) hingeDrag(e);
                     else if (dragBoard >= 0) boardDrag(e);
@@ -3847,7 +3962,8 @@ final class DoorDesigner extends JFrame {
                         changed();
                         return;
                     }
-                    if (dragWin >= 0) windowRelease();
+                    if (dragBar != null) barRelease();
+                    else if (dragWin >= 0) windowRelease();
                     else if (doorHandle >= 0) doorRelease();
                     else if (dragHinge >= 0) hingeRelease();
                     else if (dragBoard >= 0) boardRelease();
@@ -4270,6 +4386,15 @@ final class DoorDesigner extends JFrame {
                 return;
             }
             Hit h = tool == Tool.SELECT ? hitAt(x, y) : Hit.NONE;
+            BarRef br = barUnder(h, x, y);
+            if (br != null) {
+                if (!spaceDown) setCursor(Cursor.getPredefinedCursor(br.vertical() ? Cursor.E_RESIZE_CURSOR : Cursor.N_RESIZE_CURSOR));
+                if (hover.kind() != HitKind.NONE) {
+                    hover = Hit.NONE;
+                    repaint();
+                }
+                return;
+            }
             int[] wh = tool == Tool.SELECT && (h.kind() == HitKind.NONE || h.kind() == HitKind.EDGE) ? windowAt(x, y) : null;
             if (wh != null) {
                 if (!spaceDown) setCursor(Cursor.getPredefinedCursor(wh[1] == 0 ? Cursor.MOVE_CURSOR
@@ -4377,6 +4502,12 @@ final class DoorDesigner extends JFrame {
                 startEdit(vl);
                 return;
             }
+            BarRef br = e.isShiftDown() || e.isControlDown() ? null : barUnder(h, e.getX(), e.getY());
+            if (br != null) {
+                barPress(br, e);
+                return;
+            }
+            selBar = null;
             if (h.kind() == HitKind.NONE || h.kind() == HitKind.EDGE) {
                 int[] wh = windowAt(e.getX(), e.getY());
                 if (wh != null) {
@@ -4843,6 +4974,9 @@ final class DoorDesigner extends JFrame {
                     dv.setEnabled(n2 >= 3);
                     al.add(dv);
                     m.add(al);
+                    if (elements.get(selected).kind() == Kind.GLASS) {
+                        m.add(barItems(barsMenu(elements.get(selected).attrs().bars(), DoorDesigner.this::applyElementBars), x, y));
+                    }
                     m.addSeparator();
                     item(m, "Grupuoti (Ctrl+G)", null, DoorDesigner.this::group).setEnabled(n2 > 1);
                     item(m, "Išgrupuoti (Ctrl+Shift+G)", null, DoorDesigner.this::ungroup)
@@ -5353,7 +5487,7 @@ final class DoorDesigner extends JFrame {
                 hint(rise == 0 ? "Tiesi kraštinė" : "Kraštinės išlinkis " + Fmt.mm(Math.round(Math.abs(rise))) + " mm");
             }
             if (r.selfIntersects()) return;
-            lt.duru.braizytojas.model.WindowUnit n = new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), r);
+            lt.duru.braizytojas.model.WindowUnit n = new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), r, u.bars());
             if (!placeable(spec, dragWin, n)) return;
             List<lt.duru.braizytojas.model.WindowUnit> list = new ArrayList<>(spec.windows());
             list.set(dragWin, n);
@@ -5367,7 +5501,7 @@ final class DoorDesigner extends JFrame {
             Outline o = u.outline();
             Outline r = o.split(seg, paramOn(o.seg(seg), openX(px), worldY(py)));
             winVert = seg + 1;
-            setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), r));
+            setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), r, u.bars()));
             loadWindowProps();
             hint("Pridėtas taškas " + (seg + 2) + " – tempkite jį.");
         }
@@ -5385,7 +5519,7 @@ final class DoorDesigner extends JFrame {
                 return;
             }
             winVert = -1;
-            setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), r));
+            setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), r, u.bars()));
             loadWindowProps();
         }
 
@@ -5412,12 +5546,12 @@ final class DoorDesigner extends JFrame {
                 int k = wv[1];
                 item(m, "Tiesi kraštinė", Icons.Kind.STRAIGHT, () -> {
                     Outline o = u.outline();
-                    setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), o.with(k, o.vertex(k).withBulge(0))));
+                    setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), o.with(k, o.vertex(k).withBulge(0)), u.bars()));
                 }).setEnabled(Math.abs(u.outline().vertex(k).bulge()) > 1e-9);
                 item(m, "Pridėti tašką kraštinės viduryje", Icons.Kind.ADD_POINT, () -> {
                     Outline o = u.outline();
                     winVert = k + 1;
-                    setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), o.split(k, 0.5)));
+                    setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), o.split(k, 0.5), u.bars()));
                 });
             } else {
                 int seg = windowEdgeAt(u.outline(), x, y);
@@ -5426,6 +5560,7 @@ final class DoorDesigner extends JFrame {
                 }
                 item(m, "Laisvas kontūras", Icons.Kind.CURVE, DoorDesigner.this::windowToFree).setEnabled(!u.free());
                 item(m, "Stačiakampis langas", Icons.Kind.RESET_RECT, DoorDesigner.this::windowToRect).setEnabled(u.shaped());
+                m.add(barItems(barsMenu(u.bars(), DoorDesigner.this::applyWindowBars), x, y));
                 m.addSeparator();
                 item(m, "Šalinti langą", Icons.Kind.DELETE, DoorDesigner.this::deleteSelected);
             }
@@ -5460,6 +5595,262 @@ final class DoorDesigner extends JFrame {
             }
         }
 
+        // ----- Dekoratyvinių stiklajuosčių vietos -----
+
+        /** Pasirinktas stiklas (varčios elementas ar langas): juostelės, matomo stiklo ribos ir jų atvaizdavimas ekrane. */
+        private record BarGlass(int owner, lt.duru.braizytojas.model.GlassBars bars, double[] box, AffineTransform at) {
+            double len(boolean vertical) {
+                return vertical ? box[2] - box[0] : box[3] - box[1];
+            }
+
+            /** Ekrano taškas stiklo koordinatėmis (nuo matomo stiklo kairės ir apačios). */
+            Point2D.Double local(double x, double y) {
+                Point2D.Double p = new Point2D.Double();
+                try {
+                    at.inverseTransform(new Point2D.Double(x, y), p);
+                } catch (java.awt.geom.NoninvertibleTransformException e) {
+                    return new Point2D.Double(-1e9, -1e9);
+                }
+                return new Point2D.Double(p.x - box[0], p.y - box[1]);
+            }
+
+            Point2D.Double screen(double x, double y) {
+                Point2D.Double p = new Point2D.Double();
+                at.transform(new Point2D.Double(box[0] + x, box[1] + y), p);
+                return p;
+            }
+        }
+
+        /** Juostelė: stiklas (žr. {@link BarGlass#owner}), kryptis ir eilės numeris. */
+        private record BarRef(int owner, boolean vertical, int index) {
+        }
+
+        /** Pasirinkta juostelė ir tempiama juostelė (jos paspaudimo vieta, būsena prieš tempiant). */
+        private BarRef selBar, dragBar;
+        private double barGrab;
+        private boolean barMoved;
+        private State barBefore;
+
+        /** Stiklas, kurio juosteles galima tempti: vienas pasirinktas neužrakintas elementas arba pasirinktas langas. */
+        private BarGlass barGlass() {
+            if (spec == null || geo == null) return null;
+            List<lt.duru.braizytojas.model.WindowUnit> ws = draftWindows != null ? draftWindows : spec.windows();
+            if (selWindow >= 0 && selWindow < ws.size()) {
+                lt.duru.braizytojas.model.WindowUnit u = ws.get(selWindow);
+                return new BarGlass(-1 - selWindow, u.bars(), u.opening().bounds(), at());
+            }
+            if (selection().size() != 1) return null;
+            DesignElement e = elements.get(selected);
+            if (e.kind() != Kind.GLASS || e.locked()) return null;
+            AffineTransform t = leafAt();
+            t.concatenate(e.rotation());
+            return new BarGlass(selected, e.attrs().bars(), e.clearBounds(), t);
+        }
+
+        /** Pasirinkta juostelė, jei ji tebėra pasirinktame stikle. */
+        private BarRef currentBar(BarGlass b) {
+            if (b == null || selBar == null || selBar.owner() != b.owner()) return null;
+            return selBar.index() < (selBar.vertical() ? b.bars().cols() : b.bars().rows()) - 1 ? selBar : null;
+        }
+
+        private BarRef barAt(int x, int y) {
+            BarGlass b = tool == Tool.SELECT ? barGlass() : null;
+            if (b == null || !b.bars().active()) return null;
+            Point2D.Double p = b.local(x, y);
+            if (p.x < 0 || p.y < 0 || p.x > b.len(true) || p.y > b.len(false)) return null;
+            double w = b.bars().width(), tol = Math.max(0, 5 / zoom - w / 2);
+            for (boolean v : new boolean[] {true, false}) {
+                double[] s = b.bars().starts(v, b.len(v));
+                for (int i = 0; i < s.length; i++) {
+                    double q = v ? p.x : p.y;
+                    if (q >= s[i] - tol && q <= s[i] + w + tol) return new BarRef(b.owner(), v, i);
+                }
+            }
+            return null;
+        }
+
+        /** Juostelė po pele, jei jos neuždengia svarbesnis objektas (taškas, rankenėlė, vyris, lenta, kitas elementas). */
+        private BarRef barUnder(Hit h, int x, int y) {
+            return switch (h.kind()) {
+                case VERTEX, MID, HANDLE, HINGE, BOARD -> null;
+                case ELEMENT -> selWindow < 0 && h.index() == selected ? barAt(x, y) : null;
+                default -> barAt(x, y);
+            };
+        }
+
+        private void barPress(BarRef r, MouseEvent e) {
+            BarGlass b = barGlass();
+            selBar = dragBar = r;
+            barMoved = false;
+            barBefore = State.of(spec);
+            Point2D.Double p = b.local(e.getX(), e.getY());
+            barGrab = (r.vertical() ? p.x : p.y) - b.bars().starts(r.vertical(), b.len(r.vertical()))[r.index()];
+            hint("Juostelė: tempkite arba spustelėkite atstumą ir įveskite tikslų; rodyklės – pastumti, Delete – pašalinti.");
+        }
+
+        private void barDrag(MouseEvent e) {
+            BarGlass b = barGlass();
+            if (b == null) return;
+            if (!barMoved && Point2D.distance(e.getX(), e.getY(), pressPX, pressPY) < 3) return;
+            boolean v = dragBar.vertical();
+            double len = b.len(v), w = b.bars().width();
+            Point2D.Double p = b.local(e.getX(), e.getY());
+            double at = (v ? p.x : p.y) - barGrab;
+            double[] s = b.bars().starts(v, len);
+            int i = dragBar.index();
+            double lo = i == 0 ? 0 : s[i - 1] + w, hi = i == s.length - 1 ? len : s[i + 1];
+            double to = Math.round(at);
+            if (!e.isAltDown()) {
+                if (snap.isSelected()) to = Math.round(at / stepMm()) * stepMm();
+                // Vidurys tarp kaimynų ir stiklo vidurys
+                for (double c : new double[] {(lo + hi - w) / 2, (len - w) / 2}) if (Math.abs(at - c) * zoom < 6) to = c;
+            }
+            lt.duru.braizytojas.model.GlassBars n = b.bars().moved(v, i, to, len);
+            barMoved = true;
+            setBars(b, n, false);
+            double st = n.starts(v, len)[i];
+            hint("Juostelė: " + Fmt.mm(Math.round(st * 10) / 10.0) + (v ? " mm nuo stiklo kairės, " : " mm nuo stiklo apačios, ")
+                    + Fmt.mm(Math.round((len - st - w) * 10) / 10.0) + (v ? " mm iki dešinės" : " mm iki viršaus") + " (Alt – be prisitraukimo)");
+            repaint();
+        }
+
+        private void barRelease() {
+            dragBar = null;
+            if (!barMoved) {
+                repaint();
+                return;
+            }
+            barMoved = false;
+            if (draftWindows != null) {
+                List<lt.duru.braizytojas.model.WindowUnit> list = draftWindows;
+                draftWindows = null;
+                spec.setWindows(list);
+                pushed(barBefore);
+                loadWindowProps();
+            } else {
+                commitDesign();
+            }
+        }
+
+        /** Naujos juostelės stiklui; {@code commit} – iš karto su atšaukimu, kitaip – tik rodoma (tempiant). */
+        private void setBars(BarGlass b, lt.duru.braizytojas.model.GlassBars n, boolean commit) {
+            if (b.owner() >= 0) {
+                DesignElement e = elements.get(b.owner());
+                elements.set(b.owner(), e.withAttrs(e.attrs().withBars(n)));
+                if (commit) commitDesign();
+                return;
+            }
+            int i = -1 - b.owner();
+            if (commit) {
+                setWindow(i, spec.windows().get(i).withBars(n));
+                loadWindowProps();
+            } else {
+                List<lt.duru.braizytojas.model.WindowUnit> list = new ArrayList<>(spec.windows());
+                list.set(i, list.get(i).withBars(n));
+                draftWindows = list;
+            }
+        }
+
+        /** Juostelė į tikslią vietą: {@code start} – nuo stiklo kairės ar apačios iki juostelės krašto. */
+        private void placeBar(BarRef r, double start) {
+            BarGlass b = barGlass();
+            if (b == null || b.owner() != r.owner()) return;
+            double len = b.len(r.vertical());
+            double[] lim = b.bars().range(r.vertical(), r.index(), len);
+            if (start < lim[0] - 0.05 || start > lim[1] + 0.05) {
+                hint("Juostelė čia netelpa: nuo stiklo krašto iki jos gali būti " + Fmt.mm(Math.ceil(lim[0])) + "–"
+                        + Fmt.mm(Math.floor(lim[1])) + " mm (pirma patraukite kaimyninę).");
+                return;
+            }
+            setBars(b, b.bars().moved(r.vertical(), r.index(), start, len), true);
+        }
+
+        private void removeBar(BarRef r) {
+            BarGlass b = barGlass();
+            if (b == null || b.owner() != r.owner()) return;
+            selBar = null;
+            setBars(b, b.bars().removed(r.vertical(), r.index(), b.len(r.vertical())), true);
+        }
+
+        /** Nauja juostelė, kurios vidurys – paspaudimo vietoje. */
+        private void addBar(boolean vertical, int x, int y) {
+            BarGlass b = barGlass();
+            if (b == null) return;
+            Point2D.Double p = b.local(x, y);
+            double start = Math.round((vertical ? p.x : p.y) - b.bars().width() / 2);
+            lt.duru.braizytojas.model.GlassBars n = b.bars().added(vertical, start, b.len(vertical));
+            if (n == null) {
+                hint("Juostelė čia netelpa – per arti stiklo krašto ar kitos juostelės.");
+                return;
+            }
+            int i = 0;
+            for (double s : b.bars().starts(vertical, b.len(vertical))) if (s < start) i++;
+            selBar = new BarRef(b.owner(), vertical, i);
+            setBars(b, n, true);
+        }
+
+        /** Meniu papildymas: pridėti ar pašalinti juostelę spustelėtoje vietoje. */
+        private javax.swing.JMenu barItems(javax.swing.JMenu m, int x, int y) {
+            BarGlass b = barGlass();
+            if (b == null) return m;
+            m.addSeparator();
+            javax.swing.JMenuItem av = new javax.swing.JMenuItem("Pridėti vertikalią čia");
+            av.addActionListener(e -> addBar(true, x, y));
+            m.add(av);
+            javax.swing.JMenuItem ah = new javax.swing.JMenuItem("Pridėti horizontalią čia");
+            ah.addActionListener(e -> addBar(false, x, y));
+            m.add(ah);
+            BarRef r = barAt(x, y);
+            javax.swing.JMenuItem del = new javax.swing.JMenuItem("Pašalinti šią juostelę");
+            del.setEnabled(r != null);
+            del.addActionListener(e -> removeBar(r));
+            m.add(del);
+            javax.swing.JMenuItem eq = new javax.swing.JMenuItem("Vienodi langeliai");
+            eq.setEnabled(b.bars().custom());
+            eq.addActionListener(e -> setBars(b, b.bars().equalized(), true));
+            m.add(eq);
+            return m;
+        }
+
+        /** Pasirinkta juostelė paryškinama, abipus – paspaudžiami atstumai iki stiklo kraštų. */
+        private void barOverlay(Graphics2D g) {
+            BarGlass b = barGlass();
+            BarRef r = currentBar(b);
+            if (r == null) return;
+            boolean v = r.vertical();
+            double len = b.len(v), other = b.len(!v), w = b.bars().width(), s = b.bars().starts(v, len)[r.index()];
+            Path2D.Double box = new Path2D.Double();
+            double[][] c = v ? new double[][] {{s, 0}, {s + w, 0}, {s + w, other}, {s, other}}
+                    : new double[][] {{0, s}, {other, s}, {other, s + w}, {0, s + w}};
+            for (int i = 0; i < 4; i++) {
+                Point2D.Double p = b.screen(c[i][0], c[i][1]);
+                if (i == 0) box.moveTo(p.x, p.y);
+                else box.lineTo(p.x, p.y);
+            }
+            box.closePath();
+            g.setColor(SELECT);
+            g.setStroke(new BasicStroke(2f));
+            g.draw(box);
+            g.setFont(getFont().deriveFont(Font.BOLD, 11f));
+            double q = other * (v ? 0.12 : 0.85);
+            gapDim(g, v ? b.screen(0, q) : b.screen(q, 0), v ? b.screen(s, q) : b.screen(q, s), s,
+                    v ? "Nuo stiklo kairės iki juostelės" : "Nuo stiklo apačios iki juostelės", d -> placeBar(r, d));
+            gapDim(g, v ? b.screen(s + w, q) : b.screen(q, s + w), v ? b.screen(len, q) : b.screen(q, len), len - s - w,
+                    v ? "Nuo juostelės iki stiklo dešinės" : "Nuo juostelės iki stiklo viršaus", d -> placeBar(r, len - w - d));
+        }
+
+        /** Dekoratyvinės stiklajuostės ant stiklo. */
+        private void bars(Graphics2D g, AffineTransform at, List<Area> areas) {
+            for (Area a : areas) {
+                java.awt.Shape sh = at.createTransformedShape(a);
+                g.setStroke(new BasicStroke(1f));
+                g.setColor(STRIP_FILL);
+                g.fill(sh);
+                g.setColor(WOOD_EDGE);
+                g.draw(sh);
+            }
+        }
+
         /** Langai: stakta, stiklas su stiklajuostėmis, pasirinktas – paryškintas, matmenys – paspaudžiami. */
         private void windows(Graphics2D g, DoorSpec vs) {
             AffineTransform at = at();
@@ -5483,6 +5874,7 @@ final class DoorDesigner extends JFrame {
                     g.setColor(new Color(0x8D6E63));
                     g.draw(at.createTransformedShape(u.outline().offset(rest, rest).path()));
                 }
+                bars(g, at, u.barPieces().stream().map(lt.duru.braizytojas.model.GlassBars.Piece::area).toList());
                 boolean sel = i == selWindow;
                 if (sel) {
                     g.setColor(SELECT);
@@ -6459,6 +6851,17 @@ final class DoorDesigner extends JFrame {
             double dx = code == KeyEvent.VK_LEFT ? -st : code == KeyEvent.VK_RIGHT ? st : 0;
             double dy = code == KeyEvent.VK_DOWN ? -st : code == KeyEvent.VK_UP ? st : 0;
             boolean del = code == KeyEvent.VK_DELETE || code == KeyEvent.VK_BACK_SPACE;
+            BarRef bar = currentBar(barGlass());
+            if (bar != null && (del || dx != 0 || dy != 0)) {
+                if (del) {
+                    removeBar(bar);
+                } else if (bar.vertical() ? dx != 0 : dy != 0) {
+                    BarGlass b = barGlass();
+                    double now = b.bars().starts(bar.vertical(), b.len(bar.vertical()))[bar.index()];
+                    placeBar(bar, now + (bar.vertical() ? dx : dy));
+                }
+                return;
+            }
             if (selWindow >= 0 && del) {
                 if (winVert >= 0 && selWindow < spec.windows().size() && spec.windows().get(selWindow).free()) {
                     canvas.removeWindowVertex(selWindow, winVert);
@@ -6582,6 +6985,7 @@ final class DoorDesigner extends JFrame {
             partOverlay(g);
             contourOverlay(g);
             windowHandles(g);
+            barOverlay(g);
             hoverOverlay(g);
             labelHover(g);
 
@@ -6628,6 +7032,7 @@ final class DoorDesigner extends JFrame {
                 g.fill(sh);
                 g.setColor(e.kind() == DesignElement.Kind.GROOVE ? GROOVE : WOOD_EDGE);
                 g.draw(sh);
+                bars(g, la, e.barAreas());
             }
             g.setColor(WOOD_EDGE);
             g.setStroke(new BasicStroke(1.1f));
@@ -6981,6 +7386,7 @@ final class DoorDesigner extends JFrame {
                             g.draw(la.createTransformedShape(in));
                         }
                     }
+                    bars(g, la, e.barAreas());
                     g.setColor(WOOD_EDGE);
                     g.setStroke(new BasicStroke(sw));
                     g.draw(sh);
@@ -7140,9 +7546,13 @@ final class DoorDesigner extends JFrame {
 
         private void gapDim(Graphics2D g, double x1, double y1, double x2, double y2, String title,
                             java.util.function.DoubleConsumer apply) {
-            double len = Math.hypot(x2 - x1, y2 - y1);
+            gapDim(g, leafScreen(x1, y1), leafScreen(x2, y2), Math.hypot(x2 - x1, y2 - y1), title, apply);
+        }
+
+        /** Atstumo linija tarp ekrano taškų su paspaudžiamu skaičiumi ({@code len} – mm). */
+        private void gapDim(Graphics2D g, Point2D.Double a, Point2D.Double b, double len, String title,
+                            java.util.function.DoubleConsumer apply) {
             if (len < 1) return;
-            Point2D.Double a = leafScreen(x1, y1), b = leafScreen(x2, y2);
             g.setColor(new Color(0x00897B));
             g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[] {3, 3}, 0));
             g.draw(new Line2D.Double(a, b));
@@ -7340,7 +7750,7 @@ final class DoorDesigner extends JFrame {
                     g.setColor(SELECT);
                     g.draw(new Rectangle2D.Double(h.x - HANDLE, h.y - HANDLE, 2 * HANDLE, 2 * HANDLE));
                 }
-                if (sel.size() == 1) elementGaps(g, e);
+                if (sel.size() == 1 && currentBar(barGlass()) == null) elementGaps(g, e);
             }
             if (bandFrom != null && bandTo != null) {
                 Point2D.Double a = leafScreen(Math.min(bandFrom.x, bandTo.x), Math.max(bandFrom.y, bandTo.y));

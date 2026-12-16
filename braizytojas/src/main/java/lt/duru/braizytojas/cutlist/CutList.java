@@ -265,6 +265,7 @@ public final class CutList {
                                 + Fmt.mm(reb) + " mm; tvirtinamas stiklajuostėmis", Kind.GLASS);
                 edgePieces(items, in, "Stiklajuostė (" + windowName(i) + ") ", WindowUnit.BEAD_W, s.get(Param.BEAD_H), wood,
                         "Vienoje pusėje", Kind.DECOR, "");
+                decorBeads(items, "(" + windowName(i) + ")", u.barPieces(), u.bars(), u.opening().bounds(), wood);
                 continue;
             }
             if (u.rise() > 0.5) {
@@ -287,6 +288,7 @@ public final class CutList {
                     0, 0, ow, oh);
             if (rise > 0.5) e = e.with(e.kind(), e.shape(), 0, 0, ow, oh, 0, rise, e.tool(), e.depth());
             beads(items, "(" + windowName(i) + ")", e, WindowUnit.BEAD_W, s.get(Param.BEAD_H), wood);
+            decorBeads(items, "(" + windowName(i) + ")", u.barPieces(), u.bars(), u.opening().bounds(), wood);
         }
     }
 
@@ -395,6 +397,37 @@ public final class CutList {
             default -> add(items, name + " (komplektas)", 1, Math.round(e.pathLength()), w, h, wood,
                     "Visas perimetras", Kind.DECOR);
         }
+    }
+
+    private static String places(double[] v) {
+        return String.join(" / ", java.util.Arrays.stream(v).mapToObj(Fmt::mm).toList()) + " mm";
+    }
+
+    /** Dekoratyvinių stiklajuosčių pavadinimo pradžia. */
+    public static final String DECOR_BEAD = "Dekoratyvinė stiklajuostė";
+
+    /** Dekoratyvinės stiklajuostės: vienodo ilgio detalės – viena eilutė; kiekis – abiem pusėms, jei klijuojama abipus. */
+    private static void decorBeads(List<Item> items, String forWhat, List<lt.duru.braizytojas.model.GlassBars.Piece> pieces,
+                                   lt.duru.braizytojas.model.GlassBars b, double[] clear, String wood) {
+        java.util.Map<String, Integer> qty = new java.util.LinkedHashMap<>();
+        java.util.Map<String, lt.duru.braizytojas.model.GlassBars.Piece> first = new java.util.HashMap<>();
+        for (lt.duru.braizytojas.model.GlassBars.Piece p : pieces) {
+            String key = p.vertical() + "|" + Fmt.mm(p.length()) + "|" + p.shaped();
+            qty.merge(key, b.sides(), Integer::sum);
+            first.putIfAbsent(key, p);
+        }
+        String note = "Klijuojama ant stiklo " + (b.both() ? "abiejose pusėse" : "vienoje pusėje") + "; langeliai "
+                + b.cols() + "×" + b.rows();
+        // Laisvai sudėtoms – vietos klijavimui: nuo matomo stiklo krašto iki juostelės krašto
+        String vx = b.xs().isEmpty() ? "" : "; nuo stiklo kairės: " + places(b.starts(true, clear[2] - clear[0]));
+        String hy = b.ys().isEmpty() ? "" : "; nuo stiklo apačios: " + places(b.starts(false, clear[3] - clear[1]));
+        qty.forEach((key, q) -> {
+            lt.duru.braizytojas.model.GlassBars.Piece p = first.get(key);
+            add(items, DECOR_BEAD + " " + forWhat + (p.vertical() ? " (vertikali)" : " (horizontali)"), q, p.length(), b.width(),
+                    b.thick(), wood, note + (p.shaped() ? "; galas pagal stiklo kontūrą (ilgis – ilgiausia vieta)" : "; galai 90°")
+                            + (p.vertical() ? vx : hy),
+                    Kind.DECOR);
+        });
     }
 
     /** Apvadai abiejose pusėse; vienodos pusės sujungiamos į vieną eilutę. */
@@ -542,6 +575,7 @@ public final class CutList {
                             shape + (at.beads() ? "; įleidimas į falcą po " + Fmt.mm(in) + " mm, tvirtinamas stiklajuostėmis"
                                     : "; su įleidimu po " + Fmt.mm(in) + " mm") + extra, Kind.GLASS);
                     if (at.beads()) beads(items, "stiklui " + glass, e, at.beadW(), at.beadH(), wood);
+                    decorBeads(items, "stiklui " + glass, e.barPieces(), at.bars(), e.clearBounds(), wood);
                 }
                 case PANEL -> add(items, "Filingas " + (++panel) + (at.name().isEmpty() ? "" : " – " + at.name()), 1,
                         e.height() + 2 * groove, e.width() + 2 * groove, at.thickness() > 0 ? at.thickness() : s.get(Param.PANEL_T),

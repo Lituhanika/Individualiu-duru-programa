@@ -244,6 +244,8 @@ public final class Validator {
                 out.add(error(Param.GLASS_REBATE, nm + ": staktos profilis " + Fmt.mm(p) + " mm per siauras – po "
                         + Fmt.mm(Math.max(reb, bw)) + " mm stiklo falco turi likti bent " + Fmt.mm(MIN_WINDOW_LIP) + " mm."));
             }
+            double[] ob = wu.opening().bounds();
+            bars(out, nm + ": ", wu.bars(), ob[2] - ob[0], ob[3] - ob[1], -1);
             if (reb > bw - 2) {
                 out.add(error(Param.GLASS_REBATE, nm + ": stiklo įleidimas " + Fmt.mm(reb) + " mm netelpa po "
                         + Fmt.mm(bw) + " mm stiklajuoste."));
@@ -339,6 +341,21 @@ public final class Validator {
         }
     }
 
+    /** Mažiausias dekoratyvinių stiklajuosčių langelis, mm. */
+    static final double MIN_PANE = 30;
+
+    /** Dekoratyvinės stiklajuostės turi tilpti ant {@code w × h} matomo stiklo. */
+    private static void bars(List<Issue> out, String who, lt.duru.braizytojas.model.GlassBars b, double w, double h, int element) {
+        if (!b.active()) return;
+        double[] c = b.cell(w, h);
+        if (Math.min(c[0], c[1]) >= MIN_PANE) return;
+        Issue is = c[0] < 1 || c[1] < 1
+                ? error(null, who + "dekoratyvinės stiklajuostės netelpa ant stiklo – sumažinkite langelių skaičių ar juostelės plotį.")
+                : warning(null, who + "dekoratyvinių stiklajuosčių langelis tik " + Fmt.mm(c[0]) + "×" + Fmt.mm(c[1])
+                        + " mm (rekomenduojama bent " + Fmt.mm(MIN_PANE) + " mm).");
+        out.add(element >= 0 ? is.on(Issue.Target.ELEMENT, element) : is);
+    }
+
     /** Laisvo dizaino taisyklės: elementai varčios ribose (galima iki pat krašto), nepersidengia, palieka medienos tarp išpjovų. */
     private static void design(List<Issue> out, DoorSpec s, DoorGeometry g) {
         List<DesignElement> els = s.design();
@@ -352,6 +369,17 @@ public final class Validator {
             if (cut && (e.width() < MIN_CUTOUT || e.height() < MIN_CUTOUT)) {
                 out.add(error(null, "Dizaino elementas " + name + " per mažas (mažiausiai " + Fmt.mm(MIN_CUTOUT) + " mm).")
                         .on(Issue.Target.ELEMENT, i));
+            }
+            if (e.kind() == DesignElement.Kind.GLASS && e.attrs().bars().active()) {
+                double[] cb = e.clearBounds();
+                bars(out, "Stiklas " + name + ": ", e.attrs().bars(), cb[2] - cb[0], cb[3] - cb[1], i);
+                double gt = e.attrs().thickness() > 0 ? e.attrs().thickness() : lt.duru.braizytojas.cutlist.CutList.GLASS_T;
+                double room = (g.leafT() - gt) / 2;
+                if (e.attrs().bars().thick() > room) {
+                    out.add(warning(null, "Stiklas " + name + ": dekoratyvinė stiklajuostė " + Fmt.mm(e.attrs().bars().thick())
+                            + " mm storio išsikiša iš varčios paviršiaus (telpa iki " + Fmt.mm(Math.max(0, room)) + " mm).")
+                            .on(Issue.Target.ELEMENT, i));
+                }
             }
             Area outside = e.region();
             outside.subtract(zone);

@@ -97,10 +97,12 @@ public final class OrderSummary {
         Map<String, Double> paintByFinish = new LinkedHashMap<>();
         Map<String, Double> sealByType = new LinkedHashMap<>();
         Map<String, Double> beads = new java.util.TreeMap<>();
+        Map<String, Double> decor = new java.util.TreeMap<>();
         Map<String, Double> sheets = new LinkedHashMap<>();
         for (Position p : o.positions()) {
             List<Item> items = CutList.build(p.spec());
             beadsByProfile(items, p.qty()).forEach((k, v) -> beads.merge(k, v, Double::sum));
+            decorBeadsByProfile(items, p.qty()).forEach((k, v) -> decor.merge(k, v, Double::sum));
             sheetsByMaterial(items, p.qty()).forEach((k, v) -> sheets.merge(k, v, Double::sum));
             DoorFigures f = figures(p.spec());
             int q = p.qty();
@@ -118,6 +120,7 @@ public final class OrderSummary {
         sealByType.forEach((name, m) -> materials.add(new Material(name, m * reserve, "m")));
         sheets.forEach((name, m2) -> materials.add(new Material(name, m2, "m²")));
         beads.forEach((profile, m) -> materials.add(new Material("Stiklajuostė " + profile + " mm", m, "m")));
+        decor.forEach((profile, m) -> materials.add(new Material(CutList.DECOR_BEAD + " " + profile + " mm", m, "m")));
         return new Result(area, painted, wood, materials);
     }
 
@@ -143,11 +146,25 @@ public final class OrderSummary {
         return it.name().startsWith("Stiklajuostė");
     }
 
+    /** Ar detalė – dekoratyvinė stiklajuostė (klijuojama ant stiklo). */
+    public static boolean isDecorBead(Item it) {
+        return it.name().startsWith(CutList.DECOR_BEAD);
+    }
+
     /** Stiklajuosčių ilgis metrais pagal profilį (plotis×aukštis), {@code doorQty} durims. */
     public static Map<String, Double> beadsByProfile(List<Item> items, int doorQty) {
+        return metres(items, doorQty, OrderSummary::isBead);
+    }
+
+    /** Dekoratyvinių stiklajuosčių ilgis metrais pagal profilį (plotis×storis), {@code doorQty} durims. */
+    public static Map<String, Double> decorBeadsByProfile(List<Item> items, int doorQty) {
+        return metres(items, doorQty, OrderSummary::isDecorBead);
+    }
+
+    private static Map<String, Double> metres(List<Item> items, int doorQty, java.util.function.Predicate<Item> which) {
         Map<String, Double> out = new java.util.TreeMap<>();
         for (Item it : items) {
-            if (isBead(it)) out.merge(it.profile(), it.length() * it.qty() * doorQty / 1000, Double::sum);
+            if (which.test(it)) out.merge(it.profile(), it.length() * it.qty() * doorQty / 1000, Double::sum);
         }
         return out;
     }

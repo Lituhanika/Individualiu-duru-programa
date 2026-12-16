@@ -8,9 +8,11 @@ import java.util.Locale;
  * Langas šalia durų (viršduris, šoninis ar didesnis langas): savo stakta ({@code profile} pločio, sienos gylio) ir
  * nevarstomas stiklas su stiklajuostėmis. Koordinatės – durų staktos sistemoje: x nuo durų staktos kairiojo krašto,
  * y nuo grindų; (x, y) – lango staktos (jos ribų) apatinis kairysis kampas. {@code rise} &gt; 0 – viršus lenktas (arka).
+ * {@code bars} – dekoratyvinės stiklajuostės ant stiklo.
  * {@code shape} – laisvas kontūras (lango koordinatėmis nuo (x, y), ribos {@code w × h}); tada {@code rise} nenaudojamas.
  */
-public record WindowUnit(double x, double y, double w, double h, double rise, double profile, Outline shape) {
+public record WindowUnit(double x, double y, double w, double h, double rise, double profile, Outline shape,
+                         GlassBars bars) {
     /** Mažiausias lango staktos plotis ir aukštis, mm. */
     public static final double MIN = 150;
     /** Numatytas viršdurio ir šoninio lango dydis (aukštis / plotis), mm. */
@@ -19,6 +21,7 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
     public static final double BEAD_W = 15;
 
     public WindowUnit {
+        bars = bars == null ? GlassBars.NONE : bars;
         if (shape != null) {
             // Laisvas kontūras: prieš laikrodžio rodyklę, nuo (0, 0); (x, y) – ribų kampas
             if (!shape.ccw()) shape = shape.reversed();
@@ -39,7 +42,20 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
     }
 
     public WindowUnit(double x, double y, double w, double h, double rise, double profile) {
-        this(x, y, w, h, rise, profile, null);
+        this(x, y, w, h, rise, profile, null, GlassBars.NONE);
+    }
+
+    public WindowUnit(double x, double y, double w, double h, double rise, double profile, Outline shape) {
+        this(x, y, w, h, rise, profile, shape, GlassBars.NONE);
+    }
+
+    public WindowUnit withBars(GlassBars b) {
+        return new WindowUnit(x, y, w, h, rise, profile, shape, b);
+    }
+
+    /** Dekoratyvinės stiklajuostės vienoje stiklo pusėje (durų staktos koordinatėmis). */
+    public java.util.List<GlassBars.Piece> barPieces() {
+        return bars.active() ? bars.pieces(new Area(opening().path())) : java.util.List.of();
     }
 
     /** Ar langas laisvo kontūro. */
@@ -64,23 +80,23 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
     }
 
     public WindowUnit moved(double nx, double ny) {
-        return new WindowUnit(nx, ny, w, h, rise, profile, shape);
+        return new WindowUnit(nx, ny, w, h, rise, profile, shape, bars);
     }
 
     /** Nauja padėtis ir dydis; laisvas kontūras ištempiamas. */
     public WindowUnit sized(double nx, double ny, double nw, double nh) {
-        if (shape == null) return new WindowUnit(nx, ny, nw, nh, rise, profile);
+        if (shape == null) return new WindowUnit(nx, ny, nw, nh, rise, profile, null, bars);
         nw = Math.max(MIN / 2, nw);
         nh = Math.max(MIN / 2, nh);
-        return new WindowUnit(nx, ny, 0, 0, 0, profile, shape.scaled(nw / w, nh / h));
+        return new WindowUnit(nx, ny, 0, 0, 0, profile, shape.scaled(nw / w, nh / h), bars);
     }
 
     public WindowUnit withRise(double r) {
-        return shape != null ? this : new WindowUnit(x, y, w, h, r, profile);
+        return shape != null ? this : new WindowUnit(x, y, w, h, r, profile, null, bars);
     }
 
     public WindowUnit withProfile(double p) {
-        return new WindowUnit(x, y, w, h, rise, p, shape);
+        return new WindowUnit(x, y, w, h, rise, p, shape, bars);
     }
 
     /**
@@ -89,14 +105,14 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
     public WindowUnit withOutline(Outline o) {
         if (o.isRect()) {
             double[] b = o.bounds();
-            return new WindowUnit(b[0], b[1], b[2] - b[0], b[3] - b[1], 0, profile);
+            return new WindowUnit(b[0], b[1], b[2] - b[0], b[3] - b[1], 0, profile, null, bars);
         }
-        return new WindowUnit(0, 0, 0, 0, 0, profile, o);
+        return new WindowUnit(0, 0, 0, 0, 0, profile, o, bars);
     }
 
     /** Tas pats langas laisvo kontūro pavidalu (redagavimui). */
     public WindowUnit toFree() {
-        return shape != null ? this : new WindowUnit(0, 0, 0, 0, 0, profile, outline());
+        return shape != null ? this : new WindowUnit(0, 0, 0, 0, 0, profile, outline(), bars);
     }
 
     /** Ar du langai (ar langas ir durų stakta) persidengia plotu (gretimi kraštai – ne). */
@@ -168,10 +184,11 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
         return new double[] {x, y, x + w, y + h};
     }
 
-    /** Įrašas projekto faile: „x;y;w;h;pakilimas;profilis[;kontūras]“. */
+    /** Įrašas projekto faile: „x;y;w;h;pakilimas;profilis[;kontūras[;dekoratyvinės stiklajuostės]]“. */
     public String encode() {
         String base = String.format(Locale.ROOT, "%s;%s;%s;%s;%s;%s", n(x), n(y), n(w), n(h), n(rise), n(profile));
-        return shape == null ? base : base + ";" + shape.encode();
+        if (!bars.active()) return shape == null ? base : base + ";" + shape.encode();
+        return base + ";" + (shape == null ? "" : shape.encode()) + ";" + bars.encode();
     }
 
     private static String n(double v) {
@@ -183,9 +200,10 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
         if (p.length < 6) throw new IllegalArgumentException("Langas: " + s);
         double[] v = new double[6];
         for (int i = 0; i < 6; i++) v[i] = Double.parseDouble(p[i].trim().replace(',', '.'));
+        GlassBars gb = p.length >= 8 ? GlassBars.decode(p[7]) : GlassBars.NONE;
         if (p.length >= 7 && !p[6].isBlank()) {
-            return new WindowUnit(v[0], v[1], 0, 0, 0, v[5], Outline.decode(p[6]));
+            return new WindowUnit(v[0], v[1], 0, 0, 0, v[5], Outline.decode(p[6]), gb);
         }
-        return new WindowUnit(v[0], v[1], v[2], v[3], v[4], v[5]);
+        return new WindowUnit(v[0], v[1], v[2], v[3], v[4], v[5], null, gb);
     }
 }

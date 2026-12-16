@@ -53,9 +53,10 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
      * @param group     grupės numeris (0 – be grupės)
      * @param beadW     stiklajuostės plotis (0 – stiklas griovelyje, be stiklajuosčių)
      * @param beadH     stiklajuostės aukštis
+     * @param bars      dekoratyvinės stiklajuostės ant stiklo (vizualiai dalija į langelius)
      */
     public record Attrs(String name, double angle, double thickness, String material, int color, double stroke,
-                        boolean locked, int group, double beadW, double beadH) {
+                        boolean locked, int group, double beadW, double beadH, GlassBars bars) {
         public static final Attrs DEFAULT = new Attrs("", 0, 0, "", -1, 0, false, 0);
 
         public Attrs {
@@ -67,6 +68,13 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             group = Math.max(0, group);
             beadW = Math.max(0, beadW);
             beadH = Math.max(0, beadH);
+            bars = bars == null ? GlassBars.NONE : bars;
+        }
+
+        /** Savybės be dekoratyvinių stiklajuosčių. */
+        public Attrs(String name, double angle, double thickness, String material, int color, double stroke,
+                     boolean locked, int group, double beadW, double beadH) {
+            this(name, angle, thickness, material, color, stroke, locked, group, beadW, beadH, GlassBars.NONE);
         }
 
         /** Savybės be stiklajuosčių. */
@@ -81,7 +89,11 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         }
 
         public Attrs withBeads(double w, double h) {
-            return new Attrs(name, angle, thickness, material, color, stroke, locked, group, w, h);
+            return new Attrs(name, angle, thickness, material, color, stroke, locked, group, w, h, bars);
+        }
+
+        public Attrs withBars(GlassBars b) {
+            return new Attrs(name, angle, thickness, material, color, stroke, locked, group, beadW, beadH, b);
         }
 
         /** Kampas intervale (−180; 180]. */
@@ -94,15 +106,15 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         }
 
         public Attrs withAngle(double a) {
-            return new Attrs(name, a, thickness, material, color, stroke, locked, group, beadW, beadH);
+            return new Attrs(name, a, thickness, material, color, stroke, locked, group, beadW, beadH, bars);
         }
 
         public Attrs withLocked(boolean l) {
-            return new Attrs(name, angle, thickness, material, color, stroke, l, group, beadW, beadH);
+            return new Attrs(name, angle, thickness, material, color, stroke, l, group, beadW, beadH, bars);
         }
 
         public Attrs withGroup(int g) {
-            return new Attrs(name, angle, thickness, material, color, stroke, locked, g, beadW, beadH);
+            return new Attrs(name, angle, thickness, material, color, stroke, locked, g, beadW, beadH, bars);
         }
     }
 
@@ -348,6 +360,11 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
 
     /** Veidrodinis atspindys per varčios vidurį (plotis {@code leafW}); kampas apverčiamas. */
     public DesignElement mirrored(double leafW) {
+        DesignElement m = mirroredShape(leafW);
+        return attrs.bars().custom() ? m.withAttrs(m.attrs().withBars(attrs.bars().mirrored())) : m;
+    }
+
+    private DesignElement mirroredShape(double leafW) {
         Attrs a = attrs.withAngle(-attrs.angle());
         if (shape == Shape.LINE) return new DesignElement(kind, shape, leafW - x, y, -w, h, r, rise, tool, depth, a, null);
         Outline p = shape == Shape.POLY ? flippedX().poly : null;
@@ -441,6 +458,32 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         return a;
     }
 
+    /** Matomo stiklo (be stiklajuosčių pločio) ribos {minX, minY, maxX, maxY} be pasukimo. */
+    public double[] clearBounds() {
+        java.awt.Shape sh = baseShape(attrs.beadW());
+        if (sh == null) return bounds();
+        java.awt.geom.Rectangle2D b = new java.awt.geom.Area(sh).getBounds2D();
+        return new double[] {b.getMinX(), b.getMinY(), b.getMaxX(), b.getMaxY()};
+    }
+
+    /** Dekoratyvinės stiklajuostės vienoje stiklo pusėje, varčios koordinatėmis be pasukimo. */
+    public List<GlassBars.Piece> barPieces() {
+        if (kind != Kind.GLASS || !attrs.bars().active()) return List.of();
+        java.awt.Shape sh = baseShape(attrs.beadW());
+        return sh == null ? List.of() : attrs.bars().pieces(new java.awt.geom.Area(sh));
+    }
+
+    /** Dekoratyvinių stiklajuosčių plotai varčios koordinatėmis su pasukimu. */
+    public List<java.awt.geom.Area> barAreas() {
+        List<java.awt.geom.Area> out = new ArrayList<>();
+        for (GlassBars.Piece p : barPieces()) {
+            java.awt.geom.Area a = new java.awt.geom.Area(p.area());
+            if (attrs.angle() != 0) a.transform(rotation());
+            out.add(a);
+        }
+        return out;
+    }
+
     /** Elemento forma (be pasukimo), atitraukta į vidų per {@code inset}; per mažai vietos – null. */
     private java.awt.Shape baseShape(double inset) {
         double[] b = bounds();
@@ -488,9 +531,10 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
         return base + ";" + String.join(";", num(attrs.angle()), num(attrs.thickness()),
                 attrs.color() < 0 ? "" : String.format("#%06X", attrs.color() & 0xFFFFFF), num(attrs.stroke()),
                 attrs.locked() ? "1" : "0", String.valueOf(attrs.group()), clean(attrs.name()), clean(attrs.material()))
-                + (poly == null && !attrs.beads() && orn == null ? "" : ";" + (poly == null ? "" : poly.encode()))
-                + (attrs.beads() || orn != null ? ";" + num(attrs.beadW()) + ";" + num(attrs.beadH()) : "")
-                + (orn != null ? ";" + orn.encode() : "");
+                + (poly == null && !attrs.beads() && orn == null && !attrs.bars().active() ? "" : ";" + (poly == null ? "" : poly.encode()))
+                + (attrs.beads() || orn != null || attrs.bars().active() ? ";" + num(attrs.beadW()) + ";" + num(attrs.beadH()) : "")
+                + (orn != null || attrs.bars().active() ? ";" + (orn == null ? "" : orn.encode()) : "")
+                + (attrs.bars().active() ? ";" + attrs.bars().encode() : "");
     }
 
     /** Tekstas įrašui: be kabliataškių ir eilučių lūžių. */
@@ -513,7 +557,7 @@ public record DesignElement(Kind kind, Shape shape, double x, double y, double w
             boolean locked = p.length > 14 && p[14].trim().equals("1");
             int group = (int) number(p, 15);
             a = new Attrs(p.length > 16 ? p[16] : "", angle, thick, p.length > 17 ? p[17] : "", color, stroke, locked, group,
-                    number(p, 19), number(p, 20));
+                    number(p, 19), number(p, 20), p.length > 22 ? GlassBars.decode(p[22]) : GlassBars.NONE);
         }
         Outline poly = p.length > 18 && !p[18].isBlank() ? Outline.decode(p[18].trim()) : null;
         Ornament orn = p.length > 21 && !p[21].isBlank() ? Ornament.decode(p[21]) : null;

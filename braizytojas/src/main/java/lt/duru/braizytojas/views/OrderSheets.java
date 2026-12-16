@@ -154,12 +154,14 @@ public final class OrderSheets {
                 // Filingų ir stiklų matmenys – lentelėje; čia – medžiaga
                 lines.add(it.name() + ": " + it.material());
             }
-            if (OrderSummary.isBead(it)) {
+            if (OrderSummary.isBead(it) || OrderSummary.isDecorBead(it)) {
                 lines.add(it.name() + " " + it.profile() + ":  " + Fmt.mm(it.length()) + " mm × " + it.qty() * pos.qty() + " vnt.");
             }
         }
         OrderSummary.beadsByProfile(items, pos.qty()).forEach((profile, m) -> lines.add(String.format(
                 java.util.Locale.forLanguageTag("lt"), "Stiklajuosčių %s iš viso: %.2f m", profile, m)));
+        OrderSummary.decorBeadsByProfile(items, pos.qty()).forEach((profile, m) -> lines.add(String.format(
+                java.util.Locale.forLanguageTag("lt"), "Dekoratyvinių stiklajuosčių %s iš viso: %.2f m", profile, m)));
         lines.addAll(hardwareLines(s));
         for (String l : lines) {
             for (String part : SheetLayout.wrap(l, X1 - x, TXT)) {
@@ -277,6 +279,7 @@ public final class OrderSheets {
                 lt.duru.braizytojas.model.WindowUnit u = s.windows().get(i);
                 d.outline(u.outline(), CONTOUR, u.y() < 0.5);
                 d.outline(u.opening(), THIN, false);
+                for (double[] l : lt.duru.braizytojas.model.GlassBars.edges(u.barPieces())) d.line(l[0], l[1], l[2], l[3], THIN);
                 double cx = u.x() + u.w() / 2, cy = u.y() + u.h() / 2;
                 String size = Fmt.mm(u.w()) + "×" + Fmt.mm(u.h());
                 boolean narrow = u.w() / d.k() < size.length() * 1.6;
@@ -303,6 +306,10 @@ public final class OrderSheets {
             // Eskize – tik elementų kontūrai (grioveliai – centro linija)
             for (lt.duru.braizytojas.model.DesignElement e : s.design()) {
                 lt.duru.braizytojas.drawing.DesignShapes.outline(d, e, g.leafLeft(), g.leafBottom(), 0, THIN);
+                if (e.attrs().beads() && !e.barPieces().isEmpty()) {
+                    lt.duru.braizytojas.drawing.DesignShapes.outline(d, e, g.leafLeft(), g.leafBottom(), e.attrs().beadW(), THIN);
+                }
+                lt.duru.braizytojas.drawing.DesignShapes.bars(d, e, g.leafLeft(), g.leafBottom(), THIN);
             }
         }
         LeafFrame.draw(d, s, g, THIN); // karkaso lentos ir filingai

@@ -227,6 +227,15 @@ public final class FrontView {
         double bw = lt.duru.braizytojas.model.WindowUnit.BEAD_W, rest = u.profile() - bw;
         if (rest > 1) d.outline(u.outline().offset(rest, rest), THIN, false);
         double cx = (ib[0] + ib[2]) / 2, cy = (ib[1] + ib[3]) / 2, a = Math.min(ib[2] - ib[0], ib[3] - ib[1]) * 0.18;
+        java.util.List<lt.duru.braizytojas.model.GlassBars.Piece> bars = u.barPieces();
+        if (!bars.isEmpty()) {
+            for (double[] l : lt.duru.braizytojas.model.GlassBars.edges(bars)) d.line(l[0], l[1], l[2], l[3], THIN);
+            // Stiklo ženklas – viduriniame langelyje
+            double[] c = u.bars().middleCell(ib);
+            cx = c[0];
+            cy = c[1];
+            a = Math.min(c[2], c[3]) * 0.18;
+        }
         d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
         d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
     }
@@ -285,6 +294,15 @@ public final class FrontView {
                     // Stiklajuostė – vidinis kraštas
                     if (e.attrs().beads()) DesignShapes.outline(d, e, ox, oy, e.attrs().beadW(), THIN);
                     double cx = ox + e.x() + e.w() / 2, cy = oy + e.y() + e.h() * 0.45, a = Math.min(e.width(), e.height()) * 0.18;
+                    if (!e.barPieces().isEmpty()) {
+                        // Stiklo ženklas – viduriniame langelyje
+                        DesignShapes.bars(d, e, ox, oy, THIN);
+                        double[] c = e.attrs().bars().middleCell(e.clearBounds()), q = new double[2];
+                        e.rotation().transform(c, 0, q, 0, 1);
+                        cx = ox + q[0];
+                        cy = oy + q[1];
+                        a = Math.min(c[2], c[3]) * 0.18;
+                    }
                     d.line(cx - a, cy - a * 0.2, cx + a * 0.2, cy + a, THIN);
                     d.line(cx - a * 0.2, cy - a, cx + a, cy + a * 0.2, THIN);
                 }
