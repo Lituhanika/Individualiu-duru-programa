@@ -347,13 +347,31 @@ public final class Outline {
 
     /** Plotas, mm². */
     public double area() {
+        return Math.abs(signedArea());
+    }
+
+    /** Ploto centras {x, y} – trikampio ar nuožulnaus kontūro vidurys pagal plotą, ne pagal gabaritus. */
+    public double[] centroid() {
+        List<double[]> pts = flatten(1);
+        double x0 = pts.get(0)[0], y0 = pts.get(0)[1], a = 0, x = 0, y = 0;
+        for (int i = 0; i < pts.size(); i++) {
+            double[] p = pts.get(i), q = pts.get((i + 1) % pts.size());
+            double px = p[0] - x0, py = p[1] - y0, qx = q[0] - x0, qy = q[1] - y0, c = px * qy - qx * py;
+            a += c;
+            x += (px + qx) * c;
+            y += (py + qy) * c;
+        }
+        return new double[] {x0 + x / (3 * a), y0 + y / (3 * a)};
+    }
+
+    private double signedArea() {
         List<double[]> pts = flatten(1);
         double a = 0;
         for (int i = 0; i < pts.size(); i++) {
             double[] p = pts.get(i), q = pts.get((i + 1) % pts.size());
             a += p[0] * q[1] - q[0] * p[1];
         }
-        return Math.abs(a) / 2;
+        return a / 2;
     }
 
     public double perimeter() {

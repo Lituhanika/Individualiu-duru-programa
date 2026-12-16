@@ -171,6 +171,40 @@ class FreeWindowTest {
     }
 
     @Test
+    void vienoKampoPasalinimas() {
+        DoorSpec s = new DoorSpec();
+        double w = DoorGeometry.of(s).frameW();
+        WindowUnit u = new WindowUnit(w, 0, 600, 2000, 0, 50);
+        // Kiekvienas kampas: lieka trikampis – pusė ploto, tie patys gabaritai, kiti trys taškai vietoje
+        for (int c = 0; c < 4; c++) {
+            WindowUnit r = u.withoutCorner(c);
+            assertEquals(3, r.outline().size());
+            assertEquals(600 * 2000 / 2.0, r.outline().area(), 1e-6);
+            assertArrayEquals(u.bounds(), r.bounds(), 1e-9);
+            for (int i = 0; i < 4; i++) assertEquals(i == c, r.cornerVertex(i) < 0, "pašalintas " + c + ", kampas " + i);
+            assertNull(r.withoutCorner((c + 1) % 4), "trikampio kampo pašalinti nebegalima");
+            s.setWindows(List.of(r));
+            assertTrue(Validator.validate(s).stream().noneMatch(Issue::isError), c + " " + Validator.validate(s));
+            assertTrue(CutList.build(s).stream().anyMatch(i -> i.name().equals("Langas L1: staktos dalis (nuožulni)")
+                    && Math.abs(i.length() - Math.hypot(600, 2000)) < 0.5), "įstriža staktos dalis, kampas " + c);
+            // Stiklo ženklas (dvi įstrižos linijos) – visas stiklo angoje
+            Outline in = r.opening();
+            double[] b = in.bounds(), m = in.centroid();
+            assertEquals(c % 2 == 0 ? b[0] + (b[2] - b[0]) * 2 / 3 : b[0] + (b[2] - b[0]) / 3, m[0], 1e-6);
+            double a = (b[2] - b[0]) * 0.18;
+            double[][] mark = {{-a, -a * 0.2, a * 0.2, a}, {-a * 0.2, -a, a, a * 0.2}};
+            for (double[] l : mark) {
+                Prims.assertLine(FrontView.build(s, 20), LineStyle.THIN, m[0] + l[0], m[1] + l[1], m[0] + l[2], m[1] + l[3], "stiklo ženklas");
+                assertTrue(in.contains(m[0] + l[0], m[1] + l[1]) && in.contains(m[0] + l[2], m[1] + l[3]), "ženklas stikle, kampas " + c);
+            }
+        }
+        // Arkinis langas viršutinių kampų neturi
+        WindowUnit arch = u.withRise(200);
+        assertNull(arch.withoutCorner(0));
+        assertNull(arch.withoutCorner(1));
+    }
+
+    @Test
     void plotisIrAukstisTiksliaiTiesLinija() {
         WindowUnit u = sloped(900, 2080);
         assertArrayEquals(new double[] {900, 1170}, u.spanAtY(1900), 1e-9);

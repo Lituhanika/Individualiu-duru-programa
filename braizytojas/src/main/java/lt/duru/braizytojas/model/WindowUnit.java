@@ -115,6 +115,29 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
         return shape != null ? this : new WindowUnit(0, 0, 0, 0, 0, profile, outline(), bars);
     }
 
+    /** Lango kampų pavadinimai – tvarka kaip {@link #cornerVertex(int)}. */
+    public static final java.util.List<String> CORNERS = java.util.List.of("Viršutinis kairysis", "Viršutinis dešinysis",
+            "Apatinis kairysis", "Apatinis dešinysis");
+
+    /** Kontūro taškas lango gabaritų kampe ({@link #CORNERS} tvarka) arba -1, jei to kampo nėra (arka, nupjautas). */
+    public int cornerVertex(int corner) {
+        double cx = corner % 2 == 0 ? x : x + w, cy = corner < 2 ? y + h : y;
+        Outline o = outline();
+        for (int i = 0; i < o.size(); i++) {
+            if (Math.hypot(o.vertex(i).x() - cx, o.vertex(i).y() - cy) < 0.5) return i;
+        }
+        return -1;
+    }
+
+    /** Langas be vieno kampo: gretimi taškai sujungiami tiesiai. {@code null} – to kampo nėra ar liktų per mažai taškų. */
+    public WindowUnit withoutCorner(int corner) {
+        int k = cornerVertex(corner);
+        Outline o = outline();
+        if (k < 0 || o.size() <= 3) return null;
+        Outline r = o.remove(k);
+        return r.selfIntersects() ? null : new WindowUnit(0, 0, 0, 0, 0, profile, r, bars);
+    }
+
     /** Ar du langai (ar langas ir durų stakta) persidengia plotu (gretimi kraštai – ne). */
     public static boolean overlap(double[] a, double[] b) {
         return a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;

@@ -255,6 +255,7 @@ final class DoorDesigner extends JFrame {
     private int winVert = -1;
     private final JButton wFree = new JButton("Laisvas kontūras", Icons.of(Icons.Kind.CURVE, 16)),
             wRect = new JButton("Stačiakampis", Icons.of(Icons.Kind.RESET_RECT, 16));
+    private final JButton wCorner = new JButton("Pašalinti kampą ▾", Icons.of(Icons.Kind.REMOVE_POINT, 16));
     /** Papildomai pasirinkti kontūro taškai (be {@code selVertex}). */
     private final java.util.TreeSet<Integer> selVerts = new java.util.TreeSet<>();
     private final Deque<State> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
@@ -787,6 +788,11 @@ final class DoorDesigner extends JFrame {
         wFree.addActionListener(e -> windowToFree());
         wRect.setToolTipText("Grąžinti stačiakampį langą (pagal dabartinius gabaritus)");
         wRect.addActionListener(e -> windowToRect());
+        wCorner.setToolTipText("Pašalinti vieną lango kampą – gretimi kampai sujungiami įstriža kraštine");
+        wCorner.addActionListener(e -> {
+            if (spec == null || selWindow < 0 || selWindow >= spec.windows().size()) return;
+            cornerMenu(selWindow).getPopupMenu().show(wCorner, 0, wCorner.getHeight());
+        });
         JPanel shapeRow = new JPanel(new java.awt.GridLayout(1, 2, 4, 0));
         shapeRow.add(wFree);
         shapeRow.add(wRect);
@@ -797,7 +803,7 @@ final class DoorDesigner extends JFrame {
         note.setFont(note.getFont().deriveFont(11f));
         JPanel stack = new JPanel();
         stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
-        for (JComponent c : new JComponent[] {box, wBars, shapeRow, del, note}) {
+        for (JComponent c : new JComponent[] {box, wBars, shapeRow, wCorner, del, note}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
             stack.add(c);
         }
@@ -821,6 +827,7 @@ final class DoorDesigner extends JFrame {
         wRise.setEnabled(!u.free());
         wFree.setEnabled(!u.free());
         wRect.setEnabled(u.shaped());
+        wCorner.setEnabled(hasRemovableCorner(u));
         wBars.load(u.bars());
         winUpdating = false;
     }
@@ -833,6 +840,37 @@ final class DoorDesigner extends JFrame {
         setWindow(selWindow, u.toFree());
         loadWindowProps();
         hint("Laisvas kontūras: tempkite taškus, kraštinės vidurio rutuliuką – lenkti, dukart ant kraštinės – naujas taškas.");
+    }
+
+    private static boolean hasRemovableCorner(lt.duru.braizytojas.model.WindowUnit u) {
+        for (int c = 0; c < lt.duru.braizytojas.model.WindowUnit.CORNERS.size(); c++) if (u.withoutCorner(c) != null) return true;
+        return false;
+    }
+
+    /** Pasirinkimas, kurį lango kampą pašalinti (tik esami kampai). */
+    private javax.swing.JMenu cornerMenu(int wi) {
+        javax.swing.JMenu m = new javax.swing.JMenu("Pašalinti kampą");
+        m.setIcon(Icons.of(Icons.Kind.REMOVE_POINT, 16));
+        lt.duru.braizytojas.model.WindowUnit u = spec.windows().get(wi);
+        for (int c = 0; c < lt.duru.braizytojas.model.WindowUnit.CORNERS.size(); c++) {
+            int corner = c;
+            javax.swing.JMenuItem it = new javax.swing.JMenuItem(lt.duru.braizytojas.model.WindowUnit.CORNERS.get(c));
+            it.setEnabled(u.withoutCorner(c) != null);
+            it.addActionListener(e -> removeWindowCorner(wi, corner));
+            m.add(it);
+        }
+        m.setEnabled(hasRemovableCorner(u));
+        return m;
+    }
+
+    /** Pašalina lango kampą; langas tampa laisvo kontūro, todėl įstrižainę galima toliau tempti. */
+    private void removeWindowCorner(int wi, int corner) {
+        lt.duru.braizytojas.model.WindowUnit r = spec.windows().get(wi).withoutCorner(corner);
+        if (r == null) return;
+        winVert = -1;
+        setWindow(wi, r);
+        loadWindowProps();
+        hint("Kampas pašalintas. Taškus galima tempti, „Stačiakampis“ grąžina visus kampus.");
     }
 
     /** Pasirinktas langas – vėl stačiakampis (dabartinių gabaritų). */
@@ -5554,10 +5592,18 @@ final class DoorDesigner extends JFrame {
                     setWindow(wi, new lt.duru.braizytojas.model.WindowUnit(0, 0, 0, 0, 0, u.profile(), o.split(k, 0.5), u.bars()));
                 });
             } else {
+                // Spustelėta prie pat kampo – jį galima pašalinti iš karto
+                for (int c = 0; c < lt.duru.braizytojas.model.WindowUnit.CORNERS.size(); c++) {
+                    int corner = c, k = u.cornerVertex(c);
+                    if (k < 0 || screen(u.outline().vertex(k).x(), u.outline().vertex(k).y()).distance(x, y) > 12) continue;
+                    item(m, "Pašalinti šį kampą", Icons.Kind.REMOVE_POINT, () -> removeWindowCorner(wi, corner))
+                            .setEnabled(u.withoutCorner(c) != null);
+                }
                 int seg = windowEdgeAt(u.outline(), x, y);
                 if (seg >= 0) {
                     item(m, "Pridėti tašką čia", Icons.Kind.ADD_POINT, () -> insertWindowVertex(wi, seg, x, y));
                 }
+                m.add(cornerMenu(wi));
                 item(m, "Laisvas kontūras", Icons.Kind.CURVE, DoorDesigner.this::windowToFree).setEnabled(!u.free());
                 item(m, "Stačiakampis langas", Icons.Kind.RESET_RECT, DoorDesigner.this::windowToRect).setEnabled(u.shaped());
                 m.add(barItems(barsMenu(u.bars(), DoorDesigner.this::applyWindowBars), x, y));

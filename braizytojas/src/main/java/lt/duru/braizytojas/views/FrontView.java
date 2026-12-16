@@ -227,6 +227,14 @@ public final class FrontView {
         double bw = lt.duru.braizytojas.model.WindowUnit.BEAD_W, rest = u.profile() - bw;
         if (rest > 1) d.outline(u.outline().offset(rest, rest), THIN, false);
         double cx = (ib[0] + ib[2]) / 2, cy = (ib[1] + ib[3]) / 2, a = Math.min(ib[2] - ib[0], ib[3] - ib[1]) * 0.18;
+        if (u.free()) {
+            // Trikampiame ar nuožulniame lange gabaritų vidurys gali būti ant staktos
+            double[] m = in.centroid();
+            if (in.contains(m[0], m[1])) {
+                cx = m[0];
+                cy = m[1];
+            }
+        }
         java.util.List<lt.duru.braizytojas.model.GlassBars.Piece> bars = u.barPieces();
         if (!bars.isEmpty()) {
             for (double[] l : lt.duru.braizytojas.model.GlassBars.edges(bars)) d.line(l[0], l[1], l[2], l[3], THIN);
