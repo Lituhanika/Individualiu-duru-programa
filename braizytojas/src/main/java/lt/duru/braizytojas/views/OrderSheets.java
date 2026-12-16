@@ -40,6 +40,20 @@ public final class OrderSheets {
         "Gauta į apdailos barą", "Kada įvykdyti", "Kaustymas", "Paduota į sandėlį", "Pagaminimo data"};
     static final double TXT = 2.6, SMALL = 2.2;
 
+    /** Pozicijos bloko viršus, pusės lapo aukštis ir žemiausia teksto eilutė (po ja – lapo numeris). */
+    private static final double TOP = 246, HALF = 120, BOTTOM = 8;
+
+    /** Dar neišspausdintos pozicijos detalės ir pastabos. */
+    private record Rest(List<Item> rows, List<String> lines) {
+        boolean isEmpty() {
+            return rows.isEmpty() && lines.isEmpty();
+        }
+    }
+
+    /** Pozicijos blokas: eskizo primityvai ir tai, kas netilpo. */
+    private record Block(List<Prim> sketch, Rest rest) {
+    }
+
     private OrderSheets() {
     }
 
@@ -52,24 +66,41 @@ public final class OrderSheets {
 
     /** Visi užsakymo lapai: pozicijų lapai ir medžiagų suvestinė. */
     public static List<Sheet> build(Order o) {
-        List<Sheet> out = new ArrayList<>();
-        int pages = (o.size() + 1) / 2;
-        for (int pg = 0; pg < pages; pg++) {
-            Drawing d = new Drawing(1);
-            List<Prim> prims = new ArrayList<>();
-            header(d, o, pg + 1, pages + 1);
-            double top = 246;
-            for (int k = 0; k < 2; k++) {
-                int idx = pg * 2 + k;
-                if (idx >= o.size()) break;
-                double blockTop = top - k * 120;
-                prims.addAll(block(d, o, o.position(idx), blockTop));
-                if (k == 0 && idx + 1 < o.size()) d.line(X0, blockTop - 118, X1, blockTop - 118, THIN);
+        // Dvi pozicijos lape, jei abi telpa į savo puslapio pusę; didesnė (daug langų, pastabų) gauna visą lapą, o
+        // netelpančios detalės ir pastabos perkeliamos į tęsinio lapą
+        List<Drawing> pages = new ArrayList<>();
+        List<List<Prim>> sketches = new ArrayList<>();
+        boolean half = false; // paskutinio lapo apatinė pusė laisva
+        for (Position pos : o.positions()) {
+            boolean small = block(new Drawing(1), pos, TOP, TOP - HALF + 4).rest().isEmpty();
+            if (half && small) {
+                Drawing d = pages.get(pages.size() - 1);
+                d.line(X0, TOP - HALF + 2, X1, TOP - HALF + 2, THIN);
+                sketches.get(sketches.size() - 1).addAll(block(d, pos, TOP - HALF, BOTTOM).sketch());
+                half = false;
+                continue;
             }
-            prims.addAll(d.prims());
-            out.add(new Sheet("Užsakymas " + o.number() + " – " + (pg + 1), Sheet.A4_W, Sheet.A4_H, prims));
+            Drawing d = new Drawing(1);
+            Block b = block(d, pos, TOP, small ? TOP - HALF + 4 : BOTTOM);
+            pages.add(d);
+            sketches.add(new ArrayList<>(b.sketch()));
+            half = small;
+            for (Rest rest = b.rest(); !rest.isEmpty();) {
+                Drawing more = new Drawing(1);
+                more.text(X0, TOP - 4, 4, pos.mark() + "   " + pos.qty() + " vnt. (tęsinys)", Align.LEFT, 0, true);
+                rest = details(more, rest, pos.qty(), X0, TOP - 12, BOTTOM);
+                pages.add(more);
+                sketches.add(new ArrayList<>());
+            }
         }
-        out.add(summary(o, pages + 1, pages + 1));
+        List<Sheet> out = new ArrayList<>();
+        for (int i = 0; i < pages.size(); i++) {
+            header(pages.get(i), o, i + 1, pages.size() + 1);
+            List<Prim> prims = sketches.get(i);
+            prims.addAll(pages.get(i).prims());
+            out.add(new Sheet("Užsakymas " + o.number() + " – " + (i + 1), Sheet.A4_W, Sheet.A4_H, prims));
+        }
+        out.add(summary(o, pages.size() + 1, pages.size() + 1));
         return out;
     }
 
@@ -94,8 +125,8 @@ public final class OrderSheets {
         d.text(X1, 3, 2.5, "- " + page + " / " + pages + " -", Align.RIGHT);
     }
 
-    /** Vienos pozicijos blokas; grąžina eskizo primityvus lapo koordinatėmis. */
-    static List<Prim> block(Drawing d, Order o, Position pos, double top) {
+    /** Vienos pozicijos blokas nuo {@code top} iki {@code limit} (žemiausios teksto eilutės). */
+    private static Block block(Drawing d, Position pos, double top, double limit) {
         DoorSpec s = pos.spec();
         DoorGeometry g = DoorGeometry.of(s);
         List<Item> items = CutList.build(s);
@@ -135,8 +166,6 @@ public final class OrderSheets {
                 y -= 3;
             }
         }
-        y = partsTable(d, items, pos.qty(), x, y - 1);
-
         List<String> lines = new ArrayList<>();
         if (!s.info(Info.SEALS).isBlank()) lines.add(s.info(Info.SEALS));
         if (s.doubleDoor()) {
@@ -163,13 +192,26 @@ public final class OrderSheets {
         OrderSummary.decorBeadsByProfile(items, pos.qty()).forEach((profile, m) -> lines.add(String.format(
                 java.util.Locale.forLanguageTag("lt"), "Dekoratyvinių stiklajuosčių %s iš viso: %.2f m", profile, m)));
         lines.addAll(hardwareLines(s));
-        for (String l : lines) {
-            for (String part : SheetLayout.wrap(l, X1 - x, TXT)) {
+        return new Block(prims, details(d, new Rest(tableRows(items), lines), pos.qty(), x, y - 1, limit));
+    }
+
+    /** Detalių lentelė ir pastabos iki {@code limit}; grąžina, kas netilpo. */
+    private static Rest details(Drawing d, Rest r, int qty, double x, double y, double limit) {
+        if (!r.rows().isEmpty()) {
+            int fit = Math.min(r.rows().size(), Math.max(0, (int) Math.floor((y - limit) / ROW_H + 1e-9)));
+            if (fit > 0) y = partsTable(d, r.rows().subList(0, fit), qty, x, y);
+            if (fit < r.rows().size()) return new Rest(r.rows().subList(fit, r.rows().size()), r.lines());
+        }
+        for (int i = 0; i < r.lines().size(); i++) {
+            List<String> parts = SheetLayout.wrap(r.lines().get(i), X1 - x, TXT);
+            // Pastaba neskaidoma tarp lapų
+            if (y - (parts.size() - 1) * 3.5 < limit) return new Rest(List.of(), r.lines().subList(i, r.lines().size()));
+            for (String part : parts) {
                 d.text(x, y, TXT, part, Align.LEFT);
                 y -= 3.5;
             }
         }
-        return prims;
+        return new Rest(List.of(), List.of());
     }
 
     /** Furnitūros ir gamybos pastabos, kaip užsakymo lape. */
@@ -197,15 +239,21 @@ public final class OrderSheets {
         return l;
     }
 
-    /** Detalių lentelė: pavadinimas, profilis, ilgis, kiekis (su durų kiekiu); grąžina apačios y. */
-    static double partsTable(Drawing d, List<Item> items, int doorQty, double x, double top) {
-        List<Item> rows = items.stream()
+    /** Užsakymo lapo lentelės eilutės: staktos, apvadų, varčios, filingų ir stiklų ruošiniai. */
+    private static List<Item> tableRows(List<Item> items) {
+        return items.stream()
                 .filter(i -> i.kind() == Kind.FRAME || i.kind() == Kind.ARCHITRAVE
                         || (i.kind() == Kind.LEAF_PART && i.name().startsWith("Varčios"))
                         || i.kind() == Kind.PANEL || i.kind() == Kind.GLASS)
                 .toList();
+    }
+
+    private static final double ROW_H = 3.9;
+
+    /** Detalių lentelė: pavadinimas, profilis, ilgis, kiekis (su durų kiekiu); grąžina apačios y. */
+    private static double partsTable(Drawing d, List<Item> rows, int doorQty, double x, double top) {
         double[] cols = {58, 22, 19, 14};
-        double rh = 3.9;
+        double rh = ROW_H;
         double w = 0;
         for (double c : cols) w += c;
         double bottom = top - rh * rows.size();

@@ -57,7 +57,7 @@ Paleidimo problemoms ištirti paketas taip pat turi:
 
 Sudaromi pagal įmonėje naudojamą užsakymo lapą:
 
-- **Užsakymo lapai (A4, po dvi pozicijas):**
+- **Užsakymo lapai (A4, po dvi pozicijas; daug detalių turinti pozicija gauna visą lapą, o kas netelpa – tęsinio lapą):**
   - gamybos etapų žymų lentelė (priėmimo data, mechaninis cechas, apdailos baras, kaustymas, sandėlis, pagaminimo data);
   - užsakymo Nr., terminas, eskizas „Vaizdas iš varstymo pusės“ su matmenimis;
   - tipas, spalva, apvadų sujungimo kampai;

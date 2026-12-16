@@ -2,7 +2,6 @@ package lt.duru.braizytojas.io;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -85,9 +84,7 @@ public final class CatalogFile {
         if (!t.fills().isEmpty()) p.setProperty("fills", String.join(",", new TreeSet<>(t.fills()).stream().map(String::valueOf).toList()));
         p.setProperty("design.count", String.valueOf(t.design().size()));
         for (int i = 0; i < t.design().size(); i++) p.setProperty("design." + (i + 1), t.design().get(i).encode());
-        try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-            p.store(w, "Duru braizytojo dizainas");
-        }
+        SafeFile.write(file, w -> p.store(w, "Duru braizytojo dizainas"));
     }
 
     public static DesignTemplate load(Path file) throws IOException {

@@ -241,6 +241,9 @@ public record DoorGeometry(
                 frameOut, pair, passive, visLeft, visRight);
     }
 
+    /** Mažiausias bet kurios dvivėrių durų varčios matomas plotis skaičiavimuose, mm (gamybai – žr. patikrą). */
+    private static final double MIN_PAIR_LEAF = 100;
+
     /**
      * Dvivėrių durų varčių ribos x kryptimi: {aktyviosios kairė, dešinė, pasyviosios kairė, dešinė, pasyviosios matomos
      * dalies kairė, dešinė}. {@code left}..{@code right} – abiejų varčių plotas (kaip viengubos varčios),
@@ -253,6 +256,9 @@ public record DoorGeometry(
         double gap = s.get(Param.LEAF_GAP), lap = s.get(Param.LEAF_LAP);
         double span = right - left;
         double wa = s.get(Param.ACTIVE_LEAF_W) > 0 ? s.get(Param.ACTIVE_LEAF_W) : (span - gap) / 2;
+        // Abiem varčioms visada lieka bent šiek tiek vietos – per platų dydį praneša patikra, o ne sugriūva skaičiavimas
+        double least = Math.min(MIN_PAIR_LEAF, (span - gap) / 2);
+        wa = Math.max(least, Math.min(span - gap - least, wa));
         if (activeLeft) {
             double m = left + wa;
             return new double[] {left, m, m - lap + gap, right, m + gap, right};

@@ -92,7 +92,10 @@ public final class ProjectFile {
         Properties p = new Properties();
         try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             p.load(r);
+        } catch (java.nio.charset.CharacterCodingException | IllegalArgumentException e) {
+            throw new IOException("Failas sugadintas arba tai ne durų projektas.", e);
         }
+        if (!isProject(p)) throw new IOException("Tai ne durų projekto failas (jame nėra durų duomenų).");
         List<String> warnings = new ArrayList<>();
         String count = p.getProperty("doors.count");
         if (count == null) {
@@ -129,6 +132,10 @@ public final class ProjectFile {
             n = 1;
             warnings.add("Neteisingas pozicijų skaičius „" + count + "“.");
         }
+        if (n > MAX_POSITIONS) {
+            warnings.add("Neteisingas pozicijų skaičius „" + count + "“ – įkelta " + MAX_POSITIONS + ".");
+            n = MAX_POSITIONS;
+        }
         o.clearPositions();
         for (int i = 1; i <= Math.max(1, n); i++) {
             String prefix = "door." + i + ".";
@@ -137,6 +144,16 @@ public final class ProjectFile {
             o.addPosition(new Position(mark, qty, read(merged(p, prefix), "", warnings)));
         }
         return new LoadedOrder(o, warnings);
+    }
+
+    /** Daugiausia pozicijų viename užsakyme (apsauga nuo sugadinto failo). */
+    private static final int MAX_POSITIONS = 1000;
+
+    /** Ar faile yra bent vienas projekto raktas (kitaip tai svetimas ar tuščias failas). */
+    private static boolean isProject(Properties p) {
+        java.util.Set<String> known = new java.util.HashSet<>(List.of("doors.count", FORMAT, "construction", "leaf_type", "design.count"));
+        for (Param q : Param.values()) known.add(q.key());
+        return p.stringPropertyNames().stream().anyMatch(k -> known.contains(k) || k.startsWith("door."));
     }
 
     /** Pozicijos raktai: pirmiausia bendri {@code door.all.*}, po to konkrečios pozicijos {@code door.N.*}. */
@@ -152,9 +169,7 @@ public final class ProjectFile {
     }
 
     private static void store(Properties p, Path file) throws IOException {
-        try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-            p.store(w, "Duru braizytojo projektas");
-        }
+        SafeFile.write(file, w -> p.store(w, "Duru braizytojo projektas"));
     }
 
     /**

@@ -125,6 +125,37 @@ class DoubleDoorTest {
     }
 
     @Test
+    void perPlatiAktyviojiTikKlaidaNeLuzis() {
+        DoorSpec s = doors();
+        for (int w = 1; w <= 1500; w += 7) {
+            s.set(Param.ACTIVE_LEAF_W, w);
+            List<Issue> issues = Validator.validate(s);
+            if (w > 1400) assertTrue(issues.stream().anyMatch(i -> i.isError() && i.param() == Param.ACTIVE_LEAF_W
+                    && i.message().contains("jai nelieka vietos")), w + " " + issues);
+            assertFalse(lt.duru.braizytojas.views.SheetLayout.build(s).sheets().isEmpty());
+            assertFalse(CutList.build(s).isEmpty());
+        }
+        // Anga sumažinama iki ankstesnės lūžio ribos
+        s.set(Param.ACTIVE_LEAF_W, 800);
+        s.set(Param.OPENING_W, 853);
+        assertTrue(Validator.hasErrors(Validator.validate(s)));
+    }
+
+    @Test
+    void arkiniuIrNuozulniuDuruSarasasNepriklausoNuoVarcios() {
+        DoorSpec s = doors();
+        s.set(Param.ARCH_RISE, 300);
+        assertEquals(CutList.build(s), CutList.build(s.otherLeaf()));
+        // Nuožulnus viršus: šonai skirtingo ilgio – negali susikeisti
+        s = doors();
+        s.setConstruction(Construction.DIZAINAS);
+        s.setContour(new Outline(List.of(new Outline.Vertex(0, 0, 0), new Outline.Vertex(1400, 0, 0),
+                new Outline.Vertex(1400, 2000, 0), new Outline.Vertex(0, 2300, 0))));
+        assertTrue(rows(s).get("Staktos šonas (aktyviosios pusė)").length() > rows(s).get("Staktos šonas (pasyviosios pusė)").length());
+        assertEquals(CutList.build(s), CutList.build(s.otherLeaf()));
+    }
+
+    @Test
     void kontūroKarpymasPagalX() {
         Outline r = Outline.rect(1000, 2000).clipX(200, 700);
         double[] b = r.bounds();

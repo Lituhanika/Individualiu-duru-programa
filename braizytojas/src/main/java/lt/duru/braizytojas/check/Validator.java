@@ -74,9 +74,12 @@ public final class Validator {
 
         // Varčios matmenys
         if (g.passive()) {
-            if (g.visibleW() < MIN_PASSIVE_W) {
-                out.add(error(Param.ACTIVE_LEAF_W, "Pasyvioji varčia per siaura: matoma " + Fmt.mm(g.visibleW())
-                        + " mm (mažiausiai " + Fmt.mm(MIN_PASSIVE_W)
+            // Abiejų varčių vieta be tarpo; įvestas aktyviosios plotis gali būti ir didesnis, nei telpa
+            double room = g.visibleW() + DoorGeometry.of(s.otherLeaf()).leafW(), wa = s.get(Param.ACTIVE_LEAF_W);
+            double left = wa > 0 ? room - wa : g.visibleW();
+            if (left < MIN_PASSIVE_W) {
+                out.add(error(Param.ACTIVE_LEAF_W, "Pasyvioji varčia per siaura: "
+                        + (left > 0 ? "matoma " + Fmt.mm(left) + " mm" : "jai nelieka vietos") + " (mažiausiai " + Fmt.mm(MIN_PASSIVE_W)
                         + " mm). Sumažinkite aktyviosios varčios plotį arba padidinkite angos plotį."));
             }
         } else if (g.leafW() < MIN_LEAF_W) {

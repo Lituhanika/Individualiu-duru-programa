@@ -84,6 +84,58 @@ class OrderTest {
     }
 
     @Test
+    void svetimasArSugadintasFailasNeatidaromas() throws Exception {
+        Path f = dir.resolve("x.durys");
+        for (String bad : new String[] {"", "labas pasauli", "a=1\nb=2", "profile=\\uZZZZ"}) {
+            Files.writeString(f, bad, StandardCharsets.UTF_8);
+            org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> ProjectFile.loadOrder(f), bad);
+        }
+        Files.write(f, new byte[] {'P', 'K', 3, 4, (byte) 0xFF, (byte) 0xFE});
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> ProjectFile.loadOrder(f));
+        // Senas failas be „format“, tik su parametrais – atidaromas
+        Files.writeString(f, "opening_w=950\n", StandardCharsets.UTF_8);
+        assertEquals(950, ProjectFile.loadOrder(f).order().position(0).spec().get(Param.OPENING_W));
+    }
+
+    @Test
+    void issaugantNeliekaLaikinuFailuIrPerrasoma() throws Exception {
+        Path f = dir.resolve("p.durys");
+        Order o = new Order();
+        ProjectFile.saveOrder(o, f);
+        o.setNumber("77");
+        ProjectFile.saveOrder(o, f);
+        assertEquals("77", ProjectFile.loadOrder(f).order().number());
+        try (var files = Files.list(dir)) {
+            assertEquals(List.of(f), files.toList());
+        }
+        // Vietoje failo – netuščias aplankas: klaida, laikinas failas pašalinamas
+        Path blocked = Files.createDirectories(dir.resolve("b.durys"));
+        Files.writeString(blocked.resolve("a.txt"), "a");
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> ProjectFile.saveOrder(o, blocked));
+        try (var files = Files.list(dir)) {
+            assertEquals(2, files.count());
+        }
+    }
+
+    @Test
+    void ilgosPastabosKeliamosITesinioLapa() {
+        Order o = new Order();
+        o.add(new DoorSpec());
+        String notes = String.join(";", java.util.stream.IntStream.rangeClosed(1, 90).mapToObj(i -> "pastaba nr. " + i).toList());
+        o.position(0).spec().setInfo(lt.duru.braizytojas.model.Info.NOTES, notes);
+        List<Sheet> sheets = OrderSheets.build(o);
+        assertEquals(4, sheets.size()); // ilgoji pozicija – 2 lapai, trumpoji – atskiras, suvestinė
+        List<Prim.Text> texts = sheets.stream().flatMap(s -> s.prims().stream()).filter(p -> p instanceof Prim.Text)
+                .map(p -> (Prim.Text) p).toList();
+        for (int i = 1; i <= 90; i++) {
+            String n = "pastaba nr. " + i;
+            assertEquals(1, texts.stream().filter(t -> t.text().equals(n)).count(), n);
+        }
+        assertTrue(texts.stream().filter(t -> t.text().startsWith("pastaba")).allMatch(t -> t.y() >= 8));
+        assertTrue(texts.stream().anyMatch(t -> t.text().equals("VD1   1 vnt. (tęsinys)")));
+    }
+
+    @Test
     void uzsakymoLapaiPoDviPozicijasIrSuvestine() {
         Order o = new Order();
         o.add(new DoorSpec());

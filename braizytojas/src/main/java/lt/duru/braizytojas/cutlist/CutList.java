@@ -63,6 +63,7 @@ public final class CutList {
     }
 
     public static List<Item> build(DoorSpec s) {
+        s = s.main(); // sąrašas – visoms durims, nesvarbu, kuri varčia rodoma
         DoorGeometry g = DoorGeometry.of(s);
         List<Item> items = new ArrayList<>();
         String frameMat = s.info(Info.FRAME_MATERIAL);
