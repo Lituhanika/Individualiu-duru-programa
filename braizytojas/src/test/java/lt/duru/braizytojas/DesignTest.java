@@ -122,6 +122,34 @@ class DesignTest {
     }
 
     @Test
+    void patikraPagalTikrasFormas() {
+        DoorSpec s = design();
+        DesignElement glass = new DesignElement(Kind.GLASS, Shape.CIRCLE, 250, 1300, 300, 300, 0, 0, 8, 4);
+        // Apvalus griovelis 20 mm aplink apvalų stiklą – jo nekerta
+        s.setDesign(List.of(glass, new DesignElement(Kind.GROOVE, Shape.CIRCLE, 230, 1280, 340, 340, 0, 0, 8, 4)));
+        assertTrue(Validator.validate(s).isEmpty(), Validator.validate(s).toString());
+        // Pastumtas 30 mm – jau kerta
+        s.setDesign(List.of(glass, new DesignElement(Kind.GROOVE, Shape.CIRCLE, 260, 1280, 340, 340, 0, 0, 8, 4)));
+        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.message().contains("Griovelis kerta")));
+        // Dekoratyvinis profilis (rėmelis) aplink stiklą jo nedengia
+        s.setDesign(List.of(glass, new DesignElement(Kind.PROFILE, Shape.RECT, 200, 1250, 400, 400, 0, 0, 20, 4)));
+        assertTrue(Validator.validate(s).isEmpty(), Validator.validate(s).toString());
+        // Du apskritimai įstrižai: gabaritai persidengia, tarp pačių stiklų – 200·√2 − 200 = 82,8 mm
+        s.setDesign(List.of(new DesignElement(Kind.GLASS, Shape.CIRCLE, 150, 1300, 200, 200, 0, 0, 8, 4),
+                new DesignElement(Kind.GLASS, Shape.CIRCLE, 340, 1490, 200, 200, 0, 0, 8, 4)));
+        assertTrue(Validator.validate(s).isEmpty(), Validator.validate(s).toString());
+        // Arčiau: 160·√2 − 200 = 26,3 mm – per mažai medienos, bet ne persidengimas
+        s.setDesign(List.of(new DesignElement(Kind.GLASS, Shape.CIRCLE, 150, 1300, 200, 200, 0, 0, 8, 4),
+                new DesignElement(Kind.GLASS, Shape.CIRCLE, 310, 1460, 200, 200, 0, 0, 8, 4)));
+        List<Issue> near = Validator.validate(s);
+        assertEquals(1, near.size(), near.toString());
+        assertTrue(near.get(0).message().contains("26,3 mm"), near.toString());
+        // Mažesnis stiklas didesniame – persidengia
+        s.setDesign(List.of(glass, new DesignElement(Kind.PANEL, Shape.CIRCLE, 350, 1400, 100, 100, 0, 0, 8, 4)));
+        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.message().contains("persidengia")));
+    }
+
+    @Test
     void pranešimaiSusietiSuVieta() {
         DoorSpec s = design();
         s.setDesign(List.of(

@@ -54,6 +54,9 @@ public final class OrderSheets {
     private record Block(List<Prim> sketch, Rest rest) {
     }
 
+    /** Medžiagų suvestinės lapo pavadinimas. */
+    public static final String SUMMARY = "Medžiagų suvestinė";
+
     private OrderSheets() {
     }
 
@@ -93,14 +96,19 @@ public final class OrderSheets {
                 sketches.add(new ArrayList<>());
             }
         }
+        List<Drawing> sums = summary(o);
+        int total = pages.size() + sums.size();
         List<Sheet> out = new ArrayList<>();
         for (int i = 0; i < pages.size(); i++) {
-            header(pages.get(i), o, i + 1, pages.size() + 1);
+            header(pages.get(i), o, i + 1, total);
             List<Prim> prims = sketches.get(i);
             prims.addAll(pages.get(i).prims());
             out.add(new Sheet("Užsakymas " + o.number() + " – " + (i + 1), Sheet.A4_W, Sheet.A4_H, prims));
         }
-        out.add(summary(o, pages.size() + 1, pages.size() + 1));
+        for (int i = 0; i < sums.size(); i++) {
+            sums.get(i).text(X1, 3, 2.5, "- " + (pages.size() + i + 1) + " / " + total + " -", Align.RIGHT);
+            out.add(new Sheet(i == 0 ? SUMMARY : SUMMARY + " (tęsinys)", Sheet.A4_W, Sheet.A4_H, sums.get(i).prims()));
+        }
         return out;
     }
 
@@ -376,8 +384,8 @@ public final class OrderSheets {
         }
     }
 
-    /** Medžiagų suvestinė ir ruošinių lentelė. */
-    static Sheet summary(Order o, int page, int pages) {
+    /** Medžiagų suvestinė ir ruošinių lentelė (daug pozicijų – keli lapai), be lapų numerių. */
+    private static List<Drawing> summary(Order o) {
         Drawing d = new Drawing(1);
         d.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
         OrderSummary.Result r = OrderSummary.build(o);
@@ -428,8 +436,6 @@ public final class OrderSheets {
         String[] head = {"Pozicija", "Staktos viršus", "vnt.", "Staktos šonas", "vnt.", "Varčios skersinis", "vnt.",
             "Varčios šonas", "vnt."};
         double[] bc = {25, 26, 12, 26, 12, 26, 12, 26, 12};
-        double bw = 0;
-        for (double c : bc) bw += c;
         double bt = y, bh = 5;
         // Eilutės: viena pozicijai, dvivėrėms – kiekvienai varčiai (stakta – pirmoje)
         List<String[]> table = new ArrayList<>();
@@ -451,7 +457,32 @@ public final class OrderSheets {
                     len(OrderSummary.lengthOf(items, "Varčios šonas")), qty(OrderSummary.qtyOf(items, "Varčios šonas", p.qty()))});
             }
         }
-        int n = table.size();
+        List<Drawing> out = new ArrayList<>();
+        out.add(d);
+        for (int from = 0; from < table.size();) {
+            // Tiek eilučių, kiek telpa iki lapo numerio (su antrašte); likusios – tęsinio lape
+            int n = Math.min(table.size() - from, (int) Math.floor((bt - BOTTOM) / bh + 1e-9) - 1);
+            if (n > 0) {
+                blanksTable(d, head, bc, table.subList(from, from + n), bt, bh);
+                from += n;
+            }
+            if (from < table.size()) {
+                d = new Drawing(1);
+                d.rect(1, 1, Sheet.A4_W - 2, Sheet.A4_H - 2, THIN);
+                d.text(X0, 284, 3.5, "RUOŠINIŲ SUVESTINĖ (tęsinys)", Align.LEFT, 0, true);
+                d.text(X1, 284, 3.2, "Užsakymas " + o.number(), Align.RIGHT);
+                out.add(d);
+                bt = 279;
+            }
+        }
+        return out;
+    }
+
+    /** Ruošinių lentelė su antrašte nuo {@code bt} žemyn. */
+    private static void blanksTable(Drawing d, String[] head, double[] bc, List<String[]> rows, double bt, double bh) {
+        double bw = 0;
+        for (double c : bc) bw += c;
+        int n = rows.size();
         double bb = bt - bh * (n + 1);
         d.rect(X0, bb, bw, bt - bb, CONTOUR);
         double cx = X0;
@@ -463,7 +494,7 @@ public final class OrderSheets {
         for (int i = 0; i < n; i++) {
             double yb = bt - bh * (i + 2);
             d.line(X0, yb + bh, X0 + bw, yb + bh, THIN);
-            String[] cells = table.get(i);
+            String[] cells = rows.get(i);
             cx = X0;
             for (int c = 0; c < bc.length; c++) {
                 if (c == 0) d.text(cx + 1, yb + 1.5, SMALL, cells[c], Align.LEFT);
@@ -471,8 +502,6 @@ public final class OrderSheets {
                 cx += bc[c];
             }
         }
-        d.text(X1, 3, 2.5, "- " + page + " / " + pages + " -", Align.RIGHT);
-        return new Sheet("Medžiagų suvestinė", Sheet.A4_W, Sheet.A4_H, d.prims());
     }
 
     private static String len(double v) {

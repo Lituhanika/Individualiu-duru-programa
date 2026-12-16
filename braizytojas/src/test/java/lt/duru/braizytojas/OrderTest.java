@@ -136,6 +136,26 @@ class OrderTest {
     }
 
     @Test
+    void suvestineSuDaugPozicijuKeliuoseLapuose() {
+        Order o = new Order();
+        while (o.size() < 130) o.add(new DoorSpec());
+        List<Sheet> sums = OrderSheets.build(o).stream().filter(s -> s.title().startsWith(OrderSheets.SUMMARY)).toList();
+        assertTrue(sums.size() > 2, "lapų " + sums.size());
+        List<String> cells = new java.util.ArrayList<>();
+        for (Sheet sh : sums) {
+            for (Prim p : sh.prims()) {
+                Bounds b = new Bounds();
+                p.extend(b);
+                assertTrue(b.minY >= 0 && b.maxY <= sh.height(), sh.title() + " " + p);
+                if (p instanceof Prim.Text t) cells.add(t.text());
+            }
+        }
+        for (int i = 1; i <= 130; i++) assertEquals(1, java.util.Collections.frequency(cells, "1-VD" + i), "VD" + i);
+        int total = OrderSheets.build(o).size();
+        assertTrue(cells.contains("- " + total + " / " + total + " -"));
+    }
+
+    @Test
     void uzsakymoLapaiPoDviPozicijasIrSuvestine() {
         Order o = new Order();
         o.add(new DoorSpec());

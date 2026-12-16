@@ -429,6 +429,61 @@ public final class MainFrame extends JFrame {
         updateTitle();
     }
 
+    // ---------- Automatinės kopijos ----------
+
+    private static final int BACKUP_MS = 30_000;
+    private final lt.duru.braizytojas.io.Recovery recovery =
+            new lt.duru.braizytojas.io.Recovery(lt.duru.braizytojas.io.Recovery.defaultDir());
+
+    /** Pasiūlo atkurti po avarijos likusį darbą ir pradeda periodiškai kopijuoti neišsaugotus pakeitimus. */
+    public void startRecovery() {
+        for (lt.duru.braizytojas.io.Recovery.Copy c : recovery.orphans()) {
+            if (offerRecovery(c)) break;
+        }
+        new javax.swing.Timer(BACKUP_MS, e -> backup()).start();
+    }
+
+    /** Grąžina {@code true}, jei kopija atkurta. */
+    private boolean offerRecovery(lt.duru.braizytojas.io.Recovery.Copy c) {
+        String when = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .format(c.time().toInstant().atZone(java.time.ZoneId.systemDefault()));
+        Object[] options = {"Atkurti", "Ištrinti kopiją", "Vėliau"};
+        int r = JOptionPane.showOptionDialog(this, "Praėjusį kartą programa užsidarė neišsaugojus pakeitimų.\n\nProjektas: "
+                + (c.original() == null ? "dar neišsaugotas" : c.original()) + "\nKopija: " + when
+                + "\n\nAtkurti? Projekto failas nepasikeis, kol patys neišsaugosite.", "Rasta automatinė kopija",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+        if (r == 1) recovery.discard(c);
+        return r == 0 && restore(c);
+    }
+
+    private boolean restore(lt.duru.braizytojas.io.Recovery.Copy c) {
+        try {
+            ProjectFile.LoadedOrder l = ProjectFile.loadOrder(c.path());
+            setOrder(l.order(), c.original());
+            saved = null; // atkurtas darbas – dar neišsaugotas
+            updateTitle();
+            // Senoji kopija šalinama tik tada, kai jau yra nauja
+            if (backup()) recovery.discard(c);
+            status.setText("Atkurta iš automatinės kopijos – išsaugokite projektą.");
+            return true;
+        } catch (IOException e) {
+            error("Nepavyko atkurti kopijos", e);
+            return false;
+        }
+    }
+
+    /** Neišsaugotų pakeitimų kopija; {@code false} – nepavyko. Viską išsaugojus kopija pašalinama. */
+    private boolean backup() {
+        try {
+            if (dirty()) recovery.update(order, file);
+            else recovery.clear();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            status.setText("Nepavyko įrašyti automatinės kopijos: " + e.getMessage());
+            return false;
+        }
+    }
+
     private void updateTitle() {
         String name = file == null ? "Naujas projektas" : file.getFileName().toString();
         setTitle((dirty() ? "* " : "") + name + " – " + APP);
@@ -451,6 +506,7 @@ public final class MainFrame extends JFrame {
         saved = o.copy();
         file = f;
         current = 0;
+        recovery.clear();
         orderPanel.load(order, 0);
         priceTab.load(order);
         params.load(spec());
@@ -488,6 +544,7 @@ public final class MainFrame extends JFrame {
             ProjectFile.saveOrder(order, p);
             file = p;
             saved = order.copy();
+            recovery.clear();
             updateTitle();
             status.setText("Išsaugota: " + p);
             return true;
@@ -507,6 +564,7 @@ public final class MainFrame extends JFrame {
 
     private void exit() {
         if (confirmDiscard()) {
+            recovery.clear();
             dispose();
             System.exit(0);
         }

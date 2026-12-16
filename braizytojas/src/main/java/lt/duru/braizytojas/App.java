@@ -49,6 +49,7 @@ public final class App {
                     frame.setVisible(true);
                     started = true;
                     if (file != null) frame.open(file);
+                    frame.startRecovery();
                 } catch (Throwable e) {
                     startupError(e);
                 }
@@ -115,7 +116,8 @@ public final class App {
             switch (args[i]) {
                 case "--pdf" -> PdfExporter.export(OrderSheets.allSheets(order), "Užsakymas " + order.number(), out);
                 case "--png-order" -> SimpleExporters.png(orderSheets.get(0), 150, out);
-                case "--png-summary" -> SimpleExporters.png(orderSheets.get(orderSheets.size() - 1), 150, out);
+                case "--png-summary" -> SimpleExporters.png(orderSheets.stream()
+                        .filter(q -> q.title().equals(OrderSheets.SUMMARY)).findFirst().orElseThrow(), 150, out);
                 case "--dxf" -> DxfExporter.export(order, layout.scale(), out);
                 case "--png" -> SimpleExporters.png(layout.drawing(), 150, out);
                 case "--png2" -> SimpleExporters.png(layout.cutListView(), 150, out);

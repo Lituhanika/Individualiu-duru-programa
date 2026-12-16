@@ -389,12 +389,15 @@ public final class Validator {
             if (!outside.isEmpty() && area(outside) > 1) {
                 out.add(error(null, "Dizaino elementas " + name + " išeina už varčios ribų.").on(Issue.Target.ELEMENT, i));
             }
-            if (cut && overlaps(b, g.lockBody(), g.leafLeft(), g.leafBottom())) {
+            if (cut && overlaps(b, g.lockBody(), g.leafLeft(), g.leafBottom())
+                    && distance(e.region(), lockArea(g)) < 0) {
                 out.add(error(Param.LOCK_BACKSET, "Dizaino elementas " + name + " kerta spynos korpusą.").on(Issue.Target.ELEMENT, i));
             }
             for (int j = i + 1; j < els.size(); j++) {
                 DesignElement f = els.get(j);
+                // Pirma – greitai pagal gabaritus, arti esantiems – pagal tikras formas (apvalios, pasuktos, žiedai)
                 double gap = gap(b, f.footprint());
+                if (gap < DESIGN_EDGE) gap = distance(e.region(), f.region());
                 boolean cut2 = f.kind().removesMaterial();
                 if (cut && cut2 && gap < 0) {
                     out.add(error(null, "Dizaino elementai " + (i + 1) + " ir " + (j + 1) + " persidengia.").on(Issue.Target.ELEMENT, i, j));
@@ -422,6 +425,51 @@ public final class Validator {
         double dx = Math.max(a[0] - b[2], b[0] - a[2]);
         double dy = Math.max(a[1] - b[3], b[1] - a[3]);
         return Math.max(dx, dy);
+    }
+
+    private static Area lockArea(DoorGeometry g) {
+        Rect r = g.lockBody();
+        return new Area(new java.awt.geom.Rectangle2D.Double(r.x() - g.leafLeft(), r.y() - g.leafBottom(), r.w(), r.h()));
+    }
+
+    /** Tikras atstumas tarp dviejų formų kraštų, mm; -1 – formos persidengia plotu. */
+    static double distance(Area a, Area b) {
+        Area both = new Area(a);
+        both.intersect(b);
+        if (!both.isEmpty() && area(both) > 1) return -1;
+        List<double[]> p = segments(a), q = segments(b);
+        double best = Double.MAX_VALUE;
+        for (double[] s : p) {
+            for (double[] t : q) {
+                best = Math.min(best, Math.min(
+                        Math.min(java.awt.geom.Line2D.ptSegDist(t[0], t[1], t[2], t[3], s[0], s[1]),
+                                java.awt.geom.Line2D.ptSegDist(t[0], t[1], t[2], t[3], s[2], s[3])),
+                        Math.min(java.awt.geom.Line2D.ptSegDist(s[0], s[1], s[2], s[3], t[0], t[1]),
+                                java.awt.geom.Line2D.ptSegDist(s[0], s[1], s[2], s[3], t[2], t[3]))));
+            }
+        }
+        return Math.round(best * 10) / 10.0;
+    }
+
+    /** Formos kontūro atkarpos {x1, y1, x2, y2} (lankai suskaidyti 0,1 mm tikslumu). */
+    private static List<double[]> segments(Area a) {
+        List<double[]> out = new ArrayList<>();
+        double[] c = new double[6];
+        double sx = 0, sy = 0, x = 0, y = 0;
+        for (java.awt.geom.PathIterator it = a.getPathIterator(null, 0.1); !it.isDone(); it.next()) {
+            int type = it.currentSegment(c);
+            if (type == java.awt.geom.PathIterator.SEG_MOVETO) {
+                sx = x = c[0];
+                sy = y = c[1];
+                continue;
+            }
+            double nx = type == java.awt.geom.PathIterator.SEG_CLOSE ? sx : c[0];
+            double ny = type == java.awt.geom.PathIterator.SEG_CLOSE ? sy : c[1];
+            out.add(new double[] {x, y, nx, ny});
+            x = nx;
+            y = ny;
+        }
+        return out;
     }
 
     private static boolean overlaps(double[] local, DoorGeometry.Rect r, double ox, double oy) {

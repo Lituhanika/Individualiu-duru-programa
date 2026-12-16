@@ -63,7 +63,7 @@ Sudaromi pagal įmonėje naudojamą užsakymo lapą:
   - tipas, spalva, apvadų sujungimo kampai;
   - detalių lentelė (pavadinimas, profilis, ilgis, kiekis), įskaitant filingus ir stiklus (plotis × storis, aukštis);
   - apifrezuotas varčios matmuo, filingas, tarpinės, furnitūra ir pastabos.
-- **Medžiagų suvestinė:**
+- **Medžiagų suvestinė** (daug pozicijų – keli lapai)**:**
   - dažai (pagal spalvą), impregnatorius, gruntas ir tarpinės;
   - filingai ir stiklai m² pagal medžiagą ir storį, stiklajuostės metrais pagal profilį;
   - durų plotas ir dažomas plotas, medienos tūris pagal rūšį;
@@ -361,7 +361,7 @@ Lango apačioje nuolat rodomas patikros rezultatas. Tikrinama, ar:
 
 - kontūras tinka durims: kraštinės nesikerta, šonai vertikalūs ir pakankamai aukšti vyriams bei spynai (bent 1500 mm);
 - dizaino elementai yra varčios kontūro viduje;
-- išpjovos nepersidengia ir tarp jų lieka bent 40 mm medienos;
+- išpjovos nepersidengia ir tarp jų lieka bent 40 mm medienos (atstumas matuojamas pagal tikrą formą – apvalią, pasuktą ar žiedą, ne pagal gabaritus);
 - išpjovos nekerta spynos korpuso;
 - grioveliai nekerta išpjovų ar įdėklų, o uždedami elementai (juostos, profiliai, rankenos) jų nedengia.
 
@@ -413,6 +413,8 @@ Skirtuke **„Kainodara“** kaina skaičiuojama iš medžiagų ir darbo:
 Eksportas: *Eksportuoti → PDF – komercinis pasiūlymas*. Iš komandinės eilutės: `--offer pasiulymas.pdf`.
 
 ## Eksportas ir spausdinimas
+
+**Automatinės kopijos.** Kol projekte yra neišsaugotų pakeitimų, jų kopija kas 30 sekundžių įrašoma į naudotojo aplanką `Braizytojas\Automatines kopijos`; pats projekto failas nekeičiamas. Išsaugojus projektą ar tvarkingai uždarius programą kopija pašalinama. Jei programa užsidarė netikėtai (dingo elektra, strigo kompiuteris), kitą kartą paleidus siūloma darbą atkurti.
 
 Failų pasirinkimo langai atsidaro paskutiniame naudotame aplanke – atskirai projektams, eksportui, ornamentams ir fono paveikslėliams (įsimenama ir uždarius programą). Kol aplankas neįsimintas – programos `pavyzdziai` (ornamentams ir fonui – `pavyzdziai/bandymai`).
 
