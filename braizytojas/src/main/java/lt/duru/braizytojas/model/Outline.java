@@ -79,6 +79,13 @@ public final class Outline {
             return new double[] {cx() + radius() * Math.cos(a), cy() + radius() * Math.sin(a)};
         }
 
+        /** Ar lanko apskritimo taškas yra pačiame lanke (tarp jo galų). */
+        boolean onSweep(double px, double py) {
+            double a = Math.atan2(py - cy(), px - cx()) - Math.atan2(y1 - cy(), x1 - cx());
+            double turn = 2 * Math.PI, along = ((a * Math.signum(bulge)) % turn + turn) % turn;
+            return along <= Math.abs(sweep()) + 1e-9 || along >= turn - 1e-9;
+        }
+
         /** Krypties vektorius taške t (vienetinis). */
         public double[] tangent(double t) {
             if (!arc()) {
@@ -376,6 +383,41 @@ public final class Outline {
         }
         p.closePath();
         return p;
+    }
+
+    /**
+     * Kontūro {min, max} išilgai linijos: {@code horizontal} – linija y = {@code at} (grąžinami x), kitaip x = {@code at}
+     * (grąžinami y). Skaičiuojama tiksliai pagal kraštines ir lankus; {@code null}, jei linija kontūro nekerta.
+     */
+    public double[] span(double at, boolean horizontal) {
+        double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
+        for (Seg s : segs()) {
+            // a – skersai linijos, b – išilgai jos
+            double a1 = horizontal ? s.y1() : s.x1(), a2 = horizontal ? s.y2() : s.x2();
+            double b1 = horizontal ? s.x1() : s.y1(), b2 = horizontal ? s.x2() : s.y2();
+            double[] hits;
+            if (s.arc()) {
+                double da = at - (horizontal ? s.cy() : s.cx()), r = s.radius();
+                if (Math.abs(da) > r) continue;
+                double half = Math.sqrt(r * r - da * da), c = horizontal ? s.cx() : s.cy();
+                hits = new double[] {c - half, c + half};
+                for (int i = 0; i < 2; i++) {
+                    if (!(horizontal ? s.onSweep(hits[i], at) : s.onSweep(at, hits[i]))) hits[i] = Double.NaN;
+                }
+            } else if (Math.abs(a1 - at) < 1e-9 && Math.abs(a2 - at) < 1e-9) {
+                hits = new double[] {b1, b2};
+            } else if (at < Math.min(a1, a2) || at > Math.max(a1, a2)) {
+                continue;
+            } else {
+                hits = new double[] {b1 + (b2 - b1) * (at - a1) / (a2 - a1)};
+            }
+            for (double v : hits) {
+                if (Double.isNaN(v)) continue;
+                lo = Math.min(lo, v);
+                hi = Math.max(hi, v);
+            }
+        }
+        return hi - lo > 1e-6 ? new double[] {lo, hi} : null;
     }
 
     public boolean contains(double x, double y) {

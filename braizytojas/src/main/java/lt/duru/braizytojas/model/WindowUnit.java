@@ -154,20 +154,12 @@ public record WindowUnit(double x, double y, double w, double h, double rise, do
 
     /** Lango kontūro {min, max} išilgai horizontalios linijos {@code y}, arba {@code null}. */
     public double[] spanAtY(double yy) {
-        return span(new Rectangle2D.Double(-1e6, yy - 0.25, 2e6, 0.5), true);
+        return outline().span(yy, true);
     }
 
     /** Lango kontūro {min, max} išilgai vertikalios linijos {@code x}, arba {@code null}. */
     public double[] spanAtX(double xx) {
-        return span(new Rectangle2D.Double(xx - 0.25, -1e6, 0.5, 2e6), false);
-    }
-
-    private double[] span(Rectangle2D strip, boolean alongX) {
-        Area a = new Area(outline().path());
-        a.intersect(new Area(strip));
-        if (a.isEmpty()) return null;
-        Rectangle2D r = a.getBounds2D();
-        return alongX ? new double[] {r.getMinX(), r.getMaxX()} : new double[] {r.getMinY(), r.getMaxY()};
+        return outline().span(xx, false);
     }
 
     /** Ar pjūvio linija kerta stiklo angą (ne tik staktos detalę). */

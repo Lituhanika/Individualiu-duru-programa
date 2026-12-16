@@ -13,6 +13,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import lt.duru.braizytojas.check.Issue;
 import lt.duru.braizytojas.cutlist.CutList;
+import lt.duru.braizytojas.drawing.Drawing;
+import lt.duru.braizytojas.drawing.LineStyle;
 import lt.duru.braizytojas.model.Order;
 import lt.duru.braizytojas.price.Pricing;
 import lt.duru.braizytojas.check.Validator;
@@ -218,10 +220,21 @@ class DoubleDoorTest {
 
     @Test
     void priekinisVaizdasSuDviemVarciom() {
-        DoorSpec one = new DoorSpec();
-        one.set(Param.OPENING_W, 1400);
-        DoorSpec two = doors();
-        assertTrue(FrontView.build(two, 20).prims().size() > FrontView.build(one, 20).prims().size());
+        DoorSpec s = doors();
+        s.set(Param.ACTIVE_LEAF_W, 800);
+        Drawing d = FrontView.build(s, 20);
+        // Varčios nuo 10 mm virš grindų iki 2080 − 28 − 3; aktyvioji 800 mm, tarp matomų dalių – 3 mm
+        double b = 10, t = 2049, mid = (b + t) / 2;
+        Prims.assertRect(d, LineStyle.CONTOUR, 31, b, 831, t, "aktyvioji varčia");
+        Prims.assertRect(d, LineStyle.CONTOUR, 834, b, 1369, t, "pasyvioji varčia");
+        Prims.assertLine(d, LineStyle.HIDDEN, 822, b, 822, t, "pasyviosios kraštas po užlaida");
+        // Varstymo trikampiai: kiekvienos varčios pagrindas – prie savo vyrių, viršūnės – prie sandūros
+        Prims.assertLine(d, LineStyle.THIN, 31, b, 831, mid, "aktyviosios varstymas");
+        Prims.assertLine(d, LineStyle.THIN, 31, t, 831, mid, "aktyviosios varstymas");
+        Prims.assertLine(d, LineStyle.THIN, 1369, b, 834, mid, "pasyviosios varstymas");
+        Prims.assertLine(d, LineStyle.THIN, 1369, t, 834, mid, "pasyviosios varstymas");
+        // Viena stakta abiem varčioms
+        assertTrue(Prims.texts(d).contains("1400"), Prims.texts(d).toString());
     }
 
     @Test

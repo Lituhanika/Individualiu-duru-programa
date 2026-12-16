@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import lt.duru.braizytojas.cutlist.CutList;
-import lt.duru.braizytojas.drawing.Prim;
+import lt.duru.braizytojas.drawing.Drawing;
+import lt.duru.braizytojas.drawing.LineStyle;
 import lt.duru.braizytojas.export.DesignDxf;
 import lt.duru.braizytojas.io.OrnamentImport;
 import lt.duru.braizytojas.io.ProjectFile;
@@ -105,9 +106,17 @@ class OrnamentTest {
         Path f = dir.resolve("o.durys");
         ProjectFile.save(s, f);
         assertEquals(s.design(), ProjectFile.load(f).spec().design());
-        assertTrue(CutList.build(s).stream().anyMatch(i -> i.note().contains(String.valueOf(Math.round(e.pathLength())))
-                || i.name().toLowerCase().contains("freza") || i.name().toLowerCase().contains("griovel")), "frezavimas sąraše");
-        long lines = DesignDxf.drawing(s).prims().stream().filter(p -> p instanceof Prim.Line).count();
-        assertTrue(lines >= 4 + 2 + 4, "CNC linijos: " + lines);
+        // Vienas griovelis: 2 · 282,8 + 800 = 1365,7 mm
+        List<CutList.Item> mill = CutList.build(s).stream().filter(i -> i.kind() == CutList.Kind.MACHINING).toList();
+        assertEquals(1, mill.size(), mill.toString());
+        assertEquals("Frezavimas – grioveliai", mill.get(0).name());
+        assertEquals(1, mill.get(0).qty());
+        assertTrue(mill.get(0).note().startsWith("Bendras ilgis 1,37 m, freza 6 mm, gylis 3 mm"), mill.get(0).note());
+        // CNC: atvira laužtė ir uždaras kvadratas tiksliai savo vietose
+        Drawing cnc = DesignDxf.drawing(s);
+        assertEquals(2 + 4, cnc.prims().stream().filter(p -> p.style() == LineStyle.GROOVE).count());
+        Prims.assertLine(cnc, LineStyle.GROOVE, 100, 500, 300, 700, "laužtė");
+        Prims.assertLine(cnc, LineStyle.GROOVE, 300, 700, 500, 500, "laužtė");
+        Prims.assertRect(cnc, LineStyle.GROOVE, 200, 1000, 400, 1200, "kvadratas");
     }
 }

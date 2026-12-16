@@ -17,6 +17,7 @@ import lt.duru.braizytojas.drawing.Prim;
 import lt.duru.braizytojas.io.ProjectFile;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
+import lt.duru.braizytojas.model.Options.HingeType;
 import lt.duru.braizytojas.model.Param;
 
 /** Kiekvieno vyrio atskiras aukštis. */
@@ -86,12 +87,19 @@ class HingeTest {
     void sunkiaiVarčiaiPridedamaPagalApkrovą() {
         DoorSpec s = new DoorSpec();
         s.set(Param.OPENING_W, 1200);
-        s.set(Param.LEAF_T, Param.LEAF_T.max);
-        DoorGeometry g = DoorGeometry.of(s);
-        int need = HingeRule.required(s, g);
-        HingeRule.apply(s);
-        assertEquals(Math.max(need, 2), s.hingeCount());
-        assertTrue(DoorGeometry.of(s).hingeCapacityKg() >= g.leafMassKg() || s.hingeCount() == Param.HINGE_COUNT.max);
+        s.set(Param.LEAF_T, 80);
+        // 1,138 × 2,039 m × 80 mm × 520 kg/m³ ≈ 96,5 kg; įsukamas vyris laiko 20 kg – reikia 5
+        assertEquals(96.5, DoorGeometry.of(s).leafMassKg(), 0.1);
+        assertEquals(2, s.hingeCount());
+        assertTrue(Validator.validate(s).stream().anyMatch(i -> i.isError() && i.param() == Param.HINGE_COUNT));
+        assertEquals(3, HingeRule.apply(s));
+        assertEquals(5, s.hingeCount());
+        assertTrue(Validator.validate(s).stream().noneMatch(i -> i.param() == Param.HINGE_COUNT), Validator.validate(s).toString());
+        // Paslėptas vyris laiko 40 kg – užtenka 3
+        s.setHingeType(HingeType.PASLEPTI);
+        s.set(Param.HINGE_COUNT, 2);
+        assertEquals(1, HingeRule.apply(s));
+        assertEquals(3, s.hingeCount());
     }
 
     @Test

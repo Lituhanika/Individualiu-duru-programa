@@ -1,8 +1,10 @@
 package lt.duru.braizytojas;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -15,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 import lt.duru.braizytojas.check.Issue;
 import lt.duru.braizytojas.check.Validator;
 import lt.duru.braizytojas.cutlist.CutList;
+import lt.duru.braizytojas.drawing.Drawing;
+import lt.duru.braizytojas.drawing.LineStyle;
 import lt.duru.braizytojas.io.ProjectFile;
 import lt.duru.braizytojas.model.DoorGeometry;
 import lt.duru.braizytojas.model.DoorSpec;
@@ -121,8 +125,30 @@ class FreeWindowTest {
         // Pjūvis A–A per nuožulnų langą ir priekinis vaizdas
         s = sample();
         s.set(Param.SECTION_Y, 1000);
-        assertNotNull(SectionView.build(s, 10));
-        assertNotNull(FrontView.build(s, 20));
+        Drawing low = SectionView.build(s, 10);
+        // Lango stakta: dvi dalys po 50 mm, stiklas įeina į falcą po 8 mm; dešinysis kraštas – už 450 mm
+        Prims.assertLine(low, LineStyle.CONTOUR, w, 120, w + 50, 120, "kairė staktos dalis");
+        Prims.assertLine(low, LineStyle.CONTOUR, w + 400, 120, w + 450, 120, "dešinė staktos dalis");
+        Prims.assertRect(low, LineStyle.CONTOUR, w + 42, 15, w + 408, 19, "stiklas");
+        assertTrue(Prims.texts(low).contains("450"), Prims.texts(low).toString());
+        // Aukščiau, kur viršus jau žemėja (300 mm per 450 mm), langas pjūvyje siauresnis
+        double h = g.frameH();
+        s.set(Param.SECTION_Y, h - 180);
+        Drawing high = SectionView.build(s, 10);
+        Prims.assertLine(high, LineStyle.CONTOUR, w + 220, 120, w + 270, 120, "dešinė staktos dalis ties nuožulna");
+        // Matmuo – tiksliai ties pjūvio linija: 450 · 180 / 300
+        assertTrue(Prims.texts(high).contains("270"), Prims.texts(high).toString());
+        assertFalse(Prims.hasLine(high, LineStyle.CONTOUR, w + 400, 120, w + 450, 120, 0.5), "už nuožulnos staktos nėra");
+        // Priekinis vaizdas: nuožulni kraštinė; stakta po apvadu – brūkšninė
+        Drawing front = FrontView.build(s, 20);
+        Prims.assertLine(front, LineStyle.HIDDEN, w, h, w + 450, h - 300, "nuožulnus staktos viršus");
+        Prims.assertLine(front, LineStyle.HIDDEN, w + 450, 0, w + 450, h - 300, "dešinysis staktos šonas");
+        // Anga – lygiagreti kontūrui per 50 mm profilį: viršus žemiau per 50 · √(450² + 300²) / 450
+        double drop = 50 * Math.hypot(450, 300) / 450;
+        Prims.assertLine(front, LineStyle.THIN, w + 50, h - 50 * 300 / 450.0 - drop, w + 400, h - 400 * 300 / 450.0 - drop,
+                "nuožulnus angos viršus");
+        Prims.assertLine(front, LineStyle.THIN, w + 50, 50, w + 400, 50, "angos apačia");
+        assertTrue(Prims.texts(front).contains("450"), Prims.texts(front).toString());
     }
 
     @Test
@@ -142,6 +168,19 @@ class FreeWindowTest {
         assertEquals(1, ps.stream().filter(p -> p.name().equals("Apvadas siūlėje lenktas")).count(), ps.toString());
         assertTrue(ps.stream().noneMatch(p -> p.name().contains("(durys)")), ps.toString());
         assertTrue(Validator.validate(s).stream().noneMatch(Issue::isError), Validator.validate(s).toString());
+    }
+
+    @Test
+    void plotisIrAukstisTiksliaiTiesLinija() {
+        WindowUnit u = sloped(900, 2080);
+        assertArrayEquals(new double[] {900, 1170}, u.spanAtY(1900), 1e-9);
+        assertArrayEquals(new double[] {0, 1930}, u.spanAtX(1125), 1e-9);
+        assertNull(u.spanAtY(2100));
+        // Pusapskritimis R 400 virš 1600 mm aukščio: 240 mm virš centro pusė stygos – 320
+        WindowUnit arch = new WindowUnit(0, 0, 0, 0, 0, 50, Outline.arch(800, 2000, 400));
+        assertArrayEquals(new double[] {80, 720}, arch.spanAtY(1840), 1e-6);
+        assertArrayEquals(new double[] {0, 1920}, arch.spanAtX(160), 1e-6);
+        assertArrayEquals(new double[] {0, 800}, arch.spanAtY(1000), 1e-9);
     }
 
     @Test
